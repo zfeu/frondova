@@ -165,6 +165,10 @@ export function prepareDesktopPackageSet(
       throw new Error(`desktop package set: ${packed.tarball} has no package identity`)
     }
     const file = basename(packed.tarball)
+    const license = packed.manifest.license
+    if (license !== undefined && (typeof license !== 'string' || license.trim() === '')) {
+      throw new Error(`desktop package set: ${name} has invalid manifest license`)
+    }
     const destination = join(packageDir, file)
     copyFileSync(packed.tarball, destination, constants.COPYFILE_EXCL)
     const body = readFileSync(destination)
@@ -174,6 +178,7 @@ export function prepareDesktopPackageSet(
       file,
       bytes: statSync(destination).size,
       integrity: `sha512-${createHash('sha512').update(body).digest('base64')}`,
+      ...(license === undefined ? {} : { license }),
     }
   })
   const packageSet = parseDesktopCorePackageSet({ schemaVersion: 1, packages: records })

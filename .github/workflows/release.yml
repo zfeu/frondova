@@ -201,7 +201,8 @@ jobs:
             '```' | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
           }
 
-      # 发布说明与 CHANGELOG 同源：从 conventional commits 按版本生成。
+      # 发布正文只生成一次：changelog + unsigned 提示 + 品牌验收摘要。
+      # CNB Release 与 GitHub Release 共用这一份，避免两处正文漂移或重复提示。
       - name: Generate release notes
         if: steps.params.outputs.dry_run != 'true'
         shell: pwsh
@@ -211,7 +212,18 @@ jobs:
           $notesPath = Join-Path $env:RUNNER_TEMP 'release-notes.md'
           node product/release/changelog.mjs --version $env:RELEASE_VERSION --out $notesPath
           if (-not (Test-Path $notesPath)) { throw 'release notes 生成失败' }
-          Get-Content $notesPath -Raw | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          $brandPath = Join-Path $env:RUNNER_TEMP 'brand-report.md'
+          if (-not (Test-Path $brandPath)) { throw 'brand report 缺失：拒绝生成不完整的发布正文' }
+          $bodyPath = Join-Path $env:RUNNER_TEMP 'release-body.md'
+          $body = @(
+            (Get-Content $notesPath -Raw).TrimEnd(),
+            '',
+            '> Unsigned preview build. 下载后请用 SHA256SUMS.txt 核对安装包完整性。',
+            '',
+            (Get-Content $brandPath -Raw).TrimEnd()
+          ) -join "`n"
+          Set-Content $bodyPath $body -Encoding utf8
+          Get-Content $bodyPath -Raw | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
 
       - name: Generate signed version history manifest
         if: steps.params.outputs.dry_run != 'true'
@@ -269,7 +281,8 @@ jobs:
           FRONDOVA_RELEASE_PUBLIC_KEY: ${{ vars.FRONDOVA_RELEASE_PUBLIC_KEY }}
         run: |
           $dir = Join-Path (Split-Path $env:GITHUB_WORKSPACE -Parent) "frondova-release\preview\$env:RELEASE_VERSION"
-          $notes = Join-Path $env:RUNNER_TEMP 'release-notes.md'
+          $notes = Join-Path $env:RUNNER_TEMP 'release-body.md'
+          if (-not (Test-Path $notes)) { throw 'release-body.md 缺失：拒绝发布无正文的 CNB Release' }
           node product/release/publish-cnb.mjs --from $dir --version $env:RELEASE_VERSION --channel nightly --notes-file $notes
 
       - name: Create GitHub release
@@ -283,13 +296,8 @@ jobs:
           $dir = Join-Path (Split-Path $env:GITHUB_WORKSPACE -Parent) "frondova-release\preview\$env:RELEASE_VERSION"
           if (-not (Test-Path $dir)) { throw "release directory missing: $dir" }
           $assets = @(Get-ChildItem $dir -File | ForEach-Object { $_.FullName })
-          $generated = Join-Path $env:RUNNER_TEMP 'release-notes.md'
-          $changes = if (Test-Path $generated) { Get-Content $generated -Raw } else { "（缺少变更内容：changelog 生成步骤未产出）`n" }
-          $brandPath = Join-Path $env:RUNNER_TEMP 'brand-report.md'
-          $brand = if (Test-Path $brandPath) { Get-Content $brandPath -Raw } else { '' }
-          $notes = "$changes`n> Unsigned preview build. 下载后请用 SHA256SUMS.txt 核对安装包完整性。`n`n$brand"
           $notesPath = Join-Path $env:RUNNER_TEMP 'release-body.md'
-          Set-Content $notesPath $notes -Encoding utf8
+          if (-not (Test-Path $notesPath)) { throw 'release-body.md 缺失：拒绝创建无正文的 GitHub Release' }
           if (gh release view $env:RELEASE_TAG --json tagName 2>$null) {
             throw "release $env:RELEASE_TAG 已存在；请提升 product/version.json 后重新打 tag。"
           }

@@ -1,7 +1,7 @@
 {
   "name": "@frondova/dsh-brand",
   "description": "元多叶品牌插件：侧栏标识、品牌名与首页主视觉标识",
-  "version": "0.1.82",
+  "version": "0.1.83",
   "private": true,
   "license": "MIT",
   "type": "module",

@@ -26,6 +26,8 @@ export interface DesktopCorePackageRecord {
   readonly file: string
   readonly bytes: number
   readonly integrity: string
+  /** Optional package license from the packed manifest; invalid non-string values fail validation. */
+  readonly license?: string
 }
 
 /** Complete union of the first-party package closures rooted at dsh and its private Desktop Host. */
@@ -66,12 +68,16 @@ export function parseDesktopCorePackageSet(
       || typeof entry.integrity !== 'string' || !INTEGRITY_PATTERN.test(entry.integrity)) {
       throw new Error('desktop package set: invalid package record')
     }
+    if (entry.license !== undefined && (typeof entry.license !== 'string' || entry.license.trim() === '')) {
+      throw new Error(`desktop package set: ${entry.name} has invalid license`)
+    }
     return {
       name: entry.name,
       version: entry.version,
       file: entry.file,
       bytes: entry.bytes,
       integrity: entry.integrity,
+      ...(entry.license === undefined ? {} : { license: entry.license }),
     }
   })
   const names = new Set(packages.map(entry => entry.name))

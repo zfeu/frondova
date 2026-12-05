@@ -81,12 +81,13 @@ if (GIT !== undefined) {
   const remoteTag = spawnSync(GIT, ['ls-remote', '--tags', 'origin', `refs/tags/${tag}`], { cwd: REPO_ROOT, encoding: 'utf8' })
   if ((remoteTag.stdout ?? '').trim() !== '') blockers.push(`远端已有 tag ${tag}：同一版本不得重复发布`)
 
-  // 5. CHANGELOG 是否已有该版本小节（没有也能靠生成器产出，但提醒）
+  // 5. CHANGELOG 必须已有该版本小节：发布会把同一份正文写入 GitHub/CNB，
+  // 缺节即阻塞（--allow-dirty 只放行工作区脏，不放行缺发布说明）。
   const changelogPath = join(REPO_ROOT, 'CHANGELOG.md')
   if (existsSync(changelogPath)) {
     const changelog = readFileSync(changelogPath, 'utf8')
     if (!changelog.includes(`## ${version}（`)) {
-      warnings.push(`CHANGELOG.md 尚无 ${version} 小节：发布前用 changelog.mjs --changelog 生成并提交`)
+      blockers.push(`CHANGELOG.md 尚无 ${version} 小节：发布前用 changelog.mjs --changelog 生成并提交`)
     }
   } else {
     blockers.push('缺少 CHANGELOG.md')

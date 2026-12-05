@@ -1,0 +1,6 @@
+{
+  "schemaVersion": 1,
+  "version": "0.1.82",
+  "commit": "066886047358b568b346eb5aea7882f4c7a53798",
+  "note": "Fallback comparison base only while no earlier v* product tag exists. Once a product tag exists, the tag range wins and this file is ignored."
+}
