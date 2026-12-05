@@ -173,7 +173,14 @@ export function createPackagingRun(root, metadata, settings = {}) {
       recordPackagingEvent(directory, { type: 'stage-end', stage, stageId, elapsedMs: performance.now() - started, ...result, timedOut, fatalObserved, launchError, outputError, terminationCode, terminationError })
       if (result.code !== 0 || result.signal !== null || fatalObserved || launchError || outputError || terminationError) {
         failed = true
-        throw new Error(`desktop package: ${stage} failed; evidence: ${directory}`)
+        const tail = name => {
+          try {
+            const text = readFileSync(join(directory, name), 'utf8')
+            return text.length > 4000 ? text.slice(-4000) : text
+          } catch { return '' }
+        }
+        const newline = String.fromCharCode(10)
+        throw new Error(`desktop package: ${stage} failed; evidence: ${directory}` + newline + '--- stderr ---' + newline + tail('stderr.log') + newline + '--- stdout ---' + newline + tail('stdout.log'))
       }
     } catch (error) {
       failed = true
