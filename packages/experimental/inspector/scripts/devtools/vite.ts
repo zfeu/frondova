@@ -27,6 +27,16 @@ export async function buildFrontend(output: string): Promise<void> {
 export const LOCAL_FETCH_PATTERN = "data:application/json,{}", REMOTE_FETCH_PATTERN = LOCAL_FETCH_PATTERN;`],
     ['panels/timeline/EasterEgg.js', 'export const SHOULD_SHOW_EASTER_EGG = false;'],
   ])
+  const stripRegions = (): Plugin => ({
+    name: 'dsh-devtools-strip-regions',
+    generateBundle(_options, bundle) {
+      // 剥掉 Rolldown 的 //#region / //#endregion 标记：它们携带模块路径
+      // （绝对路径或 pnpm 依赖布局），纯调试用，删除不影响运行；避免构建路径进发布包。
+      for (const file of Object.values(bundle)) {
+        if (file.type === 'chunk') file.code = file.code.replace(/[ \t]*\/\/#(?:end)?region\b[^\n]*/gu, '')
+      }
+    },
+  })
   const sourcePlugin = (): Plugin => ({
     name: 'dsh-devtools-source', enforce: 'pre',
     async resolveId(request, importer) {
@@ -36,7 +46,7 @@ export const LOCAL_FETCH_PATTERN = "data:application/json,{}", REMOTE_FETCH_PATT
       const sourcePath = relative(front, file).split('\\').join('/')
       if (generated.has(sourcePath)) return `${VIRTUAL}${sourcePath}`
       if (sourcePath === 'core/platform/node/node.js') return join(front, 'core/platform/browser/browser.ts')
-      if (file.endsWith('.css.js')) return `${VIRTUAL}css:${file.slice(0, -3)}.mjs`
+      if (file.endsWith('.css.js')) return `${VIRTUAL}css:${sourcePath.slice(0, -3)}.mjs`
       if (file.endsWith('.js')) {
         const tsFile = file.slice(0, -3) + '.ts'
         try { if ((await stat(tsFile)).isFile()) return tsFile } catch (error) {
@@ -48,7 +58,10 @@ export const LOCAL_FETCH_PATTERN = "data:application/json,{}", REMOTE_FETCH_PATT
     async load(id) {
       if (id === EMPTY) return 'export {};'
       if (id.startsWith(`${VIRTUAL}css:`)) {
-        const path = id.slice(`${VIRTUAL}css:`.length, -4)
+        // 虚拟 id 用相对路径（buildFrontend 里 resolveId 传入 sourcePath），这里用
+        // front 还原为绝对路径读取；绝对路径若进 id 会被 Rolldown 写进 //#region 注释，
+        // 把构建机路径泄漏进发布包。
+        const path = join(front, id.slice(`${VIRTUAL}css:`.length, -4))
         this.addWatchFile(path)
         return cssTextModule(await readFile(path, 'utf8'))
       }
@@ -70,7 +83,7 @@ export const LOCAL_FETCH_PATTERN = "data:application/json,{}", REMOTE_FETCH_PATT
   }
   const injected: Array<{ path: string; bytes: string }> = []
   for (const directory of ['panels/recorder/injected/injected', 'models/live-metrics/web-vitals-injected/web-vitals-injected']) {
-    const result = await build({ ...base, plugins: [sourcePlugin()], build: {
+    const result = await build({ ...base, plugins: [sourcePlugin(), stripRegions()], build: {
       write: false, minify: 'oxc', target: 'es2022', sourcemap: false,
       lib: { entry: join(front, `${directory}.ts`), name: 'DevToolsInjected', formats: ['iife'] },
     } })
@@ -107,7 +120,7 @@ export const LOCAL_FETCH_PATTERN = "data:application/json,{}", REMOTE_FETCH_PATT
         emit(`${name}.html`, source)
       }
     },
-  }], build: {
+  }, stripRegions()], build: {
     outDir: output, emptyOutDir: true, minify: 'oxc', sourcemap: false, target: 'es2022', modulePreload: false,
     lib: { entry: input, formats: ['es'] },
     rolldownOptions: { output: {

@@ -1,7 +1,7 @@
-DeepSeek Harness
-DeepSeek Harness
+元多叶
+元多叶FRONDOVA
 添加一个 API Key 开始使用
-配置 DeepSeek 官方模型，即可开始使用
+在「设置 → 模型」中添加模型供应商，即可开始使用
 输入 API 密钥 [password]
 保存并继续 [disabled]
 稍后配置

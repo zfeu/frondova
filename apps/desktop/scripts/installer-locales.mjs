@@ -7,7 +7,7 @@ const defaultDirectory = fileURLToPath(new URL('../installer/locales/', import.m
 /**
  * Read and validate installer translations before generating compiler input.
  * @param {string} directory - Directory containing one JSON file per installer language.
- * @returns {{id: string, nsisLanguage: string, strings: Record<string, string>, uninstaller: Record<string, string>}[]} Complete language resources.
+ * @returns {{id: string, nsisLanguage: string, strings: Record<string, string>}[]} Complete language resources.
  */
 export function readInstallerLocales(directory = defaultDirectory) {
   const locales = readdirSync(directory).filter(name => name.endsWith('.json')).sort((a, b) =>
@@ -33,27 +33,23 @@ export function readInstallerLocales(directory = defaultDirectory) {
     }
     const strings = dictionary('strings' in resource ? resource.strings : undefined)
     if (Object.keys(strings).some(key => !/^INSTALLER_[A-Z_]+$/u.test(key))) throw new Error(`${name}: invalid installer string key`)
-    return { id: name.slice(0, -5), nsisLanguage: resource.nsisLanguage, strings,
-      uninstaller: dictionary('uninstaller' in resource ? resource.uninstaller : undefined) }
+    return { id: name.slice(0, -5), nsisLanguage: resource.nsisLanguage, strings }
   })
   for (const id of ['en_US', 'zh_CN', 'ja_JP', 'es_ES', 'fr_FR', 'de_DE', 'ru_RU', 'pt_BR']) {
     if (!locales.some(locale => locale.id === id)) throw new Error(`installer locales: missing ${id}.json`)
   }
   const english = locales.find(locale => locale.id === 'en_US')
   if (!english || Object.keys(english.strings).length === 0) throw new Error('installer locales: missing English strings')
-  if (Object.keys(english.uninstaller).sort().join(',') !== 'finished,welcome') throw new Error('installer locales: expected uninstaller welcome and finished text')
   const languages = new Set()
   for (const locale of locales) {
     if (languages.has(locale.nsisLanguage)) throw new Error(`${locale.id}: duplicate NSIS language ${locale.nsisLanguage}`)
     languages.add(locale.nsisLanguage)
-    for (const field of ['strings', 'uninstaller']) {
-      const expected = english[field]
-      const actual = locale[field]
-      if (Object.keys(expected).sort().join(',') !== Object.keys(actual).sort().join(',')) throw new Error(`${locale.id}: ${field} keys differ from English`)
-      for (const [key, text] of Object.entries(expected)) {
-        const placeholders = (/** @type {string} */ value) => (value.match(/%.?|(?<![A-Za-z0-9/])\/[A-Z][A-Z_]*(?:=[\w-]+)?/gu) ?? []).join(',')
-        if (placeholders(text) !== placeholders(actual[key])) throw new Error(`${locale.id}: ${key} changes format placeholders or commands`)
-      }
+    const expected = english.strings
+    const actual = locale.strings
+    if (Object.keys(expected).sort().join(',') !== Object.keys(actual).sort().join(',')) throw new Error(`${locale.id}: string keys differ from English`)
+    for (const [key, text] of Object.entries(expected)) {
+      const placeholders = (/** @type {string} */ value) => (value.match(/%.?|(?<![A-Za-z0-9/])\/[A-Z][A-Z_]*(?:=[\w-]+)?/gu) ?? []).join(',')
+      if (placeholders(text) !== placeholders(actual[key])) throw new Error(`${locale.id}: ${key} changes format placeholders or commands`)
     }
   }
   return locales

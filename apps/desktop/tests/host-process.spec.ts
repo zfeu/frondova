@@ -282,7 +282,7 @@ ${HTTP_HOST}`)
     const { url } = await host.start()
     await fetch(new URL('/crash', url))
     await expect.poll(() => failure.mock.calls.length).toBe(1)
-    expect(failure).toHaveBeenCalledWith(new Error('dsh desktop host exited with 7: plugin crashed'))
+    expect(failure).toHaveBeenCalledWith(new Error('desktop host exited with 7: plugin crashed'))
   })
 
   it('retains only recent diagnostics from a noisy child', async () => {
@@ -312,7 +312,9 @@ ${HTTP_HOST}`)
     })
     const { url } = await host.start()
     const response = await fetch(url)
-    expect(await response.json()).toEqual({ runtime, profile, cwd: realpathSync(profile), nodePath: '/custom', registry: 'https://registry.example.test/', nodeOptions: '--no-warnings', runAsNode: '1', internals: true })
+    // process.cwd() 在 POSIX 由 getcwd 解析 symlink，在 Windows 按给定路径原样返回
+    // （junction TEMP 布局下两者不等）；期望值跟随平台语义而非单侧快照。
+    expect(await response.json()).toEqual({ runtime, profile, cwd: process.platform === 'win32' ? profile : realpathSync(profile), nodePath: '/custom', registry: 'https://registry.example.test/', nodeOptions: '--no-warnings', runAsNode: '1', internals: true })
   })
 
   it.each([

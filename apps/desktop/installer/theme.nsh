@@ -1,22 +1,9 @@
-; Figma logical pixels, independent of the Windows display scale.
-!define INSTALLER_WINDOW_SIZE 600
-!define INSTALLER_BRAND_Y 174
-!define INSTALLER_BRAND_HEIGHT 196
-!define INSTALLER_BUTTON_X 240
-!define INSTALLER_BUTTON_Y 490
-!define INSTALLER_BUTTON_WIDTH 120
-!define INSTALLER_BUTTON_HEIGHT 44
-!define INSTALLER_BUTTON_DIAMETER 20
-!define INSTALLER_PROGRESS_X 64
-!define INSTALLER_PROGRESS_Y 482
-!define INSTALLER_PROGRESS_WIDTH 472
-!define INSTALLER_PROGRESS_HEIGHT 6
-!define INSTALLER_PROGRESS_DIAMETER 4
-!define INSTALLER_STATUS_Y 512
-!define INSTALLER_STATUS_HEIGHT 22
-!define INSTALLER_FONT "Microsoft YaHei UI"
-!define INSTALLER_BUTTON_FONT_SIZE 16
-!define INSTALLER_STATUS_FONT_SIZE 14
+; Logical pixels at 96 DPI, independent of the Windows display scale.
+; 2026-11-19 版式定案：紧凑 640x416；品牌块居中、勾选/校验行居中于路径行上方、
+; 路径行常驻、控制列（路径行/主按钮/进度条）居中 480px。
+; 版式数值以 window-frame.cpp 的 layout 命名空间为准，此处只同步窗口尺寸。
+!define INSTALLER_WINDOW_WIDTH 640
+!define INSTALLER_WINDOW_HEIGHT 416
 ; GDI+ ARGB values; GDI text uses COLORREF below.
 !define INSTALLER_PRIMARY 0xFF0F1115
 !define INSTALLER_PRIMARY_HOVER 0xFF2D3135
@@ -25,23 +12,20 @@
 !define INSTALLER_CONTROL_PRESSED 0xFFD4DBE9
 !define INSTALLER_DARK_CONTROL_HOVER 0xFF303034
 !define INSTALLER_DARK_CONTROL_PRESSED 0xFF45454B
-!define INSTALLER_TRACK_COLOR 0xFFE9ECF2
-!define INSTALLER_TEXT_COLORREF 0x15110F
 
 Var InstallerTheme
 Var InstallerBgHex
-Var InstallerTextHex
 Var InstallerBgArgb
 Var InstallerBgColorref
-Var InstallerTextColorref
 Var InstallerPrimary
 Var InstallerPrimaryHover
 Var InstallerPrimaryPressed
 Var InstallerControlHover
 Var InstallerControlPressed
-Var InstallerTrack
 Var InstallerButtonText
 Var InstallerBorder
+Var InstallerWidth
+Var InstallerHeight
 
 ; SetCtlColors accepts only compile-time colors; choose between the two native palettes.
 !macro InstallerControlColors HANDLE
@@ -52,6 +36,9 @@ Var InstallerBorder
     ${EndIf}
 !macroend
 
+; 安装器专用解析:卸载器单元由 uninstall-pages.nsh 的 un.UnResolveTheme 提供
+; 同款解析(un. 上下文不可跨调安装器函数)。
+!ifndef BUILD_UNINSTALLER
 Function InstallerResolveTheme
     ${If} $InstallerTheme == "auto"
         ClearErrors
@@ -67,31 +54,26 @@ Function InstallerResolveTheme
     ${EndIf}
     ${If} $InstallerTheme == "dark"
         StrCpy $InstallerBgHex "151517"
-        StrCpy $InstallerTextHex "FFFFFF"
         StrCpy $InstallerBgArgb 0xFF151517
         StrCpy $InstallerBgColorref 0x171515
-        StrCpy $InstallerTextColorref 0xFFFFFF
         StrCpy $InstallerPrimary 0xFFF9FAFB
         StrCpy $InstallerPrimaryHover 0xFFE9ECF2
         StrCpy $InstallerPrimaryPressed 0xFFD4DBE9
         StrCpy $InstallerControlHover ${INSTALLER_DARK_CONTROL_HOVER}
         StrCpy $InstallerControlPressed ${INSTALLER_DARK_CONTROL_PRESSED}
-        StrCpy $InstallerTrack 0xFF61666B
         StrCpy $InstallerButtonText 0x15110F
         StrCpy $InstallerBorder 0xFF61666B
     ${Else}
         StrCpy $InstallerBgHex "FFFFFF"
-        StrCpy $InstallerTextHex "0F1115"
         StrCpy $InstallerBgArgb 0xFFFFFFFF
         StrCpy $InstallerBgColorref 0xFFFFFF
-        StrCpy $InstallerTextColorref ${INSTALLER_TEXT_COLORREF}
         StrCpy $InstallerPrimary ${INSTALLER_PRIMARY}
         StrCpy $InstallerPrimaryHover ${INSTALLER_PRIMARY_HOVER}
         StrCpy $InstallerPrimaryPressed ${INSTALLER_PRIMARY_PRESSED}
         StrCpy $InstallerControlHover ${INSTALLER_CONTROL_HOVER}
         StrCpy $InstallerControlPressed ${INSTALLER_CONTROL_PRESSED}
-        StrCpy $InstallerTrack ${INSTALLER_TRACK_COLOR}
         StrCpy $InstallerButtonText 0xFFFFFF
         StrCpy $InstallerBorder 0xFFBBC0C8
     ${EndIf}
 FunctionEnd
+!endif

@@ -3,5 +3,20 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write CONTRIBUTING.md
 /contributing:
-  en: 08d2f421ff3617f4
-  zh: 9d060d70ad186dc5
+  en: b97cad168b7eb11f
+  zh: 90e0552474a90375
+/contributing/where-to-report:
+  en: 1ac645a824eda205
+  zh: e92ce205157615ab
+/contributing/pull-requests:
+  en: e91c0b18b5f74ac2
+  zh: e7abb5db62b0f2c7
+/contributing/development:
+  en: af800cf977129575
+  zh: e0d6315fc8a56c59
+/contributing/scope:
+  en: 84bb34be4b9df3a0
+  zh: 6f1c8ad65a8d9379
+/contributing/license:
+  en: da66fe2c3365152f
+  zh: 5e4cfedd19de523b

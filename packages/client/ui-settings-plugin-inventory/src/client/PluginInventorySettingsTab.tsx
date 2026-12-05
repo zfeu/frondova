@@ -304,6 +304,12 @@ export function PluginInventorySettingsTab(
   const rowMatch = (row: AgentPresetRow): boolean => matches(row, normalizedQuery, resolveText)
   const filteredFailed = failedEntries.filter(entryMatch)
   const filteredRegular = regularEntries.filter(entryMatch)
+  // The shipped system components (rows the shipped composition or platform bundles disable on purpose, that no
+  // preset provides) stay out of the user-actionable list: mixing them with the enabled plugins reads as noise
+  // (0.1.39, the bundled-extension grouping contract of the reference IDEs). A row some preset enables stays in
+  // the main list - it is the user's own configuration, not shipped chrome.
+  const filteredEnabled = filteredRegular.filter(entry => entry.enabled || enabledIn.has(entry.moduleName))
+  const filteredSystem = filteredRegular.filter(entry => !entry.enabled && !enabledIn.has(entry.moduleName))
   const globalCount = filteredFailed.length + filteredRegular.length
   const selectedRows = selected === undefined ? [] : selected.rows.filter(rowMatch)
   const otherPresetMatches = searching
@@ -563,13 +569,23 @@ export function PluginInventorySettingsTab(
               </div>
               <p className={css.groupSub}>{t('globalSubtitle')}</p>
               {globalEffectiveOpen && globalCount > 0 ? (
-                <ul className={css.cards} id={`${sectionId}-global`}>
-                  {filteredFailed.map(entry => globalRowCard(entry))}
-                  {filteredRegular.map(entry => globalRowCard(
-                    entry,
-                    entry.enabled ? undefined : enabledIn.get(entry.moduleName),
-                  ))}
-                </ul>
+                <div id={`${sectionId}-global`} className={css.groupBody}>
+                  <ul className={css.cards}>
+                    {filteredFailed.map(entry => globalRowCard(entry))}
+                    {filteredEnabled.map(entry => globalRowCard(
+                      entry,
+                      entry.enabled ? undefined : enabledIn.get(entry.moduleName),
+                    ))}
+                  </ul>
+                  {filteredSystem.length > 0 ? (
+                    <>
+                      <p className={css.groupSub} data-plugin-scope="system">{t('disabledPluginsTitle')}</p>
+                      <ul className={css.cards}>
+                        {filteredSystem.map(entry => globalRowCard(entry))}
+                      </ul>
+                    </>
+                  ) : null}
+                </div>
               ) : null}
             </section>
           ) : null}

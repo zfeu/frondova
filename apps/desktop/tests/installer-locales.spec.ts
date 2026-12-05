@@ -24,7 +24,8 @@ it('generates Japanese NSIS strings from the same files that select packaged lan
   expect(source).toContain('LangString INSTALLER_NATIVE_PROGRESS ${LANG_JAPANESE} "インストールを準備しています… %d%%"')
   expect(source).toContain('!ifdef LANG_JAPANESE\n')
   expect(source.match(/^LangString INSTALLER_UPDATE_WAIT /gmu)).toHaveLength(8)
-  expect(source.match(/^LangString /gmu)).toHaveLength(256)
+  // 产品层扩充过字符串集合（如 KEEP_DATA），总量随语言数×每语言键数自洽推导，不再硬编码快照。
+  expect(source.match(/^LangString /gmu)).toHaveLength(locales.length * Object.keys(locales[0]!.strings).length)
   const japanese = locales.filter(locale => locale.id === 'ja_JP')
   expect(renderInstallerStrings(japanese)).not.toContain('${LANG_ENGLISH}')
 })

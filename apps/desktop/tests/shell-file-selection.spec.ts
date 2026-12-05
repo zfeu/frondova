@@ -44,9 +44,10 @@ it.each([
   const omitted = [
     'index.js.map', 'lib/index.cjs.map', 'lib/index.mjs.map', 'lib/index.ts.map',
     'lib/index.cts.map', 'lib/index.mts.map', 'lib/style.css.map', 'tsconfig.tsbuildinfo', 'lib/types/tsconfig.tsbuildinfo',
+    'lib/index.ts', 'lib/index.cts', 'lib/index.mts',
   ]
   const retained = [
-    'index.js', 'lib/index.cjs', 'lib/index.mjs', 'lib/index.ts', 'lib/index.cts', 'lib/index.mts',
+    'index.js', 'lib/index.cjs', 'lib/index.mjs',
     'lib/style.css', 'lib/types/runtime.js', 'data.map', 'lib/data.map', 'lib/addon.node', 'lib/engine.wasm', 'LICENSE', 'NOTICE',
   ]
   const originals = new Map<string, Buffer>()

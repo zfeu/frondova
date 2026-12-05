@@ -464,17 +464,14 @@ describe('web e2e: settings modal and General preferences', () => {
     let reload: ReturnType<Page['reload']> | undefined
     try {
       reload = page.reload({ waitUntil: 'domcontentloaded' })
-      const loading = page.getByText('Loading plugins…', { exact: true })
-      await loading.waitFor({ timeout: 10_000 })
-      const state = await loading.evaluate((element) => {
-        const boot = element.parentElement?.parentElement
-        if (boot === undefined || boot === null) throw new Error('loading hint is detached from the boot page')
-        return {
-          attr: document.body.hasAttribute('data-ds-dark-theme'),
-          background: getComputedStyle(boot).backgroundColor,
-          colorScheme: getComputedStyle(document.documentElement).colorScheme,
-        }
-      })
+      // The boot page is the brand moment: address its stable root marker directly.
+      const boot = page.locator('[data-dsh-boot]')
+      await boot.waitFor({ timeout: 10_000 })
+      const state = await boot.evaluate(element => ({
+        attr: document.body.hasAttribute('data-ds-dark-theme'),
+        background: getComputedStyle(element).backgroundColor,
+        colorScheme: getComputedStyle(document.documentElement).colorScheme,
+      }))
       expect(state).toEqual({
         attr: true,
         background: 'rgb(21, 21, 23)',

@@ -1,4 +1,12 @@
-/** Desktop-only omissions from already installed production npm packages. */
+/**
+ * Desktop-only omissions from already installed production npm packages.
+ *
+ * The immutable runtime carries executable JavaScript/native assets, product
+ * skills/references/assets, devtools resources, and legal notices. Package
+ * `src` TypeScript and ordinary package documentation are development-only;
+ * they are not executed by the packaged Host (upstream runtime file selection
+ * preserves them as unknown assets, which is why the product policy is explicit).
+ */
 
 /**
  * Identify build, diagnostic and other-platform files omitted from the immutable Desktop runtime.
@@ -24,8 +32,38 @@ export function desktopRuntimeFileExclusion(
   const nameParts = packageParts[0]?.startsWith('@') ? 2 : 1
   const name = packageParts.slice(0, nameParts).join('/')
   const entry = packageParts.slice(nameParts).join('/')
+  const payloadResource = /^(?:skills|references|assets)(?:\/|$)/u.test(entry)
+    || /^lib\/devtools(?:\/|$)/u.test(entry)
+  if (!payloadResource && /\.(?:ts|tsx)$/u.test(file)) return 'TypeScript source'
+  if (!payloadResource && /\.(?:test|spec)\.(?:[cm]?js)$/u.test(file)) return 'test file'
+  if (!payloadResource && !name.startsWith('@deepseek-ai/')
+    && (entry === '.github' || entry.startsWith('.github/'))) {
+    return 'third-party repository metadata'
+  }
+  const productDocumentation = name.startsWith('@deepseek-ai/')
+    && (/\.md$/u.test(file) || entry === 'docs' || entry.startsWith('docs/'))
+  if (!payloadResource && !productDocumentation
+    && /(?:^|\/)(?:tests?|__tests__|fixtures?|examples?)(?:\/|$)/u.test(entry)) {
+    return 'test/example files'
+  }
+  // Installed product bundles use locale meta.detail/README for the Plugins detail pane;
+  // keep their Markdown. Third-party package docs are never shown and are removable.
+  if (!payloadResource && /\.md$/u.test(file)
+    && !name.startsWith('@deepseek-ai/')
+    && !/(?:^|\/)(?:license|notice|copying|copyright|mpl(?:-[^/]*)?|lgpl(?:-[^/]*)?|gpl(?:-[^/]*)?)(?:[._-][^/]*)?\.md$/iu.test(file)) {
+    return 'third-party package documentation'
+  }
   if (name.startsWith('@deepseek-ai/libreoffice-kit-')) {
     if (name !== `@deepseek-ai/libreoffice-kit-${officeEngine}`) return 'LibreOffice other platform'
+  }
+  if (name === '@deepseek-ai/libreoffice-kit' && entry.startsWith('frame-forwarding/prebuilds/')) {
+    const platform = packageParts[nameParts + 2]
+    if (platform !== undefined && platform !== `${target.platform}-${target.arch}`) {
+      return 'frame-forwarding other platform'
+    }
+    if (file === (target.platform === 'win32' ? 'dsh_frame_forwarding_sdk.lib' : 'libdsh_frame_forwarding_sdk.a')) {
+      return 'frame-forwarding static SDK library'
+    }
   }
   if (name === 'fs-ext' && /^build\/(?:Release|Debug)\/(?:obj(?:\/|$)|fs_ext\.(?:exp|lib|pdb|iobj|ipdb)$)/u.test(entry)) {
     return 'fs-ext compiler output'
@@ -38,11 +76,22 @@ export function desktopRuntimeFileExclusion(
   if (name === 'node-pty' && target.platform !== 'win32' && /^third_party\/conpty(?:\/|$)/u.test(entry)) {
     return 'node-pty Windows ConPTY sources'
   }
+  if (name === 'node-pty' && entry.startsWith('third_party/conpty/')) {
+    const platform = entry.split('/').find(segment => /^win(?:10|11)-/u.test(segment))
+    if (platform !== undefined && !platform.endsWith(`-${target.arch}`)) return 'node-pty other platform'
+  }
   if (name === 'node-pty' && entry.startsWith('prebuilds/')) {
     const platform = packageParts[nameParts + 1]
     if (platform !== undefined && platform !== `${target.platform}-${target.arch}`) return 'node-pty other platform'
     if (file.endsWith('.pdb')) return 'node-pty debug symbols'
   }
   if (name === '@koromix/koffi-win32-x64' && entry === 'win32_x64/koffi.lib') return 'Koffi import library'
+  if (name === '@deepseek-ai/dsh-agent-preset' && entry.startsWith('skills/dsh-doc/')) {
+    // 上游 creator-mode 文档查阅技能（SKILL.md 描述与 references 全文均以上游品牌
+    // 自称，随技能目录注入每个会话的模型上下文）。产品没有上游 checkout，技能的
+    // 文档语料也已随包裁剪——排除整个技能子树，消除对话流上游名（0.1.24 实装会话
+    // 自述实证）。skill-filesystem 对缺失/为空的 skills 目录按零技能处理。
+    return 'harness creator-mode docs skill'
+  }
   return undefined
 }

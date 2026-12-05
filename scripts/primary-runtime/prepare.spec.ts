@@ -132,6 +132,17 @@ it('rejects library files requiring an unsupported installation scheme', async (
   }
 })
 
+it('rejects backslash-separated library data paths after normalization', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'desktop-wheel-'))
+  try {
+    const archive = join(root, 'backslash.whl')
+    await writeFile(archive, zipSync({ 'sample-1.0.data\\headers\\entry.txt': Buffer.from('unsupported\n') }))
+    await expect(unpackPrimaryRuntimeWheel(archive, join(root, 'site-packages'))).rejects.toThrow('unsupported installation paths')
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
 it('gives Python-only payloads a distinct identity', () => {
   expect(primaryRuntimePayloadDigest('linux-x64', lock, undefined)).not.toBe(primaryRuntimePayloadDigest('linux-x64', lock, '11.7.0'))
 })

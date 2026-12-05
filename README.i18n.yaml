@@ -2,33 +2,30 @@
 # section, a hash of its English and Chinese blocks outside code blocks and generated regions.
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write README.md
-/deepseek-harness:
-  en: f68c4f080ce55ff2
-  zh: 88a76d7f7f0b260e
-/deepseek-harness/developer-preview:
-  en: 4ef4d8a71ac143f0
-  zh: 1bfc3149ba8e5543
-/deepseek-harness/run:
-  en: 4e0248e4c6474fc6
-  zh: eb2fb8d78c7d6bc0
-/deepseek-harness/run/run-from-npm:
-  en: e22005cd42e6cbad
-  zh: 0f536f4208df1d60
-/deepseek-harness/run/run-from-source:
-  en: 819e3f7c144d0d64
-  zh: de815f040975dba7
-/deepseek-harness/community-and-support:
-  en: 20acf6451fdc869b
-  zh: d06246dd019ecef7
-/deepseek-harness/contributing:
-  en: cabc2d3e9f8898bd
-  zh: 83b6d238bae29ce3
-/deepseek-harness/development:
-  en: 803ca2b11b497bed
-  zh: 8b4071eb0e7783ef
-/deepseek-harness/citation:
-  en: 6704e9e5a8d49a91
-  zh: 85c9cdd8d56f8e9d
-/deepseek-harness/license:
-  en: 926995344fc1c72b
-  zh: c92fab5abf85932f
+/frondova:
+  en: f04bbf2e469ffc3e
+  zh: c9dbc59d55a4fe95
+/frondova/status:
+  en: e9d35d1023ee34ef
+  zh: 1994abe86b3b4a2b
+/frondova/build-and-run:
+  en: 9d4e895270b58627
+  zh: 4349bef4383cf1e4
+/frondova/releases-and-updates:
+  en: d16eb21ef5103cb8
+  zh: a63ca1214c08be97
+/frondova/repository-layout:
+  en: ac1f00c692fc238c
+  zh: 4d0b5ec2554601ef
+/frondova/relationship-to-upstream:
+  en: 72ece2e55a8ae6bd
+  zh: 5f51e28589e347a7
+/frondova/security:
+  en: 73e81ae5bc436a3c
+  zh: 587c3452ad7fd945
+/frondova/contributing:
+  en: f9e8c0fc8379f149
+  zh: 5e0fb7db5c812e55
+/frondova/license:
+  en: edf745d1f0efae35
+  zh: 36b08599f176a27b

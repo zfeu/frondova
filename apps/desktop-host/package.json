@@ -22,7 +22,9 @@
     "@deepseek-ai/dsh-schedule": "workspace:*",
     "@deepseek-ai/dsh-deepseek-account": "workspace:*",
     "@deepseek-ai/dsh-workspace": "workspace:*",
-    "@deepseek-ai/dsh-plugin-manager": "workspace:*"
+    "@deepseek-ai/dsh-plugin-manager": "workspace:*",
+    "@frondova/dsh-brand": "workspace:*",
+    "@frondova/dsh-composition": "workspace:*"
   },
   "devDependencies": {
     "@deepseek-ai/dsh-fs": "workspace:*",

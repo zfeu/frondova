@@ -1,0 +1,144 @@
+# Public maintenance
+
+This repository is the public main repository for Frondova / 元多叶, a downstream distribution of DeepSeek Harness (DSH). It contains the upstream engine source, the thin product layer, the public checks, and the release automation needed to publish a developer preview.
+
+## Local development
+
+Requirements: Node.js 24 and pnpm through Corepack.
+
+```sh
+corepack enable
+pnpm install
+pnpm run build
+pnpm dsh web
+```
+
+Desktop packaging uses the same clean checkout:
+
+```sh
+node product/release/build-product.mjs
+node product/release/build-windows.mjs
+```
+
+`build-windows.mjs` writes only build outputs; release metadata and update feeds are produced by the release workflow.
+
+## Checks before pushing
+
+The dependency-free public profile is the fastest useful check:
+
+```sh
+node product/release/ci-local.mjs gates --public
+```
+
+It runs the public export self-check, working-tree integrity against `HEAD`, secret scanning, Electron configuration checks, dependency pinning, override discipline, and the source-face product closure. It intentionally skips gates that need upstream tags or history, installed generator dependencies, network advisory data, or packaged artifacts; the command prints the exact skipped list and reasons.
+
+After a full install, also run:
+
+```sh
+pnpm run typecheck
+```
+
+With a Windows build on disk, the release profile adds artifact checks:
+
+```sh
+node product/release/ci-local.mjs gates --release --artifact apps/desktop/.desktop-build/targets/win-x64/unsigned-artifacts/win-unpacked
+```
+
+`audit-deep.mjs` is an occasional wider check. Without a token it checks the current tree, commit messages, workflow pinning, and repository state; with `GH_TOKEN` or `GITHUB_TOKEN` it also reads the repository visibility and vulnerability-alert setting.
+
+## Release process
+
+Official builds run only on GitHub-hosted runners. A release is a Windows build followed by public checks, signing of update metadata, update-feed upload to CNB, GitHub Release creation, and postflight verification. The workflow is `.github/workflows/release.yml`.
+
+1. Update the single version source and commit it:
+
+   ```sh
+   node product/release/version.mjs 0.1.83
+   ```
+
+2. Generate the release notes and, when appropriate, append them to `CHANGELOG.md`:
+
+   ```sh
+   node product/release/changelog.mjs --version 0.1.83 --out notes.md --changelog CHANGELOG.md
+   ```
+
+3. Run the preflight check. `GH_TOKEN` or `GITHUB_TOKEN` enables the remote duplicate checks; without a token those checks are reported as skipped.
+
+   ```sh
+   node product/release/preflight-release.mjs --version 0.1.83
+   ```
+
+4. Push the tag. The tag must match `product/version.json`:
+
+   ```sh
+   git tag v0.1.83
+   git push origin main v0.1.83
+   ```
+
+5. The workflow builds the installer, runs the installer smoke test, runs public and artifact gates, signs the update metadata, uploads the update feed to CNB, creates a GitHub Release, and runs postflight. A failed step stops the pipeline. Published tags are immutable: fix forward with a new PATCH version instead of moving or recreating a tag.
+
+6. After the workflow, an operator can rerun postflight with `GH_TOKEN`, `CNB_TOKEN`, and `FRONDOVA_RELEASE_PUBLIC_KEY` in the environment:
+
+   ```sh
+   node product/release/postflight-release.mjs --version 0.1.83
+   ```
+
+7. A nightly release becomes eligible for the stable update channel after seven days. `.github/workflows/promote.yml` checks daily and copies the same bytes' metadata to `stable.yml`; it never rebuilds the installer. The first stable feed appears only after the first eligible promotion.
+
+`workflow_dispatch` on `release.yml` is a dry run: it builds and checks but does not sign, upload, or create a Release.
+
+## Release credentials
+
+Repository secrets:
+
+| Name | Purpose |
+|---|---|
+| `CNB_TOKEN` | Write access to the CNB release used as the update source |
+| `FRONDOVA_RELEASE_PRIVATE_KEY` | Ed25519 private key used to sign update metadata during release and promotion |
+
+Repository variable:
+
+| Name | Purpose |
+|---|---|
+| `FRONDOVA_RELEASE_PUBLIC_KEY` | Ed25519 public key injected at build time and used by postflight to verify published metadata |
+
+Optional repository variable:
+
+| Name | Purpose |
+|---|---|
+| `STABLE_PROMOTION_HOLD` | Set to `1` to pause automatic stable promotion |
+
+No credential value belongs in the repository or in logs. The workflows pass secrets only to the steps that need them. Local scripts read credentials from environment variables; they do not read credential files from a user home directory.
+
+## Update source and artifacts
+
+The application update feed is published to the public CNB release repository `frondova/desktop-releases` under the flat `latest` feed base:
+
+`https://cnb.cool/frondova/desktop-releases/-/releases/download/latest`
+
+The GitHub Release is the human-facing mirror of the same artifacts. It is not consulted by the updater. CNB keeps the current feed and recent installer assets; release metadata files keep fixed names (`nightly.yml`, `stable.yml`, `SHA256SUMS.txt`, `BUILD-INFO.json`, `versions.json`) and have detached Ed25519 signatures where applicable.
+
+## Signing and binary trust
+
+The update metadata is signed with an Ed25519 key held in a protected repository secret. The public key is injected into the desktop build. The updater verifies metadata before using it. Current Windows installers are unsigned developer previews: there is no Authenticode publisher identity, and Windows SmartScreen may warn on first download. Metadata signing does not make the binary Authenticode-signed.
+
+`versions.json` records historical installer hashes for safe rollback. It is signed with the same release key; the shell verifies it before accepting a rollback target.
+
+## Upstream relationship and synchronization
+
+The upstream engine is pinned in `product/version.json`. The public tree preserves the upstream packages and vendored foundation packages; product changes stay in the product layer (`product/`, `apps/desktop/`, and explicitly listed product files). Upstream package names, CLI names, protocol routes, configuration keys, and environment variables are treated as compatibility anchors.
+
+The official upstream tag pinned in `product/version.json` is attached as a parent of the public history. The product tree remains the reviewed public tree; private history is never imported. Synchronization is performed by `.github/workflows/frondova-upstream-sync.yml` with the contract documented in [upstream-sync.md](upstream-sync.md) and the schedules in [ci.md](ci.md).
+
+## Known limits
+
+- The public check profile skips checks requiring installed dependencies, packaged artifacts, network advisory data, or upstream tags/history. CI runs `typecheck` after a full install; the release workflow adds artifact gates.
+- The stable channel is established by promotion after seven days, not by the first nightly release. Until the first promotion, choosing the stable channel in the application may report an unavailable feed.
+- The release workflow targets `windows-2022` and GitHub-hosted runners. No self-hosted runner is required or supported by this workflow.
+- Official release artifacts are unsigned Windows preview builds. Code-signing certificates are not configured.
+- Builds download pinned runtime archives; in a network-restricted environment, pre-populate the documented downloads cache rather than changing hash checks.
+- Linux checkouts preserve symbolic links; Windows checkouts may materialize some links as text files unless symlink creation is enabled.
+
+## Security
+
+Report vulnerabilities through GitHub private vulnerability reporting, not a public issue. See [`SECURITY.md`](../../SECURITY.md) for the supported range and security boundaries.

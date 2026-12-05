@@ -28,7 +28,12 @@ import { PROFILE_TEMPLATES, type ProfileTemplate } from '@deepseek-ai/dsh-offici
 const PROJECT_NAME = '@deepseek-ai/dsh-desktop-runtime'
 const DSH_PACKAGE = '@deepseek-ai/dsh'
 const CORE_BUILD_PACKAGE = '@deepseek-ai/dsh-subprocess-local'
-const WEB_PROFILE = PROFILE_TEMPLATES.web as ProfileTemplate
+/** 元多叶自有产品层：先组合层关官方行，再品牌层占插槽，均不覆盖上游行。 */
+const PRODUCT_BUNDLES: readonly string[] = ['@frondova/dsh-composition', '@frondova/dsh-brand']
+const WEB_PROFILE_TEMPLATE = PROFILE_TEMPLATES.web as ProfileTemplate
+const WEB_PROFILE: ProfileTemplate = {
+  bundles: [...WEB_PROFILE_TEMPLATE.bundles, ...PRODUCT_BUNDLES],
+}
 const WORKSPACE_SETTINGS = 'nodeLinker: hoisted\nautoInstallPeers: false\n'
 function writeJson(path: string, value: unknown): void {
   writeFileSync(path, `${JSON.stringify(value, undefined, 2)}\n`, { mode: 0o600 })

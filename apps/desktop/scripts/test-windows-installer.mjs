@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
 import { createWindowsTokenSigner, installWindowsNsisBootstrapSigner, scrubWindowsSigningEnvironment } from './windows-sign.mjs'
 import { loadDesktopPackageEnvironment } from './desktop-package-environment.mjs'
+import { PRODUCT_UPDATER_CACHE_DIR_NAME } from './windows-directory-installer.mjs'
 import { createPackagingRun } from './packaging-run.mjs'
 
 if (process.platform !== 'win32' || process.arch !== 'x64') {
@@ -21,10 +22,14 @@ const { build, Platform, Arch } = require('electron-builder')
 const { getMakeNsisPath } = require('app-builder-lib/out/toolsets/windows.js')
 const guid = randomUUID()
 const id = guid.replaceAll('-', '')
-const productName = `Harness Installer Test ${id.slice(0, 8)}`
-// Scoped like the shipped package so Electron user data nests under a scope directory; the scope is unique per run.
-const packageName = `@harness-installer-test-${id.slice(0, 8)}/app-${id}`
+const productName = `Frondova Installer Test ${id.slice(0, 8)}`
+// Scoped like the shipped package so the uninstaller's APP_PACKAGE_NAME retirement target has a
+// real (unique per run) location to exercise; current builds derive Electron user data from the
+// manifest productName since 0.1.22, so the scope only matters as the legacy fixture identity.
+const packageName = `@frondova-installer-test-${id.slice(0, 8)}/app-${id}`
 const uninstallOnly = process.argv.includes('--uninstall-only')
+// Single-language runs keep local debugging fast; CI runs every locale.
+const languageFilter = process.argv.find(argument => argument.startsWith('--language='))?.slice('--language='.length)
 const outputRoot = join(appRoot, '.desktop-build', 'installer-tests')
 await mkdir(outputRoot, { recursive: true })
 const output = await mkdtemp(join(outputRoot, 'run-'))
@@ -44,7 +49,7 @@ const sign = process.argv.includes('--signed') ? createWindowsTokenSigner({
 let succeeded = false
 try {
   Object.assign(process.env, {
-    DSH_DESKTOP_APP_ID: `com.deepseek.harness.installertest.n${id}`,
+    DSH_DESKTOP_APP_ID: `com.frondova.desktop.installertest.n${id}`,
     DSH_DESKTOP_TARGET_PLATFORM: 'win32', DSH_DESKTOP_TARGET_ARCH: 'x64',
     DSH_DESKTOP_UNSIGNED: '1', CSC_IDENTITY_AUTO_DISCOVERY: 'false', ELECTRON_BUILDER_7Z_FILTER: 'BCJ',
     DSH_DESKTOP_MANDATORY_UPDATE_TEST_ORIGIN: signingEnvironment.DSH_DESKTOP_MANDATORY_UPDATE_TEST_ORIGIN
@@ -81,9 +86,8 @@ try {
     }
     for (const dpi of [96, 192]) {
       for (const theme of ['light', 'dark']) {
-        const brand = theme === 'dark' ? 'brand-dark-2x.bmp' : 'brand-2x.bmp'
         const prefix = theme === 'dark' ? 'INSTALLER_DARK_CONTROL' : 'INSTALLER_CONTROL'
-        const result = await execute(renderTest, [join(output, 'ui', brand), String(dpi), theme,
+        const result = await execute(renderTest, [String(dpi), theme,
           captionColor(`${prefix}_HOVER`), captionColor(`${prefix}_PRESSED`)], childOptions)
         renderResults.push(result.stdout)
       }
@@ -121,6 +125,7 @@ SectionEnd
   }
   for (const locale of readInstallerLocales()) {
     const language = locale.id
+    if (languageFilter && language !== languageFilter) continue
     const config = createElectronBuilderConfig()
     if (sign) {
       config.win.forceCodeSigning = true
@@ -142,7 +147,8 @@ SectionEnd
       join(appRoot, 'tests', uninstallOnly ? 'windows-uninstall-smoke.ps1' : 'windows-installer-smoke.ps1'),
       '-Installer', join(languageOutput, 'installer-test.exe'),
       '-ProductName', productName, '-RegistryKey', guid, '-OutputDirectory', languageOutput,
-      '-Language', language, ...uninstallOnly ? ['-PackageName', packageName] : []], childOptions)
+      '-Language', language, ...uninstallOnly ? ['-PackageName', packageName,
+      '-UpdaterCacheName', PRODUCT_UPDATER_CACHE_DIR_NAME] : []], childOptions)
     process.stdout.write(`${language}\n${result.stdout}`)
   }
   succeeded = true

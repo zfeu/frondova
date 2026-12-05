@@ -47,7 +47,7 @@ describe('desktop release metadata', () => {
 const coordinators: InstanceType<typeof DesktopUpdateCoordinator>[] = []
 afterEach(() => { for (const item of coordinators.splice(0)) item.dispose() })
 
-function fixture(channel: 'nightly' | 'stable' = 'nightly', version = '1.1.0-alpha.1', discard?: (updater: AppUpdater) => Promise<void>) {
+function fixture(channel: 'nightly' | 'stable' = 'nightly', version = '1.1.0-alpha.1', discard?: (updater: AppUpdater) => Promise<void>, verifyFeed?: (info: { version: string }, channel: 'nightly' | 'stable') => Promise<boolean>) {
   const events = new EventEmitter()
   const checkForUpdates = vi.fn(async () => ({
     isUpdateAvailable: true,
@@ -66,7 +66,7 @@ function fixture(channel: 'nightly' | 'stable' = 'nightly', version = '1.1.0-alp
   const updater = Object.assign(events, { checkForUpdates, downloadUpdate, quitAndInstall }) as unknown as AppUpdater
   const coordinator = new DesktopUpdateCoordinator(
     (state) => { states.push(state); return state },
-    beforeRestart, updater, () => true, () => version, downloadResult, channel, discard,
+    beforeRestart, updater, () => true, () => version, downloadResult, channel, discard, verifyFeed,
   )
   coordinators.push(coordinator)
   return { coordinator, updater, events, states, checkForUpdates, downloadUpdate, quitAndInstall, beforeRestart, downloadResult }
@@ -94,6 +94,34 @@ describe('desktop update coordinator', () => {
     await f.coordinator.install('1.1.0-rc.2')
     f.events.emit('error', new Error('installer could not start'))
     expect(f.coordinator.state).toMatchObject({ phase: 'error', failedOperation: 'install', message: 'installer could not start' })
+  })
+
+  it('blocks an available update when feed signature verification fails', async () => {
+    const verifyFeed = vi.fn(async (_info: { version: string }, _channel: 'nightly' | 'stable'): Promise<boolean> => false)
+    const f = fixture('nightly', '1.1.0-alpha.1', undefined, verifyFeed)
+    const state = await f.coordinator.check()
+    expect(verifyFeed).toHaveBeenCalledTimes(1)
+    expect(verifyFeed.mock.calls[0]?.[1]).toBe('nightly')
+    expect(state).toMatchObject({ phase: 'error', failedOperation: 'check', signatureRejected: true })
+    // No candidate is recorded, so a download attempt is refused instead of fetching bytes.
+    await expect(f.coordinator.download('1.1.0-rc.2')).rejects.toThrow(/no checked update/u)
+    expect(f.downloadUpdate).not.toHaveBeenCalled()
+  })
+
+  it('proceeds to available when feed signature verification passes', async () => {
+    const verifyFeed = vi.fn(async () => true)
+    const f = fixture('nightly', '1.1.0-alpha.1', undefined, verifyFeed)
+    const state = await f.coordinator.check()
+    expect(verifyFeed).toHaveBeenCalledTimes(1)
+    expect(state).toMatchObject({ phase: 'available', version: '1.1.0-rc.2' })
+  })
+
+  it('does not consult the verifier when no update is available', async () => {
+    const verifyFeed = vi.fn(async () => false)
+    const f = fixture('nightly', '9.9.9', undefined, verifyFeed)
+    const state = await f.coordinator.check()
+    expect(verifyFeed).not.toHaveBeenCalled()
+    expect(state).toMatchObject({ phase: 'idle' })
   })
 
   it('waits for platform preparation after its downloaded event and rejects stale download approval', async () => {

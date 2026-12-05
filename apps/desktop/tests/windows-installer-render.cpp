@@ -9,7 +9,7 @@
 
 extern "C" __declspec(dllimport) HRESULT __cdecl InstallerApplyFrame(HWND window);
 extern "C" __declspec(dllimport) HWND __cdecl InstallerShowProgress(HWND parent, HWND source,
-    BOOL dark, UINT dpi, DWORD controlHover, DWORD controlPressed, const WCHAR* brand, const WCHAR* preparing, const WCHAR* extracting,
+    BOOL dark, UINT dpi, DWORD controlHover, DWORD controlPressed, const WCHAR* preparing, const WCHAR* extracting,
     const WCHAR* copying, const WCHAR* registering, const WCHAR* cleaning);
 extern "C" __declspec(dllimport) BOOL __cdecl InstallerFinishProgress(HWND window);
 
@@ -19,47 +19,47 @@ static LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM wparam, LPA
 }
 
 int wmain(int argc, wchar_t** argv) {
-    if (argc < 6) {
-        std::fprintf(stderr, "Usage: render-test.exe <brand.bmp> <dpi> <light|dark> <hover-argb> <pressed-argb> [interactive-title]\n");
+    if (argc < 5) {
+        std::fprintf(stderr, "Usage: render-test.exe <dpi> <light|dark> <hover-argb> <pressed-argb> [interactive-title]\n");
         return 1;
     }
-    const int dpi = _wtoi(argv[2]);
+    const int dpi = _wtoi(argv[1]);
     if (dpi < 96 || dpi > 384) return 2;
-    const bool dark = wcscmp(argv[3], L"dark") == 0;
-    if (!dark && wcscmp(argv[3], L"light") != 0) return 2;
+    const bool dark = wcscmp(argv[2], L"dark") == 0;
+    if (!dark && wcscmp(argv[2], L"light") != 0) return 2;
     wchar_t* end = nullptr;
-    const DWORD hoverArgb = wcstoul(argv[4], &end, 0);
-    if (!*argv[4] || *end || (hoverArgb >> 24) != 255) return 2;
-    const DWORD pressedArgb = wcstoul(argv[5], &end, 0);
-    if (!*argv[5] || *end || (pressedArgb >> 24) != 255) return 2;
-    const bool interactive = argc > 6;
+    const DWORD hoverArgb = wcstoul(argv[3], &end, 0);
+    if (!*argv[3] || *end || (hoverArgb >> 24) != 255) return 2;
+    const DWORD pressedArgb = wcstoul(argv[4], &end, 0);
+    if (!*argv[4] || *end || (pressedArgb >> 24) != 255) return 2;
+    const bool interactive = argc > 5;
     SetProcessDPIAware();
     WNDCLASSW type = {};
     type.lpfnWndProc = WindowProc;
     type.hInstance = GetModuleHandleW(nullptr);
-    type.lpszClassName = L"HarnessInstallerRenderTest";
+    type.lpszClassName = L"FrondovaInstallerRenderTest";
     type.hCursor = LoadCursorW(nullptr, IDC_ARROW);
     if (!RegisterClassW(&type)) return 3;
-    HWND window = CreateWindowW(type.lpszClassName, interactive ? argv[6] : L"Installer rendering test",
-        WS_POPUP | WS_SYSMENU | WS_MINIMIZEBOX, 100, 100, MulDiv(600, dpi, 96), MulDiv(600, dpi, 96),
+    HWND window = CreateWindowW(type.lpszClassName, interactive ? argv[5] : L"Installer rendering test",
+        WS_POPUP | WS_SYSMENU | WS_MINIMIZEBOX, 100, 100, MulDiv(640, dpi, 96), MulDiv(416, dpi, 96),
         nullptr, nullptr, type.hInstance, nullptr);
     if (!window || FAILED(InstallerApplyFrame(window))) return 4;
     HWND stock = CreateWindowW(L"STATIC", L"", WS_CHILD | WS_VISIBLE, 0, 0, 1, 1, window, nullptr, type.hInstance, nullptr);
     HWND source = CreateWindowW(L"STATIC", L"", WS_CHILD, 0, 0, 1, 1, stock, nullptr, type.hInstance, nullptr);
-    SetPropW(window, L"HarnessInstaller.Stage", reinterpret_cast<HANDLE>(1));
-    SetPropW(window, L"HarnessInstaller.ExtractProgress", reinterpret_cast<HANDLE>(50));
+    SetPropW(window, L"FrondovaInstaller.Stage", reinterpret_cast<HANDLE>(1));
+    SetPropW(window, L"FrondovaInstaller.ExtractProgress", reinterpret_cast<HANDLE>(50));
     const auto createProgress = [&]() {
-        return InstallerShowProgress(window, source, dark, static_cast<UINT>(dpi), hoverArgb, pressedArgb, argv[1],
+        return InstallerShowProgress(window, source, dark, static_cast<UINT>(dpi), hoverArgb, pressedArgb,
             L"Preparing %d%%", L"Extracting %d%%", L"Copying %d%%", L"Registering %d%%", L"Cleaning %d%%");
     };
     ShowWindow(window, SW_SHOWNOACTIVATE);
     bool clientFrame = true;
-    for (int x : {8, 300, 580}) {
+    for (int x : {8, 240, 440}) {
         POINT point{MulDiv(x, dpi, 96), MulDiv(24, dpi, 96)};
         ClientToScreen(window, &point);
         clientFrame = SendMessageW(window, WM_NCHITTEST, 0, MAKELPARAM(point.x, point.y)) == HTCLIENT && clientFrame;
     }
-    HWND failed = InstallerShowProgress(window, source, dark, static_cast<UINT>(dpi), hoverArgb, pressedArgb, L"",
+    HWND failed = InstallerShowProgress(window, source, dark, 0, hoverArgb, pressedArgb,
         L"Preparing %d%%", L"Extracting %d%%", L"Copying %d%%", L"Registering %d%%", L"Cleaning %d%%");
     ShowWindow(stock, SW_SHOW);
     const bool failurePreservesStock = !failed && IsWindowVisible(stock);
@@ -92,8 +92,8 @@ int wmain(int argc, wchar_t** argv) {
         HDC dc = CreateCompatibleDC(nullptr);
         BITMAPINFO info = {};
         info.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
-        info.bmiHeader.biWidth = MulDiv(600, dpi, 96);
-        info.bmiHeader.biHeight = -MulDiv(600, dpi, 96);
+        info.bmiHeader.biWidth = MulDiv(640, dpi, 96);
+        info.bmiHeader.biHeight = -MulDiv(416, dpi, 96);
         info.bmiHeader.biPlanes = 1;
         info.bmiHeader.biBitCount = 32;
         void* pixels = nullptr;
@@ -124,14 +124,14 @@ int wmain(int argc, wchar_t** argv) {
     };
     bool captionStates = true;
     ShowWindow(progress, SW_HIDE);
-    for (int x : {504, 548}) {
+    for (int x : {544, 592}) {
         const LPARAM point = MAKELPARAM(MulDiv(x + 20, dpi, 96), MulDiv(24, dpi, 96));
         captionStates = expectPixel(x, normalColor) && captionStates;
         SendMessageW(progress, WM_MOUSEMOVE, 0, point);
         captionStates = expectPixel(x, hoverColor) && captionStates;
         SendMessageW(progress, WM_LBUTTONDOWN, MK_LBUTTON, point);
         captionStates = expectPixel(x, pressedColor) && captionStates;
-        const int other = x == 504 ? 548 : 504;
+        const int other = x == 544 ? 592 : 544;
         SendMessageW(progress, WM_MOUSEMOVE, MK_LBUTTON, MAKELPARAM(MulDiv(other + 20, dpi, 96), MulDiv(24, dpi, 96)));
         captionStates = expectPixel(other, normalColor) && captionStates;
         captionStates = expectPixel(x, normalColor) && captionStates;
@@ -145,7 +145,7 @@ int wmain(int argc, wchar_t** argv) {
         captionStates = expectPixel(x, normalColor) && captionStates;
     }
     ShowWindow(progress, SW_SHOW);
-    const LPARAM minimizePoint = MAKELPARAM(MulDiv(524, dpi, 96), MulDiv(24, dpi, 96));
+    const LPARAM minimizePoint = MAKELPARAM(MulDiv(564, dpi, 96), MulDiv(24, dpi, 96));
     SendMessageW(progress, WM_LBUTTONDOWN, MK_LBUTTON, minimizePoint);
     bool buttonRelease = !IsIconic(window) && GetCapture() == progress;
     SendMessageW(progress, WM_LBUTTONUP, 0, MAKELPARAM(-1, -1));
@@ -164,7 +164,7 @@ int wmain(int argc, wchar_t** argv) {
     ShowWindow(window, SW_RESTORE);
     GetWindowRect(window, &restoredBounds);
     const bool restored = !IsIconic(window) && EqualRect(&originalBounds, &restoredBounds);
-    const LPARAM closePoint = MAKELPARAM(MulDiv(568, dpi, 96), MulDiv(24, dpi, 96));
+    const LPARAM closePoint = MAKELPARAM(MulDiv(612, dpi, 96), MulDiv(24, dpi, 96));
     MSG closeMessage;
     SendMessageW(progress, WM_LBUTTONDOWN, MK_LBUTTON, closePoint);
     bool closeRelease = !PeekMessageW(&closeMessage, window, WM_CLOSE, WM_CLOSE, PM_REMOVE);
@@ -197,7 +197,7 @@ int wmain(int argc, wchar_t** argv) {
         dpi, dark, frameCount, GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN), GetForegroundWindow() == window,
         total / samples.size(), samples[samples.size() / 2], samples[samples.size() * 95 / 100], samples.back());
     const bool completed = InstallerFinishProgress(progress) &&
-        GetPropW(window, L"HarnessInstaller.CompletedPercent") == reinterpret_cast<HANDLE>(100);
+        GetPropW(window, L"FrondovaInstaller.CompletedPercent") == reinterpret_cast<HANDLE>(100);
     WCHAR caption[160] = {};
     GetWindowTextW(progress, caption, ARRAYSIZE(caption));
     const bool finalCaption = wcscmp(caption, L"Extracting 100%") == 0;

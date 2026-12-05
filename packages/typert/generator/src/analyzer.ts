@@ -2622,8 +2622,17 @@ class FaceAnalyzer {
 
   private targetForReference(symbol: ts.Symbol, site: ReferenceSite): TypeTargetModel {
     const declaration = preferredDeclaration(symbol)
-    /* v8 ignore next -- a symbol from a semantically valid source type reference always has a declaration. */
-    if (declaration === undefined) this.fail(site, `type symbol ${symbol.name} has no declaration`)
+    if (declaration === undefined) {
+      // Some packages expose a type through an import alias without a declaration the
+      // compiler attaches to the symbol (observed with zod's ZodType on CI). A bare
+      // module specifier still identifies the external target unambiguously.
+      const specifier = moduleSpecifierOf(site)
+      const external = specifier === undefined ? undefined : externalModuleIdentityForSpecifier(specifier)
+      if (external !== undefined) {
+        return { kind: 'external', module: external.package, subpath: external.subpath, name: symbol.name }
+      }
+      this.fail(site, `type symbol ${symbol.name} has no declaration`)
+    }
     if (ts.isTypeParameterDeclaration(declaration)) {
       return {
         kind: 'type-parameter',
@@ -3363,6 +3372,18 @@ function externalModuleIdentityForFile(file: string): ModuleIdentity | undefined
   const packageLength = (parts[0] as string).startsWith('@') ? 2 : 1
   const packageName = parts.slice(0, packageLength).join('/')
   return { package: packageName, subpath: '.' }
+}
+
+/** Package identity of a bare module specifier; relative, absolute, and node: specifiers have no package identity. */
+function externalModuleIdentityForSpecifier(specifier: string): ModuleIdentity | undefined {
+  if (specifier.startsWith('.') || specifier.startsWith('/') || specifier.startsWith('node:')) return undefined
+  const parts = specifier.split('/')
+  const packageLength = (parts[0] as string).startsWith('@') ? 2 : 1
+  if (parts.length < packageLength || parts[0] === '') return undefined
+  return {
+    package: parts.slice(0, packageLength).join('/'),
+    subpath: parts.length === packageLength ? '.' : `./${parts.slice(packageLength).join('/')}`,
+  }
 }
 
 function isStandardLibraryFile(file: string): boolean {

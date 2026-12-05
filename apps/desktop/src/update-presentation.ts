@@ -10,6 +10,7 @@ const NETWORK_FAILURE = /\b(?:ERR_CONNECTION_CLOSED|ERR_CONNECTION_RESET|ERR_INT
  * @returns Stable presentation kind without raw diagnostics.
  */
 function desktopUpdateFailureKind(state: DesktopUpdateState): DesktopUpdateFailureKind {
+  if (state.signatureRejected === true) return 'verify'
   if (state.failedOperation === 'configuration') return 'configuration'
   if (state.failedOperation === 'install' && state.preparationFailure !== undefined) return state.preparationFailure
   if (state.failedOperation === 'download' && state.downloadFailure !== undefined) return `download-${state.downloadFailure}`
@@ -29,6 +30,7 @@ export function desktopUpdateErrorSummary(state: DesktopUpdateState, messages: D
     configuration: messages.updateConfigurationFailed,
     check: messages.updateCheckFailed,
     'check-network': messages.updateCheckNetworkFailed,
+    verify: messages.updateVerifyFailed,
     download: messages.updateDownloadFailed,
     'download-space': messages.updateDownloadSpaceFailed,
     'download-permission': messages.updateDownloadPermissionFailed,

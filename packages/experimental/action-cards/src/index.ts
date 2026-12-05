@@ -1,6 +1,6 @@
 /** Optional action cards below an answer: the `propose_action` tool, card state, user actions and status notices for registered kinds. */
 import { FiberState, Service, type Context } from '@deepseek-ai/cordis'
-import { z, type ZodError, type ZodType } from 'zod'
+import { z, type ZodError } from 'zod'
 import { Remote, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol'
 import { createUserMessage, HarnessError, type ToolCallId } from '@deepseek-ai/dsh-llm'
 import { defineTool, type ToolRunContext } from '@deepseek-ai/dsh-tools'
@@ -88,7 +88,7 @@ export interface ActionCardKind<Details> {
    */
   readonly invitation: string
   /** Validates `details` when the model proposes and before each user action. */
-  readonly details: ZodType<Details>
+  readonly details: z.ZodType<Details>
   /** User actions besides `dismiss`, with the shared checks each requires; other verbs are refused as unavailable. */
   readonly verbs: Readonly<Record<string, ActionCardVerb>>
   /** Recorded phases that still offer the action; dismissal is recorded for these and for an unstarted card. */

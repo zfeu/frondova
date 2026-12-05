@@ -1,190 +1,300 @@
-# Pack the dsh release sequence: every package under packages/ plus the apps/
-# entries, all on one version. The vendored framework and the native packages are
-# separate sequences with their own workflows and version lines.
+# Windows 发布构建：推 v* tag 自动构建（也可手动 dry-run）→ 公开检查/产物门禁 →
+# 签名 → CNB 更新源 → GitHub Release → postflight。任一步失败即停。
 #
-# Pack and dependency-layout verification run without credentials on every pull
-# request and master push. Publication is a manual workflow_dispatch of
-# release-publish.yml from a dsh-v* tag.
-name: Release (dsh)
+# 正式发布只能由 v* tag 触发：tag 必须与 product/version.json 一致；tag 一经推送
+# 不得移动/重建，失败请升 PATCH 版本后重新打 tag。手动 workflow_dispatch 只做
+# dry-run（构建 + 门禁 + 安装器 smoke），不会创建 Release、不会上传更新源。
+#
+# 需要的仓库 Secret：CNB_TOKEN（CNB Release 读写）、FRONDOVA_RELEASE_PRIVATE_KEY
+# （Ed25519 私钥 PEM，仅发布签名步骤注入）；仓库 Variable：
+# FRONDOVA_RELEASE_PUBLIC_KEY（Ed25519 公钥 PEM，构建期注入并在 postflight 验签）。
+name: release
 
 on:
-  pull_request:
   push:
-    branches: [master]
+    tags:
+      - 'v*'
   workflow_dispatch:
+    inputs:
+      dry_run:
+        description: '只构建并跑门禁（正式发布必须推 v* tag）'
+        type: boolean
+        default: true
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
-  # Pack runs per ref so concurrent pull requests never displace each other.
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
-
-env:
-  PRIMARY_NODE_VERSION: '24'
-  DSH_TELEMETRY_DISABLED: '1'
+  group: release
+  cancel-in-progress: false
 
 jobs:
-  dependencies:
-    name: Dependency layout
-    # Persistent runners accept only trusted, credential-free rehearsals.
-    runs-on: >-
-      ${{ vars.DSH_CI_FAILOVER_LINUX == 'blacksmith' && 'blacksmith-4vcpu-ubuntu-2404'
-        || vars.DSH_CI_FAILOVER_LINUX == 'selfhosted'
-        && github.repository == 'deepseek-harness/deepseek-harness'
-        && github.actor != 'dependabot[bot]'
-        && ((github.event_name == 'push' && github.ref == 'refs/heads/master')
-          || (github.event_name == 'pull_request'
-            && github.event.pull_request.head.repo.full_name == github.repository
-            && github.event.pull_request.head.repo.fork == false
-            && github.event.pull_request.user.login != 'dependabot[bot]'))
-        && fromJSON('["self-hosted", "linux", "x64", "vm-backup"]')
-        || 'ubuntu-24.04' }}
+  release:
+    runs-on: windows-2022
+    timeout-minutes: 120
     steps:
-      - uses: actions/checkout@v7.0.1
-        with:
-          persist-credentials: false
-          clean: true
-
-      - name: Configure runner-private caches
-        run: |
-          echo "NODE_COMPILE_CACHE=${{ runner.temp }}/node-compile-cache" >> "$GITHUB_ENV"
-          echo "npm_config_devdir=${{ runner.temp }}/node-gyp" >> "$GITHUB_ENV"
-          echo "TMPDIR=${{ runner.temp }}" >> "$GITHUB_ENV"
-
-      - uses: pnpm/action-setup@v5.0.0
-        with:
-          dest: ${{ runner.temp }}/setup-pnpm-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}
-
-      - uses: actions/setup-node@v7.0.0
-        with:
-          node-version: ${{ env.PRIMARY_NODE_VERSION }}
-          package-manager-cache: false
-
-      - name: Configure pnpm store path
-        id: pnpm-store
-        run: |
-          store_root="$HOME/.local/share/pnpm/store"
-          echo "PNPM_CONFIG_STORE_DIR=$store_root" >> "$GITHUB_ENV"
-          store_path=$(PNPM_CONFIG_STORE_DIR="$store_root" pnpm store path --silent)
-          echo "path=$store_path" >> "$GITHUB_OUTPUT"
-
-      - uses: actions/cache/restore@v6.1.0
-        if: runner.environment == 'github-hosted'
-        with:
-          path: ${{ steps.pnpm-store.outputs.path }}
-          key: ${{ runner.os }}-node-${{ env.PRIMARY_NODE_VERSION }}-pnpm-${{ hashFiles('pnpm-lock.yaml') }}
-          restore-keys: |
-            ${{ runner.os }}-node-${{ env.PRIMARY_NODE_VERSION }}-pnpm-
-
-      - name: Install (immutable)
-        run: pnpm install --frozen-lockfile
-
-      # The two verifications read different inputs (manifests versus an npm
-      # install in a scratch directory), so they run beside each other.
-      - name: Verify dependency policy and npm install layout
-        run: |
-          pnpm run verify-package-dependencies &
-          dependencies_pid=$!
-          pnpm run verify-npm-install-layout &
-          layout_pid=$!
-          dependencies_status=0
-          wait "$dependencies_pid" || dependencies_status=$?
-          layout_status=0
-          wait "$layout_pid" || layout_status=$?
-          if (( dependencies_status != 0 )); then exit "$dependencies_status"; fi
-          exit "$layout_status"
-
-  pack:
-    name: Pack npm tarballs
-    # Persistent runners accept only trusted, credential-free rehearsals.
-    runs-on: >-
-      ${{ vars.DSH_CI_FAILOVER_LINUX == 'selfhosted'
-        && github.repository == 'deepseek-harness/deepseek-harness'
-        && github.actor != 'dependabot[bot]'
-        && ((github.event_name == 'push' && github.ref == 'refs/heads/master')
-          || (github.event_name == 'pull_request'
-            && github.event.pull_request.head.repo.full_name == github.repository
-            && github.event.pull_request.head.repo.fork == false
-            && github.event.pull_request.user.login != 'dependabot[bot]'))
-        && fromJSON('["self-hosted", "linux", "x64", "vm-backup"]')
-        || 'ubuntu-24.04' }}
-    steps:
-      # Complete history: the release scripts read tags.
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
-          persist-credentials: false
-          clean: true
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
 
-      - name: Configure runner-private caches
+      - name: Enable corepack
+        shell: pwsh
+        run: corepack enable
+
+      - name: Install dependencies
+        shell: pwsh
+        run: corepack pnpm install --frozen-lockfile
+
+      - name: Cache desktop downloads
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: apps/desktop/.desktop-build/downloads
+          key: desktop-downloads-${{ hashFiles('product/version.json', 'pnpm-lock.yaml') }}
+
+      # 统一解析版本与 dry_run，并校验 tag 与 version.json 一致、tag 未被移动。
+      - name: Resolve release parameters
+        id: params
+        shell: pwsh
+        env:
+          DISPATCH_DRY_RUN: ${{ inputs.dry_run }}
+          TAG_BEFORE: ${{ github.event.before }}
         run: |
-          echo "NODE_COMPILE_CACHE=${{ runner.temp }}/node-compile-cache" >> "$GITHUB_ENV"
-          echo "npm_config_devdir=${{ runner.temp }}/node-gyp" >> "$GITHUB_ENV"
-          echo "TMPDIR=${{ runner.temp }}" >> "$GITHUB_ENV"
+          if ($env:GITHUB_EVENT_NAME -eq 'push') {
+            if ($env:TAG_BEFORE -and $env:TAG_BEFORE -ne '0000000000000000000000000000000000000000') {
+              throw "tag $env:GITHUB_REF_NAME 被移动/重建（before=$env:TAG_BEFORE）；发布 tag 不可变，失败请升 PATCH 版本"
+            }
+            $tag = $env:GITHUB_REF_NAME
+            if ($tag -notmatch '^v\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$') {
+              throw "tag $tag 不是合法发布 tag（应形如 v0.1.83）"
+            }
+            $version = $tag.Substring(1)
+            $dryRun = 'false'
+          } else {
+            if ($env:GITHUB_REF_NAME -ne 'main') {
+              throw "手动触发必须在 main 分支（当前 $env:GITHUB_REF_NAME）"
+            }
+            $record = Get-Content 'product/version.json' -Raw | ConvertFrom-Json
+            $version = $record.version
+            $tag = "v$version"
+            $dryRun = if ($env:DISPATCH_DRY_RUN -eq 'false') { 'false' } else { 'true' }
+            if ($dryRun -eq 'false') {
+              throw '正式发布只能由 v* tag 触发；手动 workflow_dispatch 仅做 dry-run'
+            }
+          }
 
-      - uses: pnpm/action-setup@v5.0.0
-        with:
-          dest: ${{ runner.temp }}/setup-pnpm-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}
+          $record = Get-Content 'product/version.json' -Raw | ConvertFrom-Json
+          if ($record.version -ne $version) {
+            throw "版本不一致：请求 $version，但 product/version.json 声明 $($record.version)。请先执行 node product/release/version.mjs $version 并提交，再打 tag。"
+          }
 
-      - uses: actions/setup-node@v7.0.0
-        with:
-          node-version: ${{ env.PRIMARY_NODE_VERSION }}
-          package-manager-cache: false
+          "version=$version" >> $env:GITHUB_OUTPUT
+          "tag=$tag" >> $env:GITHUB_OUTPUT
+          "dry_run=$dryRun" >> $env:GITHUB_OUTPUT
+          Write-Host "release: version=$version dry_run=$dryRun"
 
-      - name: Configure pnpm store path
-        id: pnpm-store
+      - name: Require release secrets and public key
+        if: steps.params.outputs.dry_run != 'true'
+        shell: pwsh
+        env:
+          CNB_TOKEN: ${{ secrets.CNB_TOKEN }}
+          RELEASE_PRIVATE_KEY: ${{ secrets.FRONDOVA_RELEASE_PRIVATE_KEY }}
+          RELEASE_PUBLIC_KEY: ${{ vars.FRONDOVA_RELEASE_PUBLIC_KEY }}
         run: |
-          store_root="$HOME/.local/share/pnpm/store"
-          echo "PNPM_CONFIG_STORE_DIR=$store_root" >> "$GITHUB_ENV"
-          store_path=$(PNPM_CONFIG_STORE_DIR="$store_root" pnpm store path --silent)
-          echo "path=$store_path" >> "$GITHUB_OUTPUT"
+          if ([string]::IsNullOrWhiteSpace($env:CNB_TOKEN)) { throw '缺少 CNB_TOKEN Secret：更新源上传需要它。' }
+          if ([string]::IsNullOrWhiteSpace($env:RELEASE_PRIVATE_KEY)) { throw '缺少 FRONDOVA_RELEASE_PRIVATE_KEY Secret：发布签名需要它。' }
+          if ([string]::IsNullOrWhiteSpace($env:RELEASE_PUBLIC_KEY)) { throw '缺少 FRONDOVA_RELEASE_PUBLIC_KEY 仓库变量：构建期注入与 postflight 验签需要它。' }
 
-      - uses: actions/cache/restore@v6.1.0
-        if: runner.environment == 'github-hosted'
-        with:
-          path: ${{ steps.pnpm-store.outputs.path }}
-          key: ${{ runner.os }}-node-${{ env.PRIMARY_NODE_VERSION }}-pnpm-${{ hashFiles('pnpm-lock.yaml') }}
-          restore-keys: |
-            ${{ runner.os }}-node-${{ env.PRIMARY_NODE_VERSION }}-pnpm-
+      - name: Verify product version consistency
+        run: node product/release/version.mjs --check
 
-      - name: Install (immutable)
-        run: pnpm install --frozen-lockfile
-
-      - name: Verify release version
-        run: pnpm run release:verify --family dsh
-
-      - name: Build
-        run: ${{ github.event_name == 'pull_request' && 'pnpm run build:artifacts --profile official' || 'pnpm run build:official' }}
-
-      # Concurrency here is rehearsal-only: the credentialed publish workflows
-      # invoke release:pack without the flag and keep the strictly serial path.
-      - name: Pack release tarballs
-        run: pnpm run release:pack --family dsh --out dist/npm --concurrency 8
-
-      # The harness packages declare the vendored framework as a peer, and this
-      # verification must not depend on the registry already carrying matching
-      # versions — one pull request may bump both families before either
-      # publishes — so it installs that family's pack output too. Only dist/npm
-      # is published.
-      - name: Pack the vendored framework for verification
-        run: pnpm run release:pack --family vendor --out dist/npm-vendor --concurrency 8
-
-      # dsh-sandbox-local declares the Landlock entry as a runtime dependency, so
-      # the verification needs its tarball. Its platform packages stay out: they
-      # are optional, and building them needs a musl toolchain per architecture.
-      - name: Pack the Landlock entry for verification
+      - name: Write desktop packaging environment
+        shell: pwsh
         run: |
-          pnpm --dir native/system run build:ts
-          pnpm --dir native/system/packages/entry pack --pack-destination "$PWD/dist/npm-landlock"
+          @'
+          DSH_DESKTOP_APP_ID=com.frondova.desktop
+          DSH_DESKTOP_AUTO_UPDATE_ENV=production
+          DOWNLOAD_PROD_ORIGIN=https://cnb.cool/frondova/desktop-releases/-/releases/download/latest
+          DSH_DESKTOP_WINDOWS_COMPRESSION_LEVEL=3
+          '@ | Set-Content apps/desktop/.env.windows -Encoding utf8
 
-      - name: Verify packed install
-        run: pnpm run release:verify-packed-install --family dsh --from dist/npm --from dist/npm-vendor --from dist/npm-landlock
+      - name: Build product (injects release public key)
+        shell: pwsh
+        env:
+          FRONDOVA_RELEASE_PUBLIC_KEY: ${{ vars.FRONDOVA_RELEASE_PUBLIC_KEY }}
+        run: |
+          # 2026-12-02 实证：同一提交在 2-CPU Windows runner 上 Host Typert 偶发失败；
+          # 只对这一个已知瞬态特征重试一次，并串行化重试；其他失败不重试。
+          $log = Join-Path $env:RUNNER_TEMP 'build-product.log'
+          for ($attempt = 1; $attempt -le 2; $attempt++) {
+            if ($attempt -gt 1) {
+              $env:DSH_GATE_CONCURRENCY = '1'
+              Write-Host '::warning::Retrying build serially after transient Host Typert failure'
+              corepack pnpm install --frozen-lockfile --force 2>&1 | Tee-Object -FilePath "$log.install"
+              if ($LASTEXITCODE -ne 0) { throw "dependency reinstall failed before retry (log: $log.install)" }
+            }
+            node product/release/build-product.mjs 2>&1 | Tee-Object -FilePath $log
+            $code = $LASTEXITCODE
+            if ($code -eq 0) { exit 0 }
+            $text = Get-Content -LiteralPath $log -Raw
+            if ($attempt -eq 1 -and $text -match 'TypertAnalysisError' -and $text -match 'type symbol unknown has no declaration') { continue }
+            throw "build product failed (attempt $attempt, exit $code; log: $log)"
+          }
 
-      - uses: actions/upload-artifact@v7.0.1
-        with:
-          name: dsh-npm-tarballs
-          path: dist/npm/*
-          if-no-files-found: error
-          retention-days: 7
+      - name: Build Windows installer
+        env:
+          FRONDOVA_RELEASE_PUBLIC_KEY: ${{ vars.FRONDOVA_RELEASE_PUBLIC_KEY }}
+        run: node product/release/build-windows.mjs
+
+      - name: Smoke test Windows installer
+        shell: pwsh
+        run: |
+          $artifact = Get-ChildItem 'apps/desktop/.desktop-build/targets/win-x64/unsigned-artifacts' -Filter 'Frondova-*.exe' |
+            Sort-Object LastWriteTime -Descending | Select-Object -First 1
+          if ($null -eq $artifact) { throw 'Windows installer artifact is missing' }
+          $version = (Get-Content 'product/version.json' -Raw | ConvertFrom-Json).version
+          pwsh -NoProfile -ExecutionPolicy Bypass -File 'product/release/smoke-windows-installer.ps1' -Installer $artifact.FullName -Version $version
+
+      - name: Run public checks and artifact gates
+        shell: pwsh
+        run: |
+          $artifact = 'apps/desktop/.desktop-build/targets/win-x64/unsigned-artifacts/win-unpacked'
+          node product/release/ci-local.mjs gates --release --artifact $artifact
+
+      - name: Run full product gates on built artifact
+        shell: pwsh
+        run: |
+          $log = Join-Path $env:RUNNER_TEMP 'gates-full.log'
+          node product/gates/run-all.mjs --artifact apps/desktop/.desktop-build/targets/win-x64/unsigned-artifacts/win-unpacked 2>&1 | Tee-Object -FilePath $log
+          if ($LASTEXITCODE -ne 0) { throw "full product gates failed (log: $log)" }
+
+      - name: Publish gate and brand summary
+        if: always()
+        shell: pwsh
+        env:
+          RELEASE_VERSION: ${{ steps.params.outputs.version }}
+          RELEASE_CHANNEL: preview
+        run: |
+          $report = Join-Path $env:RUNNER_TEMP 'brand-report.md'
+          node product/release/brand-report.mjs --version $env:RELEASE_VERSION --channel $env:RELEASE_CHANNEL --out $report
+          if (Test-Path $report) {
+            Get-Content $report -Raw | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          }
+          $gateLog = Join-Path $env:RUNNER_TEMP 'gates-full.log'
+          if (Test-Path $gateLog) {
+            @('', '### 全量门禁输出（末尾 40 行）', '', '```') | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+            Get-Content $gateLog -Tail 40 | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+            '```' | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          }
+
+      # 发布说明与 CHANGELOG 同源：从 conventional commits 按版本生成。
+      - name: Generate release notes
+        if: steps.params.outputs.dry_run != 'true'
+        shell: pwsh
+        env:
+          RELEASE_VERSION: ${{ steps.params.outputs.version }}
+        run: |
+          $notesPath = Join-Path $env:RUNNER_TEMP 'release-notes.md'
+          node product/release/changelog.mjs --version $env:RELEASE_VERSION --out $notesPath
+          if (-not (Test-Path $notesPath)) { throw 'release notes 生成失败' }
+          Get-Content $notesPath -Raw | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+
+      - name: Generate signed version history manifest
+        if: steps.params.outputs.dry_run != 'true'
+        shell: pwsh
+        env:
+          FRONDOVA_RELEASE_PUBLIC_KEY: ${{ vars.FRONDOVA_RELEASE_PUBLIC_KEY }}
+          RELEASE_VERSION: ${{ steps.params.outputs.version }}
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: |
+          node product/release/history-manifest.mjs --dir apps/desktop/.desktop-build/targets/win-x64/unsigned-artifacts --version $env:RELEASE_VERSION
+
+      - name: Publish into channel directory
+        if: steps.params.outputs.dry_run != 'true'
+        shell: pwsh
+        env:
+          RELEASE_VERSION: ${{ steps.params.outputs.version }}
+        run: |
+          $dir = Join-Path (Split-Path $env:GITHUB_WORKSPACE -Parent) "frondova-release\preview\$env:RELEASE_VERSION"
+          node product/release/publish.mjs --from apps/desktop/.desktop-build/targets/win-x64/unsigned-artifacts --version $env:RELEASE_VERSION --channel preview --update-channel nightly
+          node product/release/verify-release.mjs --dir $dir
+          node product/release/verify-build-origin.mjs --dir $dir --version $env:RELEASE_VERSION
+          node product/gates/verify-update-feed.mjs --release-dir $dir
+
+      # 发布侧签名（fail-closed）：先对 feed/SHA256SUMS/BUILD-INFO/versions 签名并验签，
+      # 再发布；无签名或验签失败则流水线红。二进制本身仍是 unsigned preview。
+      - name: Sign release metadata
+        if: steps.params.outputs.dry_run != 'true'
+        shell: pwsh
+        env:
+          FRONDOVA_RELEASE_PRIVATE_KEY: ${{ secrets.FRONDOVA_RELEASE_PRIVATE_KEY }}
+          RELEASE_VERSION: ${{ steps.params.outputs.version }}
+        run: |
+          $dir = Join-Path (Split-Path $env:GITHUB_WORKSPACE -Parent) "frondova-release\preview\$env:RELEASE_VERSION"
+          node product/release/sign-release.mjs --dir $dir
+
+      - name: Verify release signatures
+        if: steps.params.outputs.dry_run != 'true'
+        shell: pwsh
+        env:
+          FRONDOVA_RELEASE_PUBLIC_KEY: ${{ vars.FRONDOVA_RELEASE_PUBLIC_KEY }}
+          RELEASE_VERSION: ${{ steps.params.outputs.version }}
+        run: |
+          $dir = Join-Path (Split-Path $env:GITHUB_WORKSPACE -Parent) "frondova-release\preview\$env:RELEASE_VERSION"
+          node product/release/verify-release-signatures.mjs --dir $dir
+
+      # 应用内更新的唯一投递点：平铺 feed + 安装包 + 差分包 → CNB Release。
+      # 必须早于 GitHub Release 创建：CNB 上传失败时整条流水线红。
+      - name: Upload update feed to CNB
+        if: steps.params.outputs.dry_run != 'true'
+        shell: pwsh
+        env:
+          CNB_TOKEN: ${{ secrets.CNB_TOKEN }}
+          RELEASE_VERSION: ${{ steps.params.outputs.version }}
+          FRONDOVA_RELEASE_PUBLIC_KEY: ${{ vars.FRONDOVA_RELEASE_PUBLIC_KEY }}
+        run: |
+          $dir = Join-Path (Split-Path $env:GITHUB_WORKSPACE -Parent) "frondova-release\preview\$env:RELEASE_VERSION"
+          $notes = Join-Path $env:RUNNER_TEMP 'release-notes.md'
+          node product/release/publish-cnb.mjs --from $dir --version $env:RELEASE_VERSION --channel nightly --notes-file $notes
+
+      - name: Create GitHub release
+        if: steps.params.outputs.dry_run != 'true'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_VERSION: ${{ steps.params.outputs.version }}
+          RELEASE_TAG: ${{ steps.params.outputs.tag }}
+        run: |
+          $dir = Join-Path (Split-Path $env:GITHUB_WORKSPACE -Parent) "frondova-release\preview\$env:RELEASE_VERSION"
+          if (-not (Test-Path $dir)) { throw "release directory missing: $dir" }
+          $assets = @(Get-ChildItem $dir -File | ForEach-Object { $_.FullName })
+          $generated = Join-Path $env:RUNNER_TEMP 'release-notes.md'
+          $changes = if (Test-Path $generated) { Get-Content $generated -Raw } else { "（缺少变更内容：changelog 生成步骤未产出）`n" }
+          $brandPath = Join-Path $env:RUNNER_TEMP 'brand-report.md'
+          $brand = if (Test-Path $brandPath) { Get-Content $brandPath -Raw } else { '' }
+          $notes = "$changes`n> Unsigned preview build. 下载后请用 SHA256SUMS.txt 核对安装包完整性。`n`n$brand"
+          $notesPath = Join-Path $env:RUNNER_TEMP 'release-body.md'
+          Set-Content $notesPath $notes -Encoding utf8
+          if (gh release view $env:RELEASE_TAG --json tagName 2>$null) {
+            throw "release $env:RELEASE_TAG 已存在；请提升 product/version.json 后重新打 tag。"
+          }
+          gh release create $env:RELEASE_TAG @assets --title "Frondova $env:RELEASE_VERSION (preview)" --prerelease --notes-file $notesPath
+          $retain = 10
+          $tags = @(gh release list --limit 100 --json tagName --jq ".[].tagName")
+          if ($tags.Count -gt $retain) {
+            $tags[$retain..($tags.Count - 1)] | ForEach-Object { gh release delete $_ --yes }
+          }
+
+      # 发布后核验：GitHub Release / CNB feed / 匿名下载三处必须一致。
+      - name: Verify published release (postflight)
+        if: steps.params.outputs.dry_run != 'true'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CNB_TOKEN: ${{ secrets.CNB_TOKEN }}
+          RELEASE_VERSION: ${{ steps.params.outputs.version }}
+          FRONDOVA_RELEASE_PUBLIC_KEY: ${{ vars.FRONDOVA_RELEASE_PUBLIC_KEY }}
+        run: node product/release/postflight-release.mjs --version $env:RELEASE_VERSION

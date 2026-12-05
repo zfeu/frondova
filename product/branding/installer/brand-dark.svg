@@ -1,0 +1,25 @@
+<svg width="600" height="196" viewBox="0 0 600 196" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <radialGradient id="badge" cx="0.38" cy="0.32" r="0.75">
+      <stop offset="0" stop-color="#2A2D33"/>
+      <stop offset="0.72" stop-color="#1F2227"/>
+      <stop offset="1" stop-color="#17191D"/>
+    </radialGradient>
+  </defs>
+  <rect width="600" height="196" fill="#16181C"/>
+  <circle cx="300" cy="74" r="39" fill="url(#badge)"/>
+  <g transform="translate(300 74) scale(0.0668) translate(-512 -631)" fill="#F5F6F7">
+    <g transform="translate(512 631) scale(1.4)">
+      <rect x="-15" y="-118" width="30" height="278" rx="15"/>
+      <g transform="rotate(-68)"><path d="M0 0 C -44 -84 -50 -190 0 -286 C 50 -190 44 -84 0 0 Z" opacity="0.62"/></g>
+      <g transform="rotate(-34)"><path d="M0 0 C -46 -92 -54 -204 0 -310 C 54 -204 46 -92 0 0 Z" opacity="0.82"/></g>
+      <path d="M0 0 C -48 -98 -56 -216 0 -330 C 56 -216 48 -98 0 0 Z"/>
+      <g transform="rotate(34)"><path d="M0 0 C -46 -92 -54 -204 0 -310 C 54 -204 46 -92 0 0 Z" opacity="0.82"/></g>
+      <g transform="rotate(68)"><path d="M0 0 C -44 -84 -50 -190 0 -286 C 50 -190 44 -84 0 0 Z" opacity="0.62"/></g>
+    </g>
+  </g>
+  <text x="300" y="143" text-anchor="middle" font-family="Microsoft YaHei UI, Segoe UI, Arial, sans-serif"
+    font-size="25" font-weight="600" fill="#F5F6F7" letter-spacing="2">元多叶</text>
+  <text x="300" y="165" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif"
+    font-size="9" fill="#9AA0A6" letter-spacing="3.4">FRONDOVA</text>
+</svg>

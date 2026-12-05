@@ -75,7 +75,10 @@ export function homePatchPath(): string {
 }
 
 /** Absolute path of this dsh installation's package.json (both anchors: src/ and lib/ sit one level under apps/cli). */
-export const INSTALL_ANCHOR = fileURLToPath(new URL('../package.json', import.meta.url))
+const packagedAnchor = process.env.FRONDOVA_INSTALL_ANCHOR?.trim()
+export const INSTALL_ANCHOR = packagedAnchor === undefined || packagedAnchor === ''
+  ? fileURLToPath(new URL('../package.json', import.meta.url))
+  : resolve(packagedAnchor)
 
 /** The empty root entry list every profile tree patches over. */
 const PROFILE_ROOT_CONFIG = `# dsh profile root — an empty entry list. The tree is composed as patches:

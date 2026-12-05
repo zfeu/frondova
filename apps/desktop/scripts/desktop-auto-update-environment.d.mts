@@ -17,9 +17,17 @@ export function desktopLatestInstallerFilename(target: DesktopAutoUpdateTarget):
 /**
  * Resolve the production website installer URL shared by approval, upload and purge.
  * @param target Supported Desktop target.
+ * @param env Packaging or upload environment; supplies DOWNLOAD_PROD_ORIGIN.
  * @returns Fixed production download URL.
  */
-export function desktopWebsiteInstallerUrl(target: DesktopAutoUpdateTarget): string
+export function desktopWebsiteInstallerUrl(target: DesktopAutoUpdateTarget, env?: NodeJS.ProcessEnv): string
+
+/**
+ * Whether this build enables the in-app updater.
+ * @param env Packaging environment.
+ * @returns True when the feed switch is on and (unless forced) an origin is configured.
+ */
+export function resolveDesktopAutoUpdateEnabled(env: NodeJS.ProcessEnv): boolean
 
 /** Public updater URL and object prefixes for one release target. */
 export interface DesktopAutoUpdateConfig {
@@ -27,10 +35,22 @@ export interface DesktopAutoUpdateConfig {
   readonly channel: 'nightly' | 'stable'
   readonly target: DesktopAutoUpdateTarget
   readonly origin: string
+  /** Path portion of the configured base URL; empty for a bare origin. */
+  readonly basePath: string
+  /** True when the feed uses flat names (`<base>/<channel>.yml`) instead of nested COS keys. */
+  readonly flat: boolean
   readonly publicUrl: string
   readonly keyPrefix: string
   readonly binaryKeyPrefix: string
 }
+
+/**
+ * Normalize an HTTPS base URL into origin and optional path.
+ * @param value Candidate base URL (bare origin or with a path).
+ * @param name Environment variable used in diagnostics.
+ * @returns Origin and normalized path ('' for a bare origin).
+ */
+export function httpsBase(value: string, name: string): { origin: string, basePath: string }
 
 /** Public updater URL and private COS destination for one upload target. */
 export interface DesktopUploadConfig extends DesktopAutoUpdateConfig {

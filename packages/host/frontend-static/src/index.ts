@@ -93,7 +93,8 @@ function bytesBody(bytes: Uint8Array): ReadableStream<Uint8Array> {
 async function serveStatic(
   request: Request, distRoot: string, distIndex: string,
   authorizeIndex: () => Response | undefined,
-  renderIndex: (html: string) => string,
+  renderIndex: (html: string, nonce: string) => string,
+  csp: { createIndexNonce: () => string; contentSecurityPolicy: (nonce: string) => string },
 ): Promise<Response> {
   const target = resolve(normalize(join(distRoot, decodeURIComponent(new URL(request.url).pathname))))
   // Traversal rejection: the target must be distRoot itself (`/`) or stay under
@@ -106,8 +107,12 @@ async function serveStatic(
     if (target === distRoot || target === distIndex) {
       const refusal = authorizeIndex()
       if (refusal !== undefined) return refusal
-      body = renderIndex(await readFile(distIndex, 'utf8'))
-      headers = { 'content-type': HTML_MIME }
+      // Nonce and policy come from the webServer service: the webserver plugin
+      // entry may not export helper values, and shipping `.ts` under
+      // node_modules breaks the packaged runtime.
+      const nonce = csp.createIndexNonce()
+      body = renderIndex(await readFile(distIndex, 'utf8'), nonce)
+      headers = { 'content-type': HTML_MIME, 'content-security-policy': csp.contentSecurityPolicy(nonce) }
     } else {
       body = await readFile(target)
       // Weak: gzip changes the transferred bytes.
@@ -160,8 +165,12 @@ export function apply(ctx: Context, config: Config): void {
       // The browser authentication admits the owner's shared browser Peer. The
       // base goes in after all index transforms, so it precedes every resource
       // reference they insert.
-      html => ctx.webServer.renderIndex(html, peer ?? ctx.connection.browserPeer)
+      (html, nonce) => ctx.webServer.renderIndex(html, peer ?? ctx.connection.browserPeer, nonce)
         .replace(/<head(?:\s[^>]*)?>/i, open => `${open}<base href="./">`),
+      {
+        createIndexNonce: () => ctx.webServer.createIndexNonce(),
+        contentSecurityPolicy: nonce => ctx.webServer.contentSecurityPolicy(nonce),
+      },
     ),
   }), 'frontend-static: fallback seat')
 }

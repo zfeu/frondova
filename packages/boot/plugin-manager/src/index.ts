@@ -88,6 +88,13 @@ export interface Config {
   detailNpmFileSources?: NpmFileSource[]
 }
 
+/**
+ * Product-layer bundles shipped inside the branded desktop payload: they carry the shipped plugin composition and the
+ * product brand, so management must never toggle or remove them regardless of installation ownership (matching the
+ * bundled-extension contract of the reference IDEs: disable nothing, uninstall never).
+ */
+const PRODUCT_PROTECTED_BUNDLES: ReadonlySet<string> = new Set(['@frondova/dsh-composition', '@frondova/dsh-brand'])
+
 /** The Fetch route serving images beside bundle detail documents. */
 const DETAIL_FILE_PATH = '/api/plugin-manager/detail-file'
 
@@ -1298,7 +1305,7 @@ export class PluginManager extends TypertRemoteService {
   }
 
   private protectsManager(name: string): boolean {
-    if (this.managementBundles.has(name)) return true
+    if (this.managementBundles.has(name) || PRODUCT_PROTECTED_BUNDLES.has(name)) return true
     let rows: EntryOptions[]
     try { rows = this.bundleRows(name) } catch (_error) {
       // Unreadable bundles contribute no new rows; listBundles reports their diagnostics.

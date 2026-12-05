@@ -1,0 +1,315 @@
+# 上游同步（干净路径全自动）：每日检测官方新 rc/stable → 来源校验（fail-closed）
+# → 自动建同步分支合并上游 → 快速门禁 → 开同步 PR → Windows 构建级验证
+# （完整构建 + 安装器 smoke + 21 项全量门禁 + 基线推进）→ **全绿才自动合并 main**。
+#
+# 安全设计：
+#   · 只从官方 deepseek-ai/deepseek-harness 同步，且校验本地镜像提交 == 官方 API 提交；
+#   · 冲突 / 来源校验失败 → 停 + issue（main 不动；告警状态机在恢复后自动关闭）；
+#   · 构建级验证失败（上游行为不兼容）→ 不合并、job 变红 + issue——这是唯一会让本
+#     流水线红的情况：需要人工处理的上游不兼容，罕见且必须被看见；
+#   · 自动合并 ≠ 自动发版：发版仍需人工打 tag（release.yml）。
+#
+# 通知矩阵：日常无新版=完全安静；成功=「✅ 上游同步完成（待发版决策）」issue
+# （并发 workflow_dispatch 补跑 main 门禁——GitHub Docs：GITHUB_TOKEN 触发的推送/合并
+# 不会创建新的工作流运行，workflow_dispatch 与 repository_dispatch 为官方例外）；
+# 冲突/校验失败/构建失败=对应 issue（构建失败另红）；流水线失联=由心跳看守报。
+name: frondova-upstream-sync
+
+on:
+  schedule:
+    # 09:40 Asia/Shanghai（在 frondova-sync-watch 09:00 之后）
+    - cron: '40 1 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+  actions: write
+
+concurrency:
+  group: frondova-upstream-sync
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    outputs:
+      skip: ${{ steps.newer.outputs.skip }}
+      verifyFail: ${{ steps.newer.outputs.verifyFail }}
+      latest: ${{ steps.newer.outputs.latest }}
+      commit: ${{ steps.newer.outputs.commit }}
+      branch: ${{ steps.merge.outputs.branch }}
+      conflict: ${{ steps.merge.outputs.conflict }}
+      pr: ${{ steps.pr.outputs.pr }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
+      - name: Enable corepack
+        run: corepack enable
+      - name: Restore upstream mirror cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: upstream.git
+          key: upstream-mirror-${{ github.run_id }}
+          restore-keys: |
+            upstream-mirror-
+      - name: Prepare official upstream mirror and git identity
+        run: |
+          mirror='https://github.com/deepseek-ai/deepseek-harness.git'
+          if [ ! -d upstream.git ]; then
+            git clone --bare "$mirror" upstream.git
+          else
+            git -C upstream.git remote set-url origin "$mirror"
+            git -C upstream.git fetch origin '+refs/heads/*:refs/heads/*' '+refs/tags/*:refs/tags/*' --prune
+          fi
+          git remote add upstream "$PWD/upstream.git" 2>/dev/null || git remote set-url upstream "$PWD/upstream.git"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+      - name: Detect and verify newer rc/stable
+        id: newer
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "verifyFail=false" >> "$GITHUB_OUTPUT"
+          latest=$(git -C upstream.git tag --list 'dsh-v*' | node product/release/upstream-watch.mjs 2>/dev/null || true)
+          echo "latest=$latest" >> "$GITHUB_OUTPUT"
+          if [ -z "$latest" ]; then echo "skip=true" >> "$GITHUB_OUTPUT"; echo "无更新 rc/stable"; exit 0; fi
+          if ! verify=$(node product/release/upstream-sync.mjs --tag "$latest" --mirror upstream.git 2>&1); then
+            printf '%s\n' "$verify"
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "verifyFail=true" >> "$GITHUB_OUTPUT"
+            echo "来源校验未通过，不同步（将开 issue 告警）"
+            exit 0
+          fi
+          echo "skip=false" >> "$GITHUB_OUTPUT"
+          echo "commit=$(git -C upstream.git rev-parse "$latest^{commit}")" >> "$GITHUB_OUTPUT"
+      - name: Create sync branch and merge upstream
+        id: merge
+        if: steps.newer.outputs.skip == 'false'
+        run: |
+          branch="sync/upstream-${{ steps.newer.outputs.latest }}"
+          echo "branch=$branch" >> "$GITHUB_OUTPUT"
+          git fetch origin main
+          git checkout -B "$branch" origin/main
+          if git merge --no-commit --no-ff '${{ steps.newer.outputs.commit }}'; then
+            echo "conflict=false" >> "$GITHUB_OUTPUT"
+          else
+            git merge --abort || true
+            echo "conflict=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Install deps and run fast gates
+        if: steps.newer.outputs.skip == 'false' && steps.merge.outputs.conflict == 'false'
+        run: |
+          pnpm install --frozen-lockfile || pnpm install
+          node product/release/ci-local.mjs gates
+      - name: Commit, push sync branch, open PR
+        id: pr
+        if: steps.newer.outputs.skip == 'false' && steps.merge.outputs.conflict == 'false'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          repo="${{ github.repository }}"
+          branch="${{ steps.merge.outputs.branch }}"
+          git add -A
+          if git diff --cached --quiet; then echo "无变更（main 已包含该上游）"; exit 0; fi
+          git commit -m "chore(upstream): 同步 ${{ steps.newer.outputs.latest }}（官方 deepseek-ai/deepseek-harness @ ${{ steps.newer.outputs.commit }}）"
+          git push --force-with-lease origin "HEAD:${branch}"
+          gh pr create --repo "$repo" --base main --head "$branch" \
+            --title "上游同步 ${{ steps.newer.outputs.latest }}（官方已验证）" \
+            --body "$(printf '自动同步上游 `%s`（官方 `deepseek-ai/deepseek-harness` @ `%s`）。\n\n- 来源校验：通过（本地镜像提交 == 官方 API 提交）\n- 快速门禁：已在本 job 跑\n- **Windows 构建级验证（完整构建 + smoke + 21 项全量门禁 + 基线推进）通过后将自动合并**；失败则红 + issue，main 不动\n\n合并后由人工 bump 产品版本并打 tag 发版。' '${{ steps.newer.outputs.latest }}' '${{ steps.newer.outputs.commit }}')" \
+            || echo "同步 PR 已存在（幂等）"
+          echo "pr=$(gh pr view "$branch" --repo "$repo" --json number --jq .number)" >> "$GITHUB_OUTPUT"
+      - name: Report merge conflict
+        if: steps.newer.outputs.skip == 'false' && steps.merge.outputs.conflict == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          repo="${{ github.repository }}"
+          body=$(printf '上游 `%s` 自动合并**冲突**，已中止、未创建 PR（main 未动）。需人工/AI 处理偏离路径。\n\n提交：`%s`\n\n处理：按 release-runbook 在本地合并该 tag，解决 allowlist 登记路径的冲突后提交。' '${{ steps.newer.outputs.latest }}' '${{ steps.newer.outputs.commit }}')
+          existing=$(gh issue list --repo "$repo" --state open --search '上游同步冲突 in:title' --json number --jq '.[0].number // empty')
+          if [ -n "$existing" ]; then
+            gh issue edit "$existing" --repo "$repo" --body "$body"
+          else
+            gh issue create --repo "$repo" --title '上游同步冲突，需处理' --body "$body" --label upstream-sync 2>/dev/null || \
+            gh issue create --repo "$repo" --title '上游同步冲突，需处理' --body "$body"
+          fi
+      - name: Report source verification failure
+        if: steps.newer.outputs.verifyFail == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          repo="${{ github.repository }}"
+          body=$(printf '⚠️ 上游 tag `%s` 的**来源校验失败**（本地镜像提交 ≠ 官方 API 提交，或官方无此 tag）——疑似错仓 / 镜像或代理被篡改。已拒绝自动同步，main 未动。\n\n请人工核实来源（官方 `deepseek-ai/deepseek-harness`）后再决定是否同步。' '${{ steps.newer.outputs.latest }}')
+          existing=$(gh issue list --repo "$repo" --state open --search '上游来源校验失败 in:title' --json number --jq '.[0].number // empty')
+          if [ -n "$existing" ]; then
+            gh issue edit "$existing" --repo "$repo" --body "$body"
+          else
+            gh issue create --repo "$repo" --title '⚠️ 上游来源校验失败（疑似错仓/篡改），已拒绝同步' --body "$body" --label upstream-sync 2>/dev/null || \
+            gh issue create --repo "$repo" --title '⚠️ 上游来源校验失败（疑似错仓/篡改），已拒绝同步' --body "$body"
+          fi
+      - name: Close stale alerts when state is clean
+        # 状态必须能回到干净：校验通过（或当前无待同步版本）→ 关「来源校验失败」；
+        # 无未解决冲突（成功生成 PR 或当前无待同步版本）→ 关「同步冲突」。
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          repo="${{ github.repository }}"
+          # 只在检测步骤成功时清理：检测未跑（更早步骤崩溃）时输出为空只是"状态未知"，
+          # 不是"干净"——绝不能据此误关告警（2026-11-30 审计边界条件）。
+          if [ '${{ steps.newer.outcome }}' != 'success' ]; then
+            echo '检测未完成，跳过告警清理（状态未知 != 干净）'
+            exit 0
+          fi
+          close_alert() {
+            local marker="$1" comment="$2"
+            local number
+            number=$(gh issue list --repo "$repo" --state open --search "${marker} in:title" --json number --jq '.[0].number // empty')
+            if [ -n "$number" ]; then gh issue close "$number" --repo "$repo" --comment "$comment"; fi
+          }
+          if [ '${{ steps.newer.outputs.verifyFail }}' != 'true' ]; then
+            close_alert '上游来源校验失败' '来源校验已通过（或当前无待同步版本），自动关闭。'
+          fi
+          if { [ '${{ steps.newer.outputs.skip }}' = 'true' ] && [ '${{ steps.newer.outputs.verifyFail }}' != 'true' ]; } \
+            || { [ '${{ steps.merge.outcome }}' = 'success' ] && [ '${{ steps.merge.outputs.conflict }}' != 'true' ]; }; then
+            close_alert '上游同步冲突' '当前无未解决的同步冲突（已生成同步 PR 或暂无待同步版本），自动关闭。'
+          fi
+
+  verify-build:
+    # 构建级验证：复刻发布流水线已验证过的构建/门禁步骤（产物 + 全量 21 门禁 + 基线推进）。
+    needs: prepare
+    if: needs.prepare.outputs.pr != ''
+    runs-on: windows-2022
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ needs.prepare.outputs.branch }}
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
+      - name: Enable corepack (pnpm from packageManager)
+        run: corepack enable
+      - name: Cache desktop downloads
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: apps/desktop/.desktop-build/downloads
+          key: desktop-downloads-${{ hashFiles('product/version.json', 'pnpm-lock.yaml') }}
+      - name: Write desktop packaging environment
+        shell: pwsh
+        run: |
+          @'
+          DSH_DESKTOP_APP_ID=com.frondova.desktop
+          DSH_DESKTOP_AUTO_UPDATE_ENV=production
+          DOWNLOAD_PROD_ORIGIN=https://cnb.cool/frondova/desktop-releases/-/releases/download/latest
+          DSH_DESKTOP_WINDOWS_COMPRESSION_LEVEL=3
+          # Unsigned preview omits dshMandatoryUpdatePolicy by build config; no placeholder origin.
+          '@ | Set-Content apps/desktop/.env.windows -Encoding utf8
+      - name: Advance upstream baseline
+        shell: pwsh
+        env:
+          SYNC_TAG: ${{ needs.prepare.outputs.latest }}
+          SYNC_COMMIT: ${{ needs.prepare.outputs.commit }}
+        run: |
+          node product/release/sync-baseline.mjs --tag $env:SYNC_TAG --commit $env:SYNC_COMMIT
+          node product/release/version.mjs --sync
+          node product/release/version.mjs --check
+      - name: Build product (injects product name, runs full root build)
+        env:
+          FRONDOVA_RELEASE_PUBLIC_KEY: ${{ vars.FRONDOVA_RELEASE_PUBLIC_KEY }}
+        run: node product/release/build-product.mjs
+      - name: Build Windows installer
+        env:
+          FRONDOVA_RELEASE_PUBLIC_KEY: ${{ vars.FRONDOVA_RELEASE_PUBLIC_KEY }}
+        run: node product/release/build-windows.mjs
+      - name: Smoke test Windows installer
+        shell: pwsh
+        run: |
+          $artifact = Get-ChildItem 'apps/desktop/.desktop-build/targets/win-x64/unsigned-artifacts' -Filter 'Frondova-*.exe' |
+            Sort-Object LastWriteTime -Descending | Select-Object -First 1
+          if ($null -eq $artifact) { throw 'Windows installer artifact is missing' }
+          $version = (Get-Content 'product/version.json' -Raw | ConvertFrom-Json).version
+          pwsh -NoProfile -ExecutionPolicy Bypass -File 'product/release/smoke-windows-installer.ps1' -Installer $artifact.FullName -Version $version
+      - name: Run full product gates on built artifact
+        shell: pwsh
+        run: |
+          $log = Join-Path $env:RUNNER_TEMP 'gates.log'
+          node product/gates/run-all.mjs --artifact apps/desktop/.desktop-build/targets/win-x64/unsigned-artifacts/win-unpacked 2>&1 | Tee-Object -FilePath $log
+          if ($LASTEXITCODE -ne 0) { throw "product gates failed (log: $log)" }
+      - name: Commit baseline advance and push
+        shell: pwsh
+        env:
+          SYNC_TAG: ${{ needs.prepare.outputs.latest }}
+          SYNC_BRANCH: ${{ needs.prepare.outputs.branch }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          if (-not (git diff --cached --quiet)) {
+            git commit -m "chore(sync): 基线推进到 $env:SYNC_TAG"
+            git push origin "HEAD:$env:SYNC_BRANCH"
+          } else {
+            Write-Host '基线无需变更'
+          }
+
+  auto-merge:
+    # 干净同步全自动的闸门：构建级验证全绿才合并；合并后仍需人工打 tag 发版。
+    needs: [prepare, verify-build]
+    if: needs.prepare.outputs.pr != '' && needs.verify-build.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Merge PR and close stale build-failure alert
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          repo="${{ github.repository }}"
+          pr='${{ needs.prepare.outputs.pr }}'
+          state=$(gh pr view "$pr" --repo "$repo" --json state --jq .state)
+          if [ "$state" = "MERGED" ]; then echo "PR 已合并（幂等）"; else
+            gh pr merge "$pr" --repo "$repo" --merge --delete-branch
+            echo "已自动合并同步 PR #$pr"
+          fi
+          number=$(gh issue list --repo "$repo" --state open --search '同步构建验证失败 in:title' --json number --jq '.[0].number // empty')
+          if [ -n "$number" ]; then gh issue close "$number" --repo "$repo" --comment '最近一次同步构建验证已通过并自动合并，自动关闭。'; fi
+          # GITHUB_TOKEN 产生的合并不会触发其他工作流 → 显式补跑 main 门禁（失败即红）。
+          gh workflow run frondova-gates.yml --repo "$repo" --ref main
+      - name: Announce sync completion
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          repo="${{ github.repository }}"
+          body=$(printf '上游 `%s` 已自动同步并合并到 main（构建级验证全绿：完整构建 + 安装器 smoke + 21 项全量门禁 + 基线推进）。\n\n**下一步（人闸）：决定是否发版**——bump 产品版本 + 打 tag，CI 会完成构建/签名/双端发布（见 release-runbook）。\n\nRun: https://github.com/%s/actions/runs/%s\n\n发版后可手动关闭本条；下次同步成功会更新内容。' '${{ needs.prepare.outputs.latest }}' "$repo" '${{ github.run_id }}')
+          existing=$(gh issue list --repo "$repo" --state open --search '上游同步完成 in:title' --json number --jq '.[0].number // empty')
+          if [ -n "$existing" ]; then
+            gh issue edit "$existing" --repo "$repo" --body "$body"
+          else
+            gh issue create --repo "$repo" --title '✅ 上游同步完成（待发版决策）' --body "$body" --label upstream-sync 2>/dev/null || \
+            gh issue create --repo "$repo" --title '✅ 上游同步完成（待发版决策）' --body "$body"
+          fi
+
+  report-build-failure:
+    # 构建级验证失败 = 上游行为不兼容，必须被看见：job 红 + issue（main 不动）。
+    needs: [prepare, verify-build]
+    if: needs.prepare.outputs.pr != '' && needs.verify-build.result != 'success' && needs.verify-build.result != 'skipped'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Open or update build-failure alert
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          repo="${{ github.repository }}"
+          body=$(printf '上游 `%s` 的同步 PR #%s 在 **Windows 构建级验证**中失败（完整构建 / 安装器 smoke / 21 项全量门禁 / 基线推进任一环节）。main 未动，PR 保留待处理。\n\nRun: https://github.com/%s/actions/runs/%s\n\n处理：按 release-runbook 在同步分支排查（多为上游行为变更触及我方偏离路径），修复后重跑本流水线。' '${{ needs.prepare.outputs.latest }}' '${{ needs.prepare.outputs.pr }}' "$repo" '${{ github.run_id }}')
+          existing=$(gh issue list --repo "$repo" --state open --search '同步构建验证失败 in:title' --json number --jq '.[0].number // empty')
+          if [ -n "$existing" ]; then
+            gh issue edit "$existing" --repo "$repo" --body "$body"
+          else
+            gh issue create --repo "$repo" --title '同步构建验证失败，需处理' --body "$body" --label upstream-sync 2>/dev/null || \
+            gh issue create --repo "$repo" --title '同步构建验证失败，需处理' --body "$body"
+          fi

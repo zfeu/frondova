@@ -843,7 +843,7 @@ export const es = {
   'command.failed': 'El comando falló',
   'command.done': 'Completado',
   'command.title': 'Comando',
-  'row.running': 'corriendo',
+  'row.running': 'en ejecución',
   'row.failed': 'Fallido',
   'json.truncated': '… truncado, caracteres {total} en total',
   'clock.md': '{m}/{d}',

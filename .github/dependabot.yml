@@ -1,17 +1,27 @@
 version: 2
 
+# 产品策略：依赖更新不走 Dependabot 自动 PR。
+#
+# 原因：本仓库是「上游基线 + 自有产品层」，依赖面有两类约束：
+#   1. 供应链修复版由 product/gates/pins.json 钉死（undici / fflate / MCP SDK 等），
+#      并由 verify-pins + verify-audit 逐条校验；自动升级会覆盖钉死。
+#   2. 上游包内的依赖声明属于上游基线，改动必须走「上游同步」流程并登记
+#      allowlist，而不是由机器人直接提 PR（否则每个 PR 都会被 allowlist 门禁正确拦下，
+#      产生大量噪音失败）。
+#
+# 不能用 `updates: []`：GitHub 对空列表不生效，2026-11-26 实测仍会开出 npm/uv/
+# github-actions 的版本更新 PR。这里用官方支持的 open-pull-requests-limit: 0 关闭版本更新；
+# 仓库设置中的 automated-security-fixes 保持关闭，只保留安全公告页面被动提示。
 updates:
   - package-ecosystem: "npm"
     directory: "/"
     exclude-paths:
-      # Vendored Cordis sources follow vendor/README.md instead of registry updates.
       - "vendor/**"
     schedule:
       interval: "cron"
       cronjob: "0 4 * * *"
       timezone: "Asia/Shanghai"
-    cooldown:
-      default-days: 30
+    open-pull-requests-limit: 0
     labels:
       - "kind/dependency"
       - "area/infra"
@@ -22,8 +32,7 @@ updates:
       interval: "cron"
       cronjob: "0 4 * * *"
       timezone: "Asia/Shanghai"
-    cooldown:
-      default-days: 30
+    open-pull-requests-limit: 0
     labels:
       - "kind/dependency"
       - "area/infra"
@@ -34,8 +43,11 @@ updates:
       interval: "cron"
       cronjob: "0 4 * * *"
       timezone: "Asia/Shanghai"
-    cooldown:
-      default-days: 30
+    ignore:
+      # 上游已停用的 Policy workflow 仍引用该私有/不可达 action；Dependabot 扫描
+      # 全部 workflow 文件，不忽略会让动态更新任务以 git_dependencies_not_reachable 失败。
+      - dependency-name: "deepseek-harness/deepseek-harness-check"
+    open-pull-requests-limit: 0
     labels:
       - "kind/dependency"
       - "area/infra"

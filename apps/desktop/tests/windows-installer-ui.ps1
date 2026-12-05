@@ -1,4 +1,4 @@
-﻿Add-Type -AssemblyName System.Drawing
+Add-Type -AssemblyName System.Drawing
 if (-not ('InstallerCapture' -as [type])) {
     Add-Type -ReferencedAssemblies System.Drawing -TypeDefinition @'
 using System;
@@ -35,9 +35,22 @@ public static class InstallerCapture {
     [DllImport("user32.dll")] static extern int GetDlgCtrlID(IntPtr window);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr window, StringBuilder text, int count);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr SendMessage(IntPtr window, uint message, IntPtr wparam, string text);
-    [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)] public static extern bool SetWindowText(IntPtr window, string text);
     [DllImport("user32.dll")] public static extern IntPtr SendMessage(IntPtr window, uint message, IntPtr wparam, IntPtr lparam);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr SendMessage(IntPtr window, uint message, IntPtr wparam, StringBuilder text);
     [StructLayout(LayoutKind.Sequential)] struct Rect { public int Left, Top, Right, Bottom; }
+
+    // SetWindowText only updates the cross-process title cache, so automation must
+    // send WM_SETTEXT itself for the owning process to see the new control text.
+    public static void SetControlText(IntPtr window, string text) {
+        SendMessage(window, 0x000C, IntPtr.Zero, text);
+    }
+
+    // Cross-process control text (WM_GETTEXT), the read-side twin of SetControlText.
+    public static string GetText(IntPtr window) {
+        var text = new StringBuilder(1024);
+        SendMessage(window, 0x000D, (IntPtr)text.Capacity, text);
+        return text.ToString();
+    }
 
     public static string Bounds(IntPtr window) {
         Rect rect;
@@ -59,7 +72,7 @@ public static class InstallerCapture {
             var title = new StringBuilder(256);
             GetWindowText(window, title, title.Capacity);
             if (owner == process && title.ToString().Contains(ProductName) && IsWindowVisible(window)
-                && GetProp(window, "HarnessInstaller.Ready") == IntPtr.Zero) incomplete = true;
+                && GetProp(window, "FrondovaInstaller.Ready") == IntPtr.Zero) incomplete = true;
             return !incomplete;
         }, IntPtr.Zero);
         return incomplete;
@@ -76,8 +89,55 @@ public static class InstallerCapture {
         return result;
     }
 
+    // The branded pages are one GDI+ overlay window per page, so automation
+    // addresses elements by their DIP geometry instead of by control text.
+    public static IntPtr FindOverlay(int process) {
+        IntPtr result = IntPtr.Zero;
+        EnumWindows(delegate(IntPtr window, IntPtr unused) {
+            uint owner;
+            GetWindowThreadProcessId(window, out owner);
+            if (owner != process) return true;
+            IntPtr overlay = FindClass(window, "FrondovaInstallerWelcome");
+            if (overlay != IntPtr.Zero) result = overlay;
+            return result == IntPtr.Zero;
+        }, IntPtr.Zero);
+        return result;
+    }
+
+    [DllImport("user32.dll")] static extern bool GetClientRect(IntPtr window, out Rect rect);
+
+    public static void ClickAt(IntPtr window, double dipX, double dipY) {
+        Rect rect;
+        if (!GetClientRect(window, out rect)) throw new InvalidOperationException("Could not read overlay size");
+        // Overlay DIP geometry is 640x416 (window-frame.cpp layout::Width/Height).
+        int x = (int)Math.Round(dipX * (rect.Right - rect.Left) / 640.0);
+        int y = (int)Math.Round(dipY * (rect.Bottom - rect.Top) / 416.0);
+        IntPtr position = (IntPtr)((y << 16) | (x & 0xFFFF));
+        PostMessage(window, 0x0201, (IntPtr)1, position);
+        PostMessage(window, 0x0202, IntPtr.Zero, position);
+    }
+
+    public static void PressKey(IntPtr window, int key) {
+        PostMessage(window, 0x0100, (IntPtr)key, IntPtr.Zero);
+        PostMessage(window, 0x0101, (IntPtr)key, IntPtr.Zero);
+    }
+
+    // Waits for the overlay to report the requested page kind (1 welcome,
+    // 2 uninstall welcome, 3 finish) and returns the overlay window.
+    public static IntPtr WaitPage(IntPtr parent, int page, int timeoutMs) {
+        var timer = System.Diagnostics.Stopwatch.StartNew();
+        while (timer.ElapsedMilliseconds < timeoutMs) {
+            if ((int)GetProp(parent, "FrondovaInstaller.Page") == page) {
+                IntPtr overlay = FindClass(parent, "FrondovaInstallerWelcome");
+                if (overlay != IntPtr.Zero) return overlay;
+            }
+            System.Threading.Thread.Sleep(20);
+        }
+        throw new TimeoutException("Installer page " + page + " did not appear");
+    }
+
     public static int Progress(IntPtr parent) {
-        IntPtr window = FindClass(parent, "HarnessInstallerProgress");
+        IntPtr window = FindClass(parent, "FrondovaInstallerProgress");
         if (window == IntPtr.Zero) throw new InvalidOperationException("Progress page is missing");
         RedrawWindow(window, IntPtr.Zero, IntPtr.Zero, 0x101);
         var text = new StringBuilder(128);
@@ -130,7 +190,11 @@ public static class InstallerCapture {
             uint owner;
             GetWindowThreadProcessId(window, out owner);
             if (owner != process) return true;
-            if (dialogOnly && !IsWindowVisible(GetDlgItem(window, 1)) && !IsWindowVisible(GetDlgItem(window, 2)) && !IsWindowVisible(GetDlgItem(window, 6))) return true;
+            // Task dialogs host their buttons inside DirectUIHWND, invisible to
+            // GetDlgItem; a window with neither standard buttons nor that host
+            // is not a dialog whose text the caller is waiting for.
+            if (dialogOnly && !IsWindowVisible(GetDlgItem(window, 1)) && !IsWindowVisible(GetDlgItem(window, 2))
+                && !IsWindowVisible(GetDlgItem(window, 6)) && FindClass(window, "DirectUIHWND") == IntPtr.Zero) return true;
             EnumChildWindows(window, delegate(IntPtr child, IntPtr unused) {
                 var text = new StringBuilder(512);
                 GetWindowText(child, text, text.Capacity);
@@ -178,7 +242,7 @@ public static class InstallerCapture {
             GetWindowThreadProcessId(window, out owner);
             var title = new StringBuilder(256);
             GetWindowText(window, title, title.Capacity);
-            if (owner == process && title.ToString().Contains(ProductName) && GetProp(window, "HarnessInstaller.Ready") != IntPtr.Zero) {
+            if (owner == process && title.ToString().Contains(ProductName) && GetProp(window, "FrondovaInstaller.Ready") != IntPtr.Zero) {
                 if (result != IntPtr.Zero) throw new InvalidOperationException("Multiple preview windows in test process");
                 result = window;
             }
@@ -189,7 +253,7 @@ public static class InstallerCapture {
 
     public static void Reveal(IntPtr window) {
         var timer = System.Diagnostics.Stopwatch.StartNew();
-        while (GetProp(window, "HarnessInstaller.Ready") == IntPtr.Zero) {
+        while (GetProp(window, "FrondovaInstaller.Ready") == IntPtr.Zero) {
             if (timer.ElapsedMilliseconds > 10000) throw new TimeoutException("Native page did not finish creating controls");
             System.Threading.Thread.Sleep(10);
         }

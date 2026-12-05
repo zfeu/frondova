@@ -7,8 +7,9 @@ import { DesktopUpdateSettings } from './update-settings.ts'
 import { isDesktopUpdateChannel } from './settings-file.ts'
 import type { ProductEventMap, ProductEvent } from '@deepseek-ai/dsh-client-product-analytics/types'
 import { WINDOWS_TITLEBAR_HEIGHT } from './windows-layout.ts'
+import { readFileSync } from 'node:fs'
 import { access, readFile, writeFile } from 'node:fs/promises'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
   app,
@@ -26,7 +27,7 @@ import {
   type IpcMainInvokeEvent,
   type MenuItemConstructorOptions,
 } from 'electron'
-import { resolveDesktopPaths } from './paths.ts'
+import { applyProductHome, resolveDesktopPaths, resolveDesktopUserData } from './paths.ts'
 import { DesktopProjectManager } from './project-manager.ts'
 import { DesktopHostFatalError, DesktopHostProcess, DesktopHostUncleanExitError } from './host-process.ts'
 import { DesktopPlatformView, PLATFORM_IPC, platformBounds } from './platform-view.ts'
@@ -41,6 +42,11 @@ import type { DesktopMessages } from './locale.ts'
 import { claimDesktopSingleInstance } from './single-instance.ts'
 import { desktopUpdateChannel } from './update-channel.ts'
 import { DesktopUpdateCoordinator } from './update-coordinator.ts'
+import { DesktopUpdateRecovery, restoreUpdateSnapshot } from './update-recovery.ts'
+import { DesktopStartupRecovery } from './startup-recovery.ts'
+import { DesktopRolloutGate } from './rollout-gate.ts'
+import { DesktopRecoveryJournal } from './recovery-journal.ts'
+import { readReleasePublicKey, verifyReleaseSignature } from './updates/release-signature.ts'
 import { prepareDesktopUpdateWindow } from './update-window.ts'
 import { DesktopCommandManager } from './command-management.ts'
 import { serveWebDocument, authenticateWebHost, forwardWebRequest, removeLegacyHostCookies } from './web-document.ts'
@@ -52,12 +58,15 @@ import { openWelcomeWindow } from './welcome-window.ts'
 import { WELCOME_IPC, needsWelcome, type WelcomeNotice } from './welcome-api.ts'
 import { connectDesktopWelcome, type DesktopWelcomeBackend } from './welcome-backend.ts'
 import { DesktopUpdateJournal } from './update-journal.ts'
+import { DesktopUpdateLog } from './update-failure-log.ts'
+import { pruneStaleUpdateCache, updateCacheRoot } from './updates/electron-updater/prune.ts'
 import { DesktopUpdatePreparationError } from './update-error.ts'
 import { DesktopUpdateSchedule, resolveDesktopUpdateScheduleConfig } from './update-schedule.ts'
 import { desktopUpdateErrorSummary, presentDesktopUpdate } from './update-presentation.ts'
 import { desktopErrorState } from './startup-error.ts'
 import { readDesktopLoginShellEnvironment, resolveDesktopLoginShellConfig } from './login-shell-environment.ts'
 import { DesktopMandatoryUpdatePolicy, resolveDesktopPolicyConfig, type DesktopPolicyState } from './mandatory-update-policy.ts'
+import { MANDATORY_IPC } from './mandatory-update-ipc.ts'
 import { desktopClientMetadata, desktopClientVersion } from './client-metadata.ts'
 import { DesktopMandatoryUpdateWindow } from './mandatory-update-window.ts'
 import { DesktopPolicyTestAuth } from './policy-test-auth.ts'
@@ -80,7 +89,7 @@ let shuttingDown = false
  * development restart command. The installer handoff has its own before-quit branch.
  */
 let skipQuitConfirmation = false
-let windowsLanguage: string | undefined = readDesktopLocaleCache(app.getPath('userData'))
+let windowsLanguage: string | undefined
 /**
  * Whether the backend has reached ready: false until the first ready, back to
  * false when a restart returns it to starting, frozen during shutdown so a
@@ -89,6 +98,14 @@ let windowsLanguage: string | undefined = readDesktopLocaleCache(app.getPath('us
 let backendReady = false
 /** Error-level console output of the primary window, attached to crash reports. */
 const rendererConsole = new RendererConsoleTail()
+
+// Electron 自有数据目录同样归产品所有：先于日志与任何缓存初始化，避免复用上游包名的目录。
+// appData 在 ready 之前即可读取，因此这里不依赖 main() 的执行顺序。
+app.setPath('userData', resolveDesktopUserData(app.getPath('appData'), app.commandLine.getSwitchValue('user-data-dir')))
+// 语言偏好缓存读取必须在 setPath 之后：写入侧以重定向后的 userData 为根，若读取
+// 抢在重定向前进行会落在 Electron 默认 userData 路径上，读写错位使缓存永不命中、
+// 用户确认过的语言每次启动被系统语言覆盖（0.1.36 审计修复，本机目录实证）。
+windowsLanguage = readDesktopLocaleCache(app.getPath('userData'))
 
 // Platform-conventional logs directory (macOS ~/Library/Logs/<name>, otherwise under userData);
 // set before ready so the first fatal report already resolves under it.
@@ -139,7 +156,7 @@ async function waitForOperationReports(): Promise<void> {
     const exited = await Promise.race([job.then(() => true), new Promise<false>((resolve) => {
       timer = setTimeout(() => { resolve(false) }, 500)
     })])
-    if (!exited) console.error('dsh desktop: operation report Worker has not exited; continuing shutdown')
+    if (!exited) console.error('desktop: operation report Worker has not exited; continuing shutdown')
   } finally { clearTimeout(timer) }
 }
 
@@ -220,7 +237,7 @@ function runtimeResources(): RuntimeResources {
 function developmentPrimaryRuntime(): string {
   const directory = process.env.DSH_DESKTOP_PRIMARY_RUNTIME_DIR
   if (directory === undefined || directory === '') {
-    throw new Error('dsh desktop: DSH_DESKTOP_PRIMARY_RUNTIME_DIR is required for an unpackaged launch')
+    throw new Error('desktop: DSH_DESKTOP_PRIMARY_RUNTIME_DIR is required for an unpackaged launch')
   }
   return directory
 }
@@ -230,7 +247,7 @@ function developmentHostInspectPort(enabled: boolean): number | undefined {
   if (!enabled || configured === undefined || configured === '') return undefined
   const port = Number(configured)
   if (!Number.isSafeInteger(port) || port < 1 || port > 65_535) {
-    throw new Error('dsh desktop: DSH_DESKTOP_HOST_INSPECT_PORT must be an integer from 1 through 65535')
+    throw new Error('desktop: DSH_DESKTOP_HOST_INSPECT_PORT must be an integer from 1 through 65535')
   }
   return port
 }
@@ -379,10 +396,39 @@ function createWindow(preload: string, show = false, primary = false): BrowserWi
 }
 
 async function main(): Promise<void> {
+  // 产品自有数据根：必须在读取任何 Desktop 设置、初始化 profile、启动 Host 之前确定。
+  applyProductHome(app.getPath('appData'))
+  // 回退待恢复：必须在任何产品数据被读取前完成（程序+数据一起回到上一版）。
+  const snapshotRestore = restoreUpdateSnapshot(app.getPath('userData'), process.env.DSH_HOME ?? '', app.getVersion())
+  if (snapshotRestore === 'failed') console.error('desktop update: 回退数据快照恢复失败；标记保留，可重试')
+  else if (snapshotRestore === 'restored') console.log('desktop update: 已恢复更新前数据快照')
+  const startupRecovery = new DesktopStartupRecovery(app.getPath('userData'))
+  const recoveryJournal = new DesktopRecoveryJournal({ directory: app.getPath('logs') })
+  const attempts = startupRecovery.recordAttempt()
+  recoveryJournal.append('startup-attempt', { version: app.getVersion(), attempts })
+  if (snapshotRestore === 'restored') recoveryJournal.append('snapshot-restored', { version: app.getVersion() })
+  else if (snapshotRestore === 'failed') recoveryJournal.append('snapshot-restore-failed', { version: app.getVersion() })
   const desktopSettings = await readDesktopSettings(app.getPath('userData'))
   void pruneCrashReports(app.getPath('logs'))
+  const updateConfigPath = join(process.resourcesPath, 'app-update.yml')
+  let updaterCacheDirName: string | undefined
+  let updateFeedUrl: string | undefined
+  try {
+    const config = readFileSync(updateConfigPath, 'utf8')
+    updaterCacheDirName = config.match(/^updaterCacheDirName:\s*['"]?([^\s'"]+)/mu)?.[1]
+    updateFeedUrl = config.match(/^url:\s*['"]?([^\s'"]+)/mu)?.[1]
+  } catch { /* unsigned builds may omit the file */ }
+  if (updaterCacheDirName !== undefined) {
+    await pruneStaleUpdateCache({
+      cacheRoot: updateCacheRoot(),
+      cacheDirName: updaterCacheDirName,
+      currentVersion: app.getVersion(),
+      logDirectory: app.getPath('logs'),
+    })
+  }
   const journalDirectory = process.env.DSH_DESKTOP_UPDATE_JOURNAL_DIR
   const updateJournal = journalDirectory === undefined ? undefined : new DesktopUpdateJournal(journalDirectory, app.getVersion())
+  const updateLog = new DesktopUpdateLog(app.getPath('logs'), app.getVersion())
   const resources = runtimeResources()
   const paths = resolveDesktopPaths()
   const development = !app.isPackaged
@@ -404,6 +450,7 @@ async function main(): Promise<void> {
   let hostEnvironment: NodeJS.ProcessEnv = process.env
   const prepareHostEnvironment = async (): Promise<void> => { hostEnvironment = await loginShell }
   let quitting = false
+  const isQuittingNow = (): boolean => quitting
   let startup: Promise<void> | undefined
   let workspaceRecovery: Promise<void> | undefined
   let mainWindow: BrowserWindow | undefined
@@ -509,7 +556,7 @@ async function main(): Promise<void> {
     assertDesktopSender(event, ['app'])
     if (mainWindow === undefined || mainWindow.isDestroyed() || event.sender !== mainWindow.webContents
       || event.senderFrame === null || event.senderFrame !== mainWindow.webContents.mainFrame) {
-      throw new Error('dsh desktop: rejected IPC from an unowned renderer')
+      throw new Error('desktop: rejected IPC from an unowned renderer')
     }
     return mainWindow
   }
@@ -534,7 +581,16 @@ async function main(): Promise<void> {
   const backend = new DesktopBackendController((onFailure) => {
     const hostInspectPort = developmentHostInspectPort(development)
     const host = new DesktopHostProcess(resources.node, resources.dsh, activeProject,
-      hostInspectPort, { ...hostEnvironment, DSH_CLIENT_VERSION: desktopClientVersion() }, onFailure,
+      hostInspectPort, { ...hostEnvironment, DSH_CLIENT_VERSION: desktopClientVersion(),
+        // ASCII 系统层品牌名：取 Electron package productName（Frondova），
+        // 引擎侧 system-prompt 会话身份段与 apps/cli brand.ts 都映射为「元多叶」。
+        // 0.1.22 实装发现会话自述仍为上游名（宿主此前不传标题）；集中在 package.json 后
+        // 不再在源码里硬编码产品名。
+        DSH_CLIENT_TITLE: app.getName(),
+        // Documents 下首启工作区的品牌目录名走数据层 frondova（与数据根同层）；
+        // 缺注入时引擎保持上游 deepseek-harness（packages/api/workspace-controller/
+        // default-directory.ts 消费）。0.1.20 实装发现上游名泄漏进用户 Documents。
+        DSH_WORKSPACE_BRAND_DIRECTORY: 'frondova' }, onFailure,
       primaryRuntime,
       resources, (next) => { platformView.setSession(next) }, (record) => {
         operationJournal ??= new OperationJournal(join(app.getPath('userData'), 'plugin-operations'), {
@@ -557,7 +613,9 @@ async function main(): Promise<void> {
         if (!reportedLaunch) { reportedLaunch = true; void track('desktop_app_launch', {}) }
         stopAccount?.()
         const accountBackend = welcomeBackend.account
-        stopAccount = accountBackend.watch((state) => {
+        // 未挂载官方账号服务时该端点不存在：不订阅账号流，避免每秒重连。
+        const accountAvailable = await accountBackend.state().then(() => true).catch(() => false)
+        if (accountAvailable) stopAccount = accountBackend.watch((state) => {
           if (quitting) return
           if (welcomeWindow !== undefined && !welcomeWindow.isDestroyed()) welcomeWindow.webContents.send(WELCOME_IPC.state, state)
           const attempt = state.attempt
@@ -628,6 +686,7 @@ async function main(): Promise<void> {
   }
   const publishUpdate = (state: DesktopUpdateState): DesktopUpdateState => {
     updateJournal?.state(state)
+    updateLog.state(state)
     updateState = state
     mandatoryUI?.sync()
     for (const window of BrowserWindow.getAllWindows()) {
@@ -702,6 +761,65 @@ async function main(): Promise<void> {
     packagedChannel, changing: false,
     ...(initialChannel.kind === 'error' ? { error: configurationFailure(initialChannel.error) } : {}) }
   const updateChannel = initialChannel.kind === 'ready' ? initialChannel.channel : packagedChannel
+  // 发布方验签：仅在构建期内置了公钥且能定位 feed 基址时启用；否则 undefined（unsigned 行为不变）。
+  // 校验失败一律 fail-closed（返回 false），由协调器阻断本次更新。
+  const releasePublicKey = readReleasePublicKey(manifest)
+  const verifyFeed = releasePublicKey === undefined || updateFeedUrl === undefined
+    ? undefined
+    : async (info: { version: string }, channel: 'nightly' | 'stable'): Promise<boolean> => {
+      const suffix = process.platform === 'darwin' ? '-mac' : ''
+      const feedUrl = `${updateFeedUrl}${channel}${suffix}.yml`
+      try {
+        const feedResponse = await fetch(feedUrl, { signal: AbortSignal.timeout(30_000) })
+        if (!feedResponse.ok) return false
+        const feedBytes = Buffer.from(await feedResponse.arrayBuffer())
+        if (!feedBytes.toString('utf8').includes(`version: ${info.version}`)) return false
+        const sigResponse = await fetch(`${feedUrl}.sig`, { signal: AbortSignal.timeout(30_000) })
+        if (!sigResponse.ok) return false
+        return verifyReleaseSignature(feedBytes, (await sigResponse.text()).trim(), releasePublicKey)
+      } catch {
+        return false
+      }
+    }
+  // 更新后回退：只允许壳层从本地记录 + 签名历史清单解析目标；渲染进程不提供任何参数。
+  const updateRecovery = new DesktopUpdateRecovery({
+    stateDirectory: app.getPath('userData'),
+    currentVersion: app.getVersion(),
+    feedBaseUrl: updateFeedUrl,
+    publicKey: releasePublicKey,
+    installerDirectory: dirname(app.getPath('exe')),
+    quit: () => { app.quit() },
+  })
+  updateRecovery.recordStartup()
+  const rolloutGate = new DesktopRolloutGate({ stateDirectory: app.getPath('userData'), feedBaseUrl: updateFeedUrl, publicKey: releasePublicKey })
+  if (startupRecovery.shouldOffer()) {
+    recoveryJournal.append('startup-recovery-offered', { version: app.getVersion(), attempts })
+    const targetVersion = updateRecovery.status().targetVersion
+    const choice = dialog.showMessageBoxSync({
+      type: 'warning',
+      title: locale.messages.startupRecoveryTitle,
+      message: formatDesktopMessage(locale.messages.startupRecoveryMessage, { version: targetVersion ?? '' }),
+      buttons: [locale.messages.startupRecoveryRestore, locale.messages.startupRecoveryContinue, locale.messages.quit],
+      defaultId: 0,
+      cancelId: 1,
+      noLink: true,
+    })
+    if (choice === 0) {
+      const result = await updateRecovery.rollback()
+      if (result.ok) {
+        app.quit()
+        return
+      }
+      dialog.showMessageBoxSync({ type: 'error', title: locale.messages.startupRecoveryTitle, message: locale.messages.updateInstallFailed, buttons: [locale.messages.cancel], defaultId: 0, noLink: true })
+      startupRecovery.resetAttempts()
+    } else if (choice === 2) {
+      app.quit()
+      return
+    } else {
+      recoveryJournal.append('startup-recovery-continue', { version: app.getVersion() })
+      startupRecovery.resetAttempts()
+    }
+  }
   const updates = new DesktopUpdateCoordinator(
     publishUpdate,
     async () => {
@@ -733,6 +851,13 @@ async function main(): Promise<void> {
       try {
         const stillActive = await host.updateTasks('lock')
         if (stillActive && !active) throw new DesktopUpdatePreparationError('tasks-changed', locale.messages.updateTasksChanged)
+        const rollout = await rolloutGate.decide(updates.state.version ?? '', updateChannel)
+        recoveryJournal.append(rollout.allowed ? 'rollout-allowed' : 'rollout-blocked', { version: updates.state.version, reason: rollout.reason })
+        if (!rollout.allowed) throw new Error(`desktop update: rollout gate blocked (${rollout.reason ?? 'unknown'})`)
+        // 安装前快照数据目录：回退时“程序+数据”一起恢复；失败则中止安装（fail-closed）。
+        const snapshot = updateRecovery.createSnapshot(process.env.DSH_HOME ?? '')
+        recoveryJournal.append(snapshot.ok ? 'snapshot-created' : 'snapshot-failed', { version: updates.state.version })
+        if (!snapshot.ok) throw new Error('desktop update: data snapshot failed; installation aborted')
         mandatoryUI?.preparingRestart(stillActive)
         // The embedded Platform document holds credentials issued by the Host that is about to stop.
         await platformView.closeAndWait()
@@ -760,6 +885,8 @@ async function main(): Promise<void> {
     undefined, undefined, undefined,
     (success, reason) => { void track('desktop_upgrade_download_result', { is_success: success, ...reason === undefined ? {} : { error_reason: reason } }) },
     updateChannel,
+    undefined,
+    verifyFeed,
   )
 
   if (initialChannel.kind === 'error') updates.suspendConfiguration(initialChannel.error.path)
@@ -783,8 +910,7 @@ async function main(): Promise<void> {
     // A confirmation on a hidden window would go unseen, so it waits for the next show; the mandatory
     // flow keeps its own taskbar and Dock attention instead.
     if (!isMandatory()) await windowShown()
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- A quit can begin while the show is awaited.
-    if (quitting) return state
+    if (isQuittingNow()) return state
     return updates.install(version, revision)
   }
   const windowShown = (): Promise<void> => new Promise((resolve) => {
@@ -822,15 +948,17 @@ async function main(): Promise<void> {
     assertDesktopSender(event, ['app'])
     await startup
     if (backend.host === undefined || hostUrl === undefined) throw new Error('Desktop Host is unavailable')
+    startupRecovery.markReady()
+    recoveryJournal.append('startup-ready', { version: app.getVersion() })
     return { injections, streamBaseUrl: new URL(hostUrl).origin }
   })
 
   ipcMain.handle(DESKTOP_IPC.bootFailed, (event, message: unknown) => {
     assertDesktopSender(event, ['app'])
     if (event.sender !== mainWindow?.webContents || event.senderFrame !== event.sender.mainFrame) {
-      throw new Error('dsh desktop: rejected startup failure from a non-primary frame')
+      throw new Error('desktop: rejected startup failure from a non-primary frame')
     }
-    if (typeof message !== 'string') throw new Error('dsh desktop: startup failure must be text')
+    if (typeof message !== 'string') throw new Error('desktop: startup failure must be text')
     reportFatal(new Error(message), 'web-boot')
   })
 
@@ -938,6 +1066,17 @@ async function main(): Promise<void> {
   ipcMain.handle(DESKTOP_IPC.updatesStatus, (event) => {
     assertProductSender(event)
     return updatePresentation(updates.state)
+  })
+  ipcMain.handle(DESKTOP_IPC.updatesRecoveryStatus, (event) => {
+    assertProductSender(event)
+    return updateRecovery.status()
+  })
+  ipcMain.handle(DESKTOP_IPC.updatesRecoveryRollback, async (event) => {
+    assertProductSender(event)
+    recoveryJournal.append('rollback-requested', { version: app.getVersion() })
+    const result = await updateRecovery.rollback()
+    recoveryJournal.append(result.ok ? 'rollback-succeeded' : 'rollback-failed', { version: app.getVersion(), reason: result.reason })
+    return result
   })
   ipcMain.handle(DESKTOP_IPC.deviceInfo, (event) => {
     assertProductSender(event)
@@ -1158,7 +1297,7 @@ async function main(): Promise<void> {
   const applicationIconPath = development ? join(app.getAppPath(), 'resources', 'icon-windows.png')
     : join(process.resourcesPath, 'icon.png')
   app.setAboutPanelOptions({
-    applicationName: 'DeepSeek Harness',
+    applicationName: '元多叶',
     applicationVersion: app.getVersion(),
     // The release has no separate build number; omit Electron's bundle version.
     version: '',
@@ -1376,6 +1515,17 @@ async function main(): Promise<void> {
     if (activate) window.show()
     else window.showInactive()
     enteredWorkspace = true
+    // The renderer cannot tell when the window actually reaches the screen:
+    // Electron reports visibilityState 'visible' for never-shown windows and
+    // runs rAF/animation timelines in hidden windows (verified via CDP), so
+    // the boot page holds its entrance until this host-side latch fires.
+    // Best effort: the test harness and exotic webContents may not expose
+    // executeJavaScript; the boot page's 4s fallback covers a missed latch.
+    if (typeof window.webContents.executeJavaScript === 'function') {
+      void window.webContents.executeJavaScript(
+        "window.__DSH_BOOT_GO__ = true; window.dispatchEvent(new Event('dsh-boot-go'))",
+      ).catch(() => {})
+    }
     if (welcomeWindow !== undefined) {
       welcomeWindow.close()
       window.webContents.send(DESKTOP_IPC.enterWorkspace)
@@ -1485,10 +1635,10 @@ async function main(): Promise<void> {
     window.focus()
   }
 
-  if (app.isPackaged || process.env.DSH_DESKTOP_DEV_APP === '1') app.setAsDefaultProtocolClient('dsh')
+  if (app.isPackaged || process.env.DSH_DESKTOP_DEV_APP === '1') app.setAsDefaultProtocolClient('frondova')
   app.on('open-url', (event, url) => {
     event.preventDefault()
-    if (url === 'dsh://open' || url === 'dsh://open/') focusPrimaryWindow()
+    if (url === 'frondova://open' || url === 'frondova://open/') focusPrimaryWindow()
   })
 
   app.on('activate', (_event, hasVisibleWindows) => {
@@ -1552,6 +1702,13 @@ async function main(): Promise<void> {
     ? ('dshMandatoryUpdatePolicy' in manifest ? manifest.dshMandatoryUpdatePolicy : undefined)
     : developmentPolicy === undefined ? undefined : JSON.parse(developmentPolicy) as unknown
   const policyConfig = resolveDesktopPolicyConfig(policyInput, !app.isPackaged)
+  if (policyConfig === undefined) {
+    // 无策略配置时覆盖层仍会查询状态；返回非阻塞视图，避免每次启动打一条无处理器错误。
+    ipcMain.handle(MANDATORY_IPC.status, (event) => {
+      if (event.sender !== mainWindow?.webContents) throw new Error('desktop policy: unowned sender')
+      return { locale, policy: { blocking: false, checking: false }, update: updates.state, deferred: false }
+    })
+  }
   if (policyConfig !== undefined) {
     if (policyConfig.authentication === 'feishu-test') {
       policyAuth = new DesktopPolicyTestAuth(policyConfig.origin, policyConfig.allowedAuthOrigins, locale,

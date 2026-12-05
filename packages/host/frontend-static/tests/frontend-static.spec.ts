@@ -247,7 +247,12 @@ describe('real Loader composition', () => {
       const index = await read(path)
       expect(index.status).toBe(200)
       expect(index.headers.get('content-type')).toBe('text/html; charset=utf-8')
+      const csp = index.headers.get('content-security-policy')
+      expect(csp).toContain("'nonce-")
+      const nonce = /'nonce-([^']+)'/u.exec(csp ?? '')?.[1]
+      expect(nonce).toBeTruthy()
       const html = await index.text()
+      expect(html).toContain(`nonce="${nonce}"`)
       expect(html).toContain('globalThis["__READER__"] = true')
       expect(html.indexOf('<base href="./">')).toBeLessThan(html.indexOf('__READER__'))
       expect(html).toContain('shell')

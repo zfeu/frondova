@@ -1038,6 +1038,29 @@ it.each([
   expect(readFileSync(profile.patchPath, 'utf8')).toBe(patch)
 })
 
+it('refuses to disable or remove the shipped product layer bundles', async () => {
+  const { manager, bundle, dir } = await fixture('startup')
+  bundle('@frondova/dsh-brand', [{ id: 'brand', name: './plugin.mjs' }])
+  const manifest = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')) as {
+    dependencies: Record<string, string>
+    dsh?: { profile?: { bundles?: string[] } }
+  }
+  manifest.dependencies['@frondova/dsh-brand'] = '1.0.0'
+  manifest.dsh = { ...manifest.dsh, profile: { ...manifest.dsh?.profile, bundles: ['@frondova/dsh-brand'] } }
+  writeFileSync(join(dir, 'package.json'), JSON.stringify(manifest))
+  const file = readFileSync(join(dir, 'node_modules', '@frondova', 'dsh-brand', 'cordis.patch.yml'), 'utf8')
+  expect((await manager.listBundles()).find(row => row.name === '@frondova/dsh-brand')).toMatchObject({
+    enabled: true, installed: true, removable: false, readOnlyReason: 'management-required',
+  })
+  expect(await manager.setBundleEnabled('@frondova/dsh-brand', false)).toMatchObject({
+    changed: false, application: 'failed', error: { code: 'management-required' },
+  })
+  expect(await manager.removeBundle('@frondova/dsh-brand')).toMatchObject({
+    changed: false, application: 'failed', error: { code: 'not-removable' },
+  })
+  expect(readFileSync(join(dir, 'node_modules', '@frondova', 'dsh-brand', 'cordis.patch.yml'), 'utf8')).toBe(file)
+})
+
 it('addresses children inside profile groups and marks ambiguous ids read-only', async () => {
   const { manager, bundle, profile } = await fixture('live', false, (ctx) => { ctx.loader.builtins.group = Group })
   bundle('grouped', [{ id: 'group', name: 'cordis:group', group: true,

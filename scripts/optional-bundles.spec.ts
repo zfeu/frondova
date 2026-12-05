@@ -20,10 +20,14 @@ interface Manifest {
   dsh?: { bundle?: DshBundleManifest }
 }
 
-const bundles = new Map(globSync('packages/*/*/package.json', { cwd: root }).map((path) => {
-  const manifest = JSON.parse(readFileSync(resolve(root, path), 'utf8')) as Manifest
-  return [manifest.name, { dir: dirname(resolve(root, path)), manifest }]
-}))
+// The workspace also declares product/* (自有产品层): the desktop profile references
+// @frondova/dsh-composition there, so the bundle map must cover both trees.
+const bundles = new Map(
+  [...globSync('packages/*/*/package.json', { cwd: root }), ...globSync('product/*/package.json', { cwd: root })].map((path) => {
+    const manifest = JSON.parse(readFileSync(resolve(root, path), 'utf8')) as Manifest
+    return [manifest.name, { dir: dirname(resolve(root, path)), manifest }]
+  }),
+)
 
 function bundle(name: string): { dir: string; patches: ReturnType<typeof loadOverlayPatches> } {
   const entry = bundles.get(name)

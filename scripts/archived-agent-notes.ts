@@ -53,8 +53,8 @@ export function renderArchiveManifest(files: Readonly<Record<string, string>>): 
   }, null, 2)}\n`
 }
 
-// Exact seals for the authorized Figma-link removal and its bilingual sidecar.
-const figmaLinkRemovals = [
+// Exact seals for the authorized Figma-link removal and the later privacy redaction.
+const authorizedSealChanges = [
   {
     path: 'feature/2026-08-10-durable-workflow-runs-in-chat.md',
     before: 'sha256:f9f5290cd880908d17b1080ae5776f22e182f5253471f90cf8bead418b33b502',
@@ -70,9 +70,24 @@ const figmaLinkRemovals = [
     before: 'sha256:0db3c21a3c8785e56d5d7b90df990b158069cd1cea664e62fc4786c6d7588450',
     after: 'sha256:03eadb60c8ba4fde262cd61e3f911d8cd68ea4a58f57adeb8dd7bb9a97d08ca2',
   },
+  {
+    path: 'bug-fix/2026-08-23-win32-utf16-nul-truncation.md',
+    before: 'sha256:18802f9953bb420f71fc564e3669ad48341259eaf00af753915e090c9172b5d2',
+    after: 'sha256:e287153b74d574c01d8b2d027656b70a38d8ec4cb82e6486c7ff59a6813e4694',
+  },
+  {
+    path: 'bug-fix/2026-08-23-win32-utf16-nul-truncation.zh.md',
+    before: 'sha256:cedc8ef2040e63e1a98e5a5a3b8e25cc726bc3c7a2bba4d5a0199d39bd046d6c',
+    after: 'sha256:c5e8aa3b733bbe6b3b5388cb3228c50ad38fcf750da11299526939623cd7c63c',
+  },
+  {
+    path: 'bug-fix/2026-08-23-win32-utf16-nul-truncation.i18n.yaml',
+    before: 'sha256:fd27aaf586f7dc7c25a20d8edafe9865f1e39b4f35a0a94719e07799bc06a8f9',
+    after: 'sha256:54542e0ca704e15f527e6796691ebb91f9dd3dc94f0a774cae727f30688a9ef7',
+  },
 ]
 
-/** Reject sealed changes except the exact authorized Figma-link removal hashes. */
+/** Reject sealed changes except the exact authorized hash transitions. */
 export function validateArchiveManifestExtension(
   baseline: ArchiveManifest,
   current: ArchiveManifest,
@@ -81,7 +96,7 @@ export function validateArchiveManifestExtension(
   for (const [path, expected] of Object.entries(baseline.files)) {
     const actual = current.files[path]
     if (actual === undefined) errors.push(`${path}: sealed manifest entry is missing`)
-    else if (actual !== expected && !figmaLinkRemovals.some(change =>
+    else if (actual !== expected && !authorizedSealChanges.some(change =>
       change.path === path && change.before === expected && change.after === actual,
     )) errors.push(`${path}: sealed manifest hash changed`)
   }

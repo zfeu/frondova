@@ -3,6 +3,7 @@
 #include <shlobj.h>
 #include <string>
 #include <vector>
+#include "debug-log.h"
 
 namespace uninstall_data {
 struct Handles {
@@ -17,6 +18,20 @@ inline bool Contains(const std::wstring& parent, const std::wstring& child) {
     return _wcsicmp(parent.c_str(), child.c_str()) == 0
         || (child.size() > parent.size() && child[parent.size()] == L'\\'
             && _wcsnicmp(parent.c_str(), child.c_str(), parent.size()) == 0);
+}
+
+// Diagnostic trace for the removal helper; appended to the installer debug log.
+inline void TraceRemoval(const wchar_t* stage, const std::wstring& detail, DWORD error) {
+    HANDLE file = OpenInstallerDebugLog();
+    if (file == INVALID_HANDLE_VALUE) return;
+    const wchar_t* tail = detail.c_str();
+    int length = static_cast<int>(detail.size());
+    if (length > 300) { tail += length - 300; length = 300; }
+    WCHAR line[400];
+    swprintf_s(line, ARRAYSIZE(line), L"rm[%s] err=%u path=%s\r\n", stage, error, tail);
+    DWORD written = 0;
+    WriteFile(file, line, lstrlenW(line) * 2, &written, nullptr);
+    CloseHandle(file);
 }
 
 inline bool Normalize(LPCWSTR input, std::wstring& result) {
@@ -40,16 +55,29 @@ inline bool Normalize(LPCWSTR input, std::wstring& result) {
 }
 
 // Listing access takes part in share checks, so the open handle refuses the DELETE access a rename or removal needs.
-inline DWORD Pin(const std::wstring& path, Handles& handles) {
+// allowReparse: ancestors may be junctions (a redirected profile like C:\Users\<name> is one), and pinning
+// the link node itself is exactly what stops the junction from being swapped mid-removal. The deletion root
+// keeps allowReparse=false: a linked root is refused and left in place, per the documented contract.
+inline DWORD Pin(const std::wstring& path, Handles& handles, bool allowReparse) {
     HANDLE handle = CreateFileW((L"\\\\?\\" + path).c_str(), FILE_LIST_DIRECTORY | FILE_READ_ATTRIBUTES,
         FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_EXISTING,
         FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT, nullptr);
-    if (handle == INVALID_HANDLE_VALUE) return GetLastError();
+    if (handle == INVALID_HANDLE_VALUE) {
+        const DWORD error = GetLastError();
+        TraceRemoval(L"pin-open", path, error);
+        return error;
+    }
     handles.values.push_back(handle);
     BY_HANDLE_FILE_INFORMATION info{};
     if (!GetFileInformationByHandle(handle, &info)) return GetLastError();
-    if (!(info.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)
-        || (info.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT)) return ERROR_ACCESS_DENIED;
+    if (!(info.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)) {
+        TraceRemoval(L"pin-file", path, ERROR_ACCESS_DENIED);
+        return ERROR_ACCESS_DENIED;
+    }
+    if (!allowReparse && (info.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT)) {
+        TraceRemoval(L"pin-root-link", path, ERROR_ACCESS_DENIED);
+        return ERROR_ACCESS_DENIED;
+    }
     return ERROR_SUCCESS;
 }
 
@@ -57,7 +85,12 @@ inline DWORD Unlink(const std::wstring& extended, DWORD attributes) {
     if (attributes & FILE_ATTRIBUTE_READONLY) SetFileAttributesW(extended.c_str(), FILE_ATTRIBUTE_NORMAL);
     const BOOL removed = (attributes & FILE_ATTRIBUTE_DIRECTORY)
         ? RemoveDirectoryW(extended.c_str()) : DeleteFileW(extended.c_str());
-    return removed ? ERROR_SUCCESS : GetLastError();
+    if (!removed) {
+        const DWORD error = GetLastError();
+        TraceRemoval(L"unlink", extended, error);
+        return error;
+    }
+    return ERROR_SUCCESS;
 }
 
 // Every sibling is attempted; the first error is returned after the whole tree has been visited.
@@ -71,7 +104,7 @@ inline DWORD RemoveTree(const std::wstring& path) {
     DWORD first = ERROR_SUCCESS;
     if ((attributes & FILE_ATTRIBUTE_DIRECTORY) && !(attributes & FILE_ATTRIBUTE_REPARSE_POINT)) {
         Handles pinned;
-        DWORD error = Pin(path, pinned);
+        DWORD error = Pin(path, pinned, false);
         if (error) return error;
         WIN32_FIND_DATAW entry{};
         HANDLE search = FindFirstFileW((extended + L"\\*").c_str(), &entry);
@@ -98,26 +131,47 @@ inline DWORD RemoveTree(const std::wstring& path) {
 // (the configured Harness home). Linked descendants are unlinked only.
 inline DWORD Remove(LPCWSTR input, LPCWSTR installation, LPCWSTR protectedRoot) {
     std::wstring path, install;
-    if (!Normalize(input, path) || !Normalize(installation, install)) return ERROR_INVALID_NAME;
-    if (Contains(path, install) || Contains(install, path)) return ERROR_ACCESS_DENIED;
+    if (!Normalize(input, path) || !Normalize(installation, install)) {
+        TraceRemoval(L"ref-normalize", input, ERROR_INVALID_NAME);
+        return ERROR_INVALID_NAME;
+    }
+    if (Contains(path, install) || Contains(install, path)) {
+        TraceRemoval(L"ref-install", path, ERROR_ACCESS_DENIED);
+        return ERROR_ACCESS_DENIED;
+    }
     if (protectedRoot && *protectedRoot) {
         std::wstring home;
         // An unusable protected root cannot establish separation from retained data.
-        if (!Normalize(protectedRoot, home)) return ERROR_INVALID_NAME;
-        if (Contains(path, home) || Contains(home, path)) return ERROR_ACCESS_DENIED;
+        if (!Normalize(protectedRoot, home)) {
+            TraceRemoval(L"ref-home-normalize", protectedRoot, ERROR_INVALID_NAME);
+            return ERROR_INVALID_NAME;
+        }
+        if (Contains(path, home) || Contains(home, path)) {
+            TraceRemoval(L"ref-home", path, ERROR_ACCESS_DENIED);
+            return ERROR_ACCESS_DENIED;
+        }
     }
     struct ComScope {
         HRESULT result = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
         ~ComScope() { if (SUCCEEDED(result)) CoUninitialize(); }
     } com;
-    if (FAILED(com.result) && com.result != RPC_E_CHANGED_MODE) return ERROR_ACCESS_DENIED;
+    if (FAILED(com.result) && com.result != RPC_E_CHANGED_MODE) {
+        TraceRemoval(L"ref-com", path, ERROR_ACCESS_DENIED);
+        return ERROR_ACCESS_DENIED;
+    }
     // This helper is x86; the x64 Program Files known-folder id is unavailable to it.
     WCHAR nativePrograms[32768];
     DWORD bytes = sizeof(nativePrograms);
     if (RegGetValueW(HKEY_LOCAL_MACHINE, L"SOFTWARE\\Microsoft\\Windows\\CurrentVersion", L"ProgramFilesDir",
-        RRF_RT_REG_SZ | RRF_SUBKEY_WOW6464KEY, nullptr, nativePrograms, &bytes) != ERROR_SUCCESS) return ERROR_ACCESS_DENIED;
+        RRF_RT_REG_SZ | RRF_SUBKEY_WOW6464KEY, nullptr, nativePrograms, &bytes) != ERROR_SUCCESS) {
+        TraceRemoval(L"ref-programs-reg", path, ERROR_ACCESS_DENIED);
+        return ERROR_ACCESS_DENIED;
+    }
     std::wstring nativeFolder;
-    if (!Normalize(nativePrograms, nativeFolder) || Contains(path, nativeFolder) || Contains(nativeFolder, path)) return ERROR_ACCESS_DENIED;
+    if (!Normalize(nativePrograms, nativeFolder) || Contains(path, nativeFolder) || Contains(nativeFolder, path)) {
+        TraceRemoval(L"ref-programs", path, ERROR_ACCESS_DENIED);
+        return ERROR_ACCESS_DENIED;
+    }
     const KNOWNFOLDERID* protectedFolders[] = {&FOLDERID_Profile, &FOLDERID_RoamingAppData,
         &FOLDERID_LocalAppData, &FOLDERID_Desktop, &FOLDERID_Documents, &FOLDERID_Downloads,
         &FOLDERID_Pictures, &FOLDERID_Music, &FOLDERID_Videos, &FOLDERID_Public, &FOLDERID_ProgramData,
@@ -125,24 +179,33 @@ inline DWORD Remove(LPCWSTR input, LPCWSTR installation, LPCWSTR protectedRoot) 
     for (const KNOWNFOLDERID* id : protectedFolders) {
         PWSTR value = nullptr;
         HRESULT result = SHGetKnownFolderPath(*id, KF_FLAG_DONT_VERIFY, nullptr, &value);
-        if (FAILED(result)) return ERROR_ACCESS_DENIED;
+        if (FAILED(result)) {
+            TraceRemoval(L"ref-knownfolder", path, ERROR_ACCESS_DENIED);
+            return ERROR_ACCESS_DENIED;
+        }
         // Known-folder paths are already full paths; a redirected folder on another volume must stay protected.
         const std::wstring folder(value);
         CoTaskMemFree(value);
-        if (Contains(path, folder)) return ERROR_ACCESS_DENIED;
+        if (Contains(path, folder)) {
+            TraceRemoval(L"ref-shellfolder", folder, ERROR_ACCESS_DENIED);
+            return ERROR_ACCESS_DENIED;
+        }
         if ((id == &FOLDERID_Windows || id == &FOLDERID_ProgramFiles || id == &FOLDERID_ProgramFilesX86)
-            && Contains(folder, path)) return ERROR_ACCESS_DENIED;
+            && Contains(folder, path)) {
+            TraceRemoval(L"ref-system", path, ERROR_ACCESS_DENIED);
+            return ERROR_ACCESS_DENIED;
+        }
     }
     Handles parents;
     for (size_t end = path.find(L'\\', 3); end != std::wstring::npos; end = path.find(L'\\', end + 1)) {
-        DWORD error = Pin(path.substr(0, end), parents);
+        DWORD error = Pin(path.substr(0, end), parents, true);
         if (error == ERROR_FILE_NOT_FOUND || error == ERROR_PATH_NOT_FOUND) return ERROR_SUCCESS;
         if (error) return error;
     }
     // A selected root must be a real directory, even though links inside it may be removed.
     {
         Handles root;
-        DWORD error = Pin(path, root);
+        DWORD error = Pin(path, root, false);
         if (error == ERROR_FILE_NOT_FOUND || error == ERROR_PATH_NOT_FOUND) return ERROR_SUCCESS;
         if (error) return error;
     }

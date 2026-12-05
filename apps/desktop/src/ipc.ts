@@ -40,6 +40,8 @@ export const DESKTOP_IPC = {
   updatesStatus: 'dsh-desktop:updates-status',
   updatesOpen: 'dsh-desktop:updates-open',
   updatesPresentation: 'dsh-desktop:updates-presentation',
+  updatesRecoveryStatus: 'dsh-desktop:updates-recovery-status',
+  updatesRecoveryRollback: 'dsh-desktop:updates-recovery-rollback',
   nativeThemeSet: 'dsh-desktop:native-theme-set',
   windowFullscreen: 'dsh-desktop:window-fullscreen',
   windowsAppearance: 'dsh-desktop:windows-appearance',
@@ -61,6 +63,8 @@ export interface DesktopUpdateState {
   readonly preparationFailure?: DesktopUpdatePreparationFailureKind
   /** Current filesystem failure, independent of previous cache cleanup attempts. */
   readonly downloadFailure?: 'space' | 'permission' | 'busy'
+  /** Set when an available update's feed/installer failed publisher signature verification. */
+  readonly signatureRejected?: boolean
 }
 
 /** Classified failure copy selected by the Web locale without exposing raw updater diagnostics. */
@@ -68,6 +72,7 @@ export type DesktopUpdateFailureKind =
   | 'configuration'
   | 'check'
   | 'check-network'
+  | 'verify'
   | 'download'
   | 'download-network'
   | 'download-space'
@@ -89,6 +94,19 @@ export interface DesktopUpdatePresentation {
   readonly configurationError?: DesktopChannelState['error']
 }
 
+/** 回退可用性：目标版本由壳层从本地记录解析，渲染进程不得传入。 */
+export interface DesktopUpdateRecoveryStatus {
+  readonly available: boolean
+  readonly targetVersion?: string
+  readonly reason?: 'no-target' | 'unavailable'
+}
+
+/** 回退请求结果；失败原因只用于本地化提示，不含原始错误文本。 */
+export interface DesktopUpdateRecoveryResult {
+  readonly ok: boolean
+  readonly reason?: 'no-target' | 'unavailable' | 'manifest-unavailable' | 'verify-failed' | 'download-failed' | 'launch-failed' | 'snapshot-failed' | 'busy'
+}
+
 /** Product documents cannot supply update versions, package URLs, or installation authorization. */
 export interface DshDesktopProductApi {
   readonly fileActions: DesktopFileActions
@@ -108,6 +126,14 @@ export interface DshDesktopProductApi {
     open(): Promise<void>
     subscribe(listener: (state: DesktopUpdatePresentation) => void): () => void
   }
+  /**
+   * 更新后回退：只暴露动作与状态，不接受版本、URL 或安装授权。
+   * 目标解析、清单验签、安装包哈希校验与安装器启动全部在主进程完成。
+   */
+  readonly updateRecovery: {
+    status(): Promise<DesktopUpdateRecoveryStatus>
+    rollback(): Promise<DesktopUpdateRecoveryResult>
+  }
 }
 
 /** Scheme of Desktop-owned application documents. */
@@ -120,9 +146,9 @@ export const SCHEME = 'dsh-app'
  */
 export function assertDesktopSender(event: IpcMainInvokeEvent, hostnames: readonly string[]): void {
   const senderFrame = event.senderFrame
-  if (senderFrame === null) throw new Error('dsh desktop: rejected IPC without a sender frame')
+  if (senderFrame === null) throw new Error('desktop: rejected IPC without a sender frame')
   const url = new URL(senderFrame.url)
   if (url.protocol !== `${SCHEME}:` || !hostnames.includes(url.hostname)) {
-    throw new Error('dsh desktop: rejected IPC from an unowned renderer')
+    throw new Error('desktop: rejected IPC from an unowned renderer')
   }
 }

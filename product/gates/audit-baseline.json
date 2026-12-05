@@ -1,0 +1,4 @@
+{
+  "note": "供应链已接受基线（2026-11-30 终版）。verify-audit 门禁对照本清单判定新漏洞：生产依赖树（pnpm audit --prod）出现基线之外的新 GHSA id 即红（fail-closed）。npm 公告批量更新暴露的 23 条已全部实际修复：hono 4.13.16 / @hono/node-server 2.1.6 / body-parser 2.4.0 / qs 6.16.1 / ip-address 10.7.4 / vite 6.4.4（应用线）与 8.2.4（根线）/ happy-dom 21.0.4 / minimatch 11.0.1（9/10 线）/ @vitest/mocker 4.1.12，均按版本线范围化 overrides 并钉死（pins.json）。文档站 vitepress 的 vite 5.4.21 属 website 的 devDependencies，不在 --prod 图（不随产品分发、不参与产品构建）；2026-11-30 实测生产树 0 项公告。教训（2026-11-30）：① 本机代理会掏空 npm 公告 bulk POST 响应导致本地 audit 假绿，verify-audit 现强制绕代理并用已知漏洞包探针（探针失败 exit 2）；② 依赖包全局裸覆盖会跨界拉大版本（vite 6→8 打崩上游类型），必须用范围化 selector 分线升级。2026-12-02 将 tar 强制到 8.0.5，16 条新公告全部修复，accepted 清空。",
+  "accepted": []
+}

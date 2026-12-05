@@ -175,7 +175,17 @@ export function Welcome({ api }: { api: WelcomeApi }) {
     {expiryNotice && <Toast text={m.welcomeSessionExpired} onDone={() => { setExpiryNotice(false) }} />}
     <div className="titlebar" aria-hidden="true" />
     <main className="welcome" aria-labelledby={heading}>
-      <img className="brand" src="assets/welcome-brand.svg" alt={m.welcomeBrand} width="472" height="40" />
+      <div className="brand-block" aria-hidden="true">
+        <svg className="brand-fern" viewBox="60 109 904 734" fill="none">
+          <g className="fdv-stem"><rect x="-15" y="-118" width="30" height="278" rx="15" fill="currentColor" /></g>
+          <g className="fdv-frond a1"><g transform="rotate(-68)"><path d="M0 0 C -44 -84 -50 -190 0 -286 C 50 -190 44 -84 0 0 Z" fill="currentColor" opacity="0.62" /></g></g>
+          <g className="fdv-frond a2"><g transform="rotate(-34)"><path d="M0 0 C -46 -92 -54 -204 0 -310 C 54 -204 46 -92 0 0 Z" fill="currentColor" opacity="0.82" /></g></g>
+          <g className="fdv-frond a3"><path d="M0 0 C -48 -98 -56 -216 0 -330 C 56 -216 48 -98 0 0 Z" fill="currentColor" /></g>
+          <g className="fdv-frond a4"><g transform="rotate(34)"><path d="M0 0 C -46 -92 -54 -204 0 -310 C 54 -204 46 -92 0 0 Z" fill="currentColor" opacity="0.82" /></g></g>
+          <g className="fdv-frond a5"><g transform="rotate(68)"><path d="M0 0 C -44 -84 -50 -190 0 -286 C 50 -190 44 -84 0 0 Z" fill="currentColor" opacity="0.62" /></g></g>
+        </svg>
+        <div className="brand-wordmark"><span className="brand-wordmark-cn">元多叶</span><span className="brand-wordmark-en">FRONDOVA</span></div>
+      </div>
       <div id="tagline" className="tagline" hidden={page !== 'entry'}>
         <h1 id="welcome-heading"><span>{m.welcomeTaglineBefore}</span><em>{m.welcomeTaglineBrand}</em><span>{m.welcomeTaglineAfter}</span></h1>
         <p id="welcome-description">{m.welcomeDescription}</p>

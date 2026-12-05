@@ -10,7 +10,8 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
-import { Parser, type ReadEntry } from 'tar'
+import { gunzipSync } from 'node:zlib'
+import { Parser } from 'tar'
 import { PackageFiles, type FileEntry } from './files.ts'
 import { readManifest, type Manifest } from './packages.ts'
 
@@ -64,32 +65,56 @@ function matchesIntegrity(bytes: Uint8Array, integrity: string): boolean {
 }
 
 /** Unpack the regular files of an npm tarball below its top directory, without `node_modules`, into memory. */
-function unpack(bytes: Uint8Array, label: string, maxBytes: number): Promise<PackageFiles> {
-  return new Promise((resolve, reject) => {
-    const files = new Map<string, FileEntry>()
-    let total = 0
-    const parser = new Parser({ strict: true })
-    parser.on('entry', (entry: ReadEntry) => {
+function unpack(bytes: Uint8Array, label: string, maxBytes: number): PackageFiles {
+  const files = new Map<string, FileEntry>()
+  let total = 0
+  const compressed = Buffer.from(bytes)
+  // npm registry tarballs are gzip; tar 8's Parser deliberately does not decompress.
+  let tarBytes: Buffer
+  try {
+    tarBytes = compressed[0] === 0x1f && compressed[1] === 0x8b
+      ? gunzipSync(compressed, { maxOutputLength: maxBytes })
+      : compressed
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error)
+    if (/larger than|maxOutputLength/iu.test(message)) throw new Error(`${label}: unpacked tarball exceeds ${maxBytes} bytes`)
+    throw new Error(`${label}: ${message}`)
+  }
+  const parser = new Parser({ strict: true })
+  parser.push(tarBytes)
+  parser.end()
+  let active: { path: string; chunks: Buffer[] } | undefined
+  for (;;) {
+    let event
+    try {
+      event = parser.next()
+    } catch (error) {
+      throw new Error(`${label}: ${error instanceof Error ? error.message : String(error)}`)
+    }
+    if (event === undefined) break
+    if (event.type === 'entry') {
+      const entry = event.entry
       const path = PackageFiles.resolve('', entry.path.split('/').slice(1).join('/'))
       if (entry.type !== 'File' || path === undefined || path === '' || path.split('/').includes('node_modules')) {
-        entry.resume()
-        return
+        active = undefined
+        continue
       }
-      const chunks: Buffer[] = []
-      entry.on('data', (chunk: Buffer) => {
-        total += chunk.length
-        if (total > maxBytes) parser.abort(new Error(`unpacked tarball exceeds ${maxBytes} bytes`))
-        else chunks.push(chunk)
-      })
-      entry.on('end', () => {
-        const contents = Buffer.concat(chunks)
-        files.set(path, { size: contents.length, read: () => Promise.resolve(contents) })
-      })
-    })
-    parser.on('error', (error: Error) => { reject(new Error(`${label}: ${error.message}`)) })
-    parser.on('end', () => { resolve(new PackageFiles(files)) })
-    parser.end(Buffer.from(bytes))
-  })
+      active = { path, chunks: [] }
+    } else if (event.type === 'body') {
+      total += event.data.length
+      if (total > maxBytes) throw new Error(`${label}: unpacked tarball exceeds ${maxBytes} bytes`)
+      active?.chunks.push(Buffer.from(event.data))
+    } else if (event.type === 'entryEnd') {
+      if (active !== undefined) {
+        const contents = Buffer.concat(active.chunks)
+        files.set(active.path, { size: contents.length, read: () => Promise.resolve(contents) })
+      }
+      active = undefined
+    } else {
+      break
+    }
+  }
+  return new PackageFiles(files)
 }
 
 /**
@@ -117,7 +142,7 @@ export async function npmTarball(
   }
   const bytes = Buffer.concat(chunks)
   if (!matchesIntegrity(bytes, dist.integrity)) throw new Error(`${label}: tarball does not match its registry integrity`)
-  const files = await unpack(bytes, label, limits.maxTarballBytes)
+  const files = unpack(bytes, label, limits.maxTarballBytes)
   const manifest = await readManifest(files, '')
   if (manifest?.name !== name || manifest.version !== version) throw new Error(`${label}: tarball package.json does not name ${label}`)
   return { files, manifest }

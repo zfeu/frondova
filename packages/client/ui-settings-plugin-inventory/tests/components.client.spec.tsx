@@ -496,6 +496,34 @@ describe('PluginInventorySettingsTab', () => {
     expect(view.container.querySelectorAll('[data-plugin-scope="preset"] li')).toHaveLength(0)
   })
 
+  it('groups disabled composition-only rows under the system components label', async () => {
+    const view = await renderReady()
+    fireEvent.click(globalToggle())
+
+    const global = view.container.querySelector('[data-plugin-scope="global"]')!
+    const lists = [...global.querySelectorAll('ul')] as [HTMLUListElement, HTMLUListElement]
+    // Failures float first inside the main list, preset-provided rows follow, shipped system rows trail.
+    expect(lists[0].contains(screen.getByRole('button', { name: 'tool-bash, bash-host, Via presets' }))).toBe(true)
+    expect(lists[0].contains(screen.getByRole('button', { name: 'dormant, Disabled' }))).toBe(false)
+    expect(screen.getByText(en.disabledPluginsTitle)).toBeTruthy()
+    expect(view.container.querySelector('[data-plugin-scope="system"]')?.textContent).toBe(en.disabledPluginsTitle)
+    expect(lists[1].contains(screen.getByRole('button', { name: 'dormant, Disabled' }))).toBe(true)
+    expect(lists[1].querySelectorAll('li')).toHaveLength(1)
+
+    // A search that only matches a system row keeps the label and the subgroup visible.
+    fireEvent.change(screen.getByRole('searchbox', { name: en.search }), { target: { value: 'dormant' } })
+    expect(screen.getByText(en.disabledPluginsTitle)).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'dormant, Disabled' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'tool-bash, bash-host, Via presets' })).toBeNull()
+
+    // A preset-enabled row stays in the main list even though the composition disables it globally,
+    // and the system subgroup does not claim it when nothing it holds matches the search.
+    fireEvent.change(screen.getByRole('searchbox', { name: en.search }), { target: { value: 'tool-bash' } })
+    const searched = [...view.container.querySelector('[data-plugin-scope="global"]')!.querySelectorAll('ul')] as HTMLUListElement[]
+    expect(searched[0]!.contains(screen.getByRole('button', { name: 'tool-bash, bash-host, Via presets' }))).toBe(true)
+    expect(searched).toHaveLength(1)
+  })
+
   it('folds the preset group on demand and reopens it for a search', async () => {
     const view = await renderReady()
     const toggle = presetToggle()

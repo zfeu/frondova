@@ -11,6 +11,17 @@ function assertNever(row: never): never {
 }
 
 /**
+ * The launch nonce installed by the Desktop boot script, when present. The
+ * served Web form writes nonces into the HTML instead of executing this row
+ * interpreter, so only the Desktop/worker path needs the global.
+ * @returns the nonce, or undefined outside a CSP-scoped document.
+ */
+function launchNonce(): string | undefined {
+  const value = (globalThis as Record<string, unknown>).__DSH_CSP_NONCE__
+  return typeof value === 'string' && value !== '' ? value : undefined
+}
+
+/**
  * Execute every row in table order.
  * @param rows - Injection table from the boot payload.
  * @param loadScript - Executes one script-src row through the page owner's asset transport.
@@ -26,6 +37,8 @@ export async function applyIndexInjections(
         break
       case 'script': {
         const el = document.createElement('script')
+        const nonce = launchNonce()
+        if (nonce !== undefined) el.setAttribute('nonce', nonce)
         el.textContent = row.text
         ;(row.placement === 'head' ? document.head : document.body).append(el)
         break

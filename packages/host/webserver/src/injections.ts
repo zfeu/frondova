@@ -39,12 +39,17 @@ function escapeHtmlAttribute(value: string): string {
     .replaceAll('>', '&gt;')
 }
 
+/** Render the nonce attribute for an inline or injected script tag. */
+function nonceAttribute(nonce: string | undefined): string {
+  return nonce === undefined ? '' : ` nonce="${escapeHtmlAttribute(nonce)}"`
+}
+
 function assertNever(row: never): never {
   throw new Error(`webserver: unknown index injection row ${JSON.stringify(row)}`)
 }
 
 /** Render one row to markup with its placement. */
-function renderRow(row: IndexInjection): { placement: IndexInjectionPlacement; markup: string } {
+function renderRow(row: IndexInjection, nonce: string | undefined): { placement: IndexInjectionPlacement; markup: string } {
   switch (row.kind) {
     case 'global': {
       // `<` is escaped in JSON so a row-controlled string cannot break out of
@@ -53,12 +58,12 @@ function renderRow(row: IndexInjection): { placement: IndexInjectionPlacement; m
       const value = row.value === undefined
         ? 'undefined'
         : JSON.stringify(row.value).replaceAll('<', '\\u003c')
-      return { placement: 'head', markup: `<script>globalThis[${name}] = ${value}</script>` }
+      return { placement: 'head', markup: `<script${nonceAttribute(nonce)}>globalThis[${name}] = ${value}</script>` }
     }
     case 'script':
-      return { placement: row.placement, markup: `<script>${row.text}</script>` }
+      return { placement: row.placement, markup: `<script${nonceAttribute(nonce)}>${row.text}</script>` }
     case 'script-src':
-      return { placement: row.placement, markup: `<script src="${escapeHtmlAttribute(row.src)}"></script>` }
+      return { placement: row.placement, markup: `<script src="${escapeHtmlAttribute(row.src)}"${nonceAttribute(nonce)}></script>` }
     case 'script-preload':
       return { placement: 'head', markup: `<link rel="preload" as="script" href="${escapeHtmlAttribute(row.src)}">` }
     case 'style':
@@ -76,14 +81,36 @@ function splice(html: string, at: number, markup: string): string {
 }
 
 /**
+ * Reject a raw markup row that would ship an unnonced inline script into a
+ * CSP-protected document. Raw HTML is opaque to the row renderer, so a policy
+ * would silently block its script; failing here keeps the mistake visible at
+ * build/test time instead of at boot.
+ * @param row - the raw markup row.
+ * @param nonce - response nonce, when the caller serves a CSP document.
+ */
+function assertRawMarkupSafe(row: Extract<IndexInjection, { kind: 'html' }>, nonce: string | undefined): void {
+  if (nonce === undefined) return
+  const scripts = row.html.match(/<script\b[^>]*>/giu) ?? []
+  for (const tag of scripts) {
+    if (!/\bnonce=/iu.test(tag)) {
+      throw new Error(`webserver: raw html injection row carries an unnonced script (${tag.slice(0, 120)})`)
+    }
+  }
+}
+
+/**
  * Tail script settling the boot-readiness deferred (`__DSH_BOOT_READY__`):
  * the client entry awaits its `.promise` before reading any injected state.
  * Whichever side runs first creates the deferred (`??=`), so a bootstrap that
  * applies the table asynchronously installs it ahead of the entry module and
  * settles it after the last row; the served form below creates and resolves
  * it in one statement, because every row is already in the document text.
+ * @param nonce - nonce for the response's inline scripts.
+ * @returns the tail markup.
  */
-const READY_MARKUP = '<script>(globalThis.__DSH_BOOT_READY__ ??= Promise.withResolvers()).resolve()</script>'
+function readyMarkup(nonce: string | undefined): string {
+  return `<script${nonceAttribute(nonce)}>(globalThis.__DSH_BOOT_READY__ ??= Promise.withResolvers()).resolve()</script>`
+}
 
 /**
  * Render rows into an index.html body: head rows immediately after the
@@ -91,17 +118,20 @@ const READY_MARKUP = '<script>(globalThis.__DSH_BOOT_READY__ ??= Promise.withRes
  * group in table order, and the boot-readiness tail after the last body row.
  * @param html - the raw index.html body.
  * @param rows - the collected injection table.
+ * @param nonce - per-response nonce for every inline script; omit only for tests
+ *   or callers that are not serving a CSP-protected document.
  * @returns the html with every row rendered.
  */
-export function renderIndexInjections(html: string, rows: readonly IndexInjection[]): string {
+export function renderIndexInjections(html: string, rows: readonly IndexInjection[], nonce?: string): string {
   let head = ''
   let body = ''
   for (const row of rows) {
-    const rendered = renderRow(row)
+    if (row.kind === 'html') assertRawMarkupSafe(row, nonce)
+    const rendered = renderRow(row, nonce)
     if (rendered.placement === 'head') head += rendered.markup
     else body += rendered.markup
   }
-  body += READY_MARKUP
+  body += readyMarkup(nonce)
   let out = html
   if (head !== '') {
     const open = /<head(?:\s[^>]*)?>/i.exec(out)

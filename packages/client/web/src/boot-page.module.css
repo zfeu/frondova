@@ -25,50 +25,88 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 16px;
+  gap: 10px;
+}
+
+/* 蕨形品牌标：「破土 · 展叶」入场（茎升→羽叶按序展开）+「呼吸」持续动效
+   （加载全程可见），编排与设计基准页（anim.html）逐帧一致。品牌时刻不随
+   prefers-reduced-motion 降级（产品决策，与 welcome.css 一致）。
+   入场时序挂到「窗口可见」：.boot[data-dsh-boot-hold] 由 boot-page.ts 在
+   document hidden 期间设置，可见后移除——hidden 窗口里 CSS 时间轴照走，
+   若按挂载计时，窗口显示时入场已播完（用户只见定格）。 */
+.fern {
+  position: relative;
+  display: block;
+  width: 112px;
+  aspect-ratio: 904 / 734;
+  color: var(--dsw-alias-label-primary, var(--dsh-boot-label-primary));
+  animation: boot-fern-breathe 2.4s ease-in-out 1.5s infinite;
+}
+
+/* 蕨标按部件分层：每层是包着整幅几何的 HTML div（同 viewBox 只画一个部件，
+   叠放即单 SVG 渲染）。boot 期主线程忙于加载应用包，SVG 内部动画在主线程
+   逐帧重绘、必掉帧（实测「卡两下就完成」）；HTML 层的 transform/opacity 由
+   合成器接管，入场全程平滑。变换基点换算：viewBox 60 109 904 734，叶柄汇聚
+   点 (512,583) → 50% 64.6%；茎基 (512,743) → 50% 86.4%。羽叶错峰延迟由
+   boot-page.ts 按层内联注入（0.38-0.70s，对齐设计基准页 anim.html）。 */
+.fernLayer {
+  position: absolute;
+  inset: 0;
+}
+
+.fernLayer svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.fernStem {
+  transform-origin: 50% 86.4%;
+  animation: boot-stem-grow 0.3s cubic-bezier(0.33, 1, 0.68, 1) 0.1s both;
+}
+
+.fernFrond {
+  transform-origin: 50% 64.6%;
+  animation: boot-frond-open 0.26s cubic-bezier(0.33, 1, 0.68, 1) both;
+}
+
+@keyframes boot-stem-grow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes boot-frond-open { from { transform: scale(0.1); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+/* 呼吸：整株极缓慢地胀缩（±2.5%），品牌时刻贯穿整个加载过程。 */
+@keyframes boot-fern-breathe {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.025); }
+}
+
+.boot[data-dsh-boot-hold],
+.boot[data-dsh-boot-hold] * {
+  animation-play-state: paused !important;
 }
 
 .wordmark {
-  font-size: 16px;
-  line-height: 24px;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  animation: boot-wordmark-rise 0.4s ease-out 0.8s both;
+}
+
+.wordmarkCn {
+  font-size: 26px;
   font-weight: 600;
-  letter-spacing: 0.08em;
+  letter-spacing: 1px;
   color: var(--dsw-alias-label-primary, var(--dsh-boot-label-primary));
 }
 
-.hint {
-  font-size: 12px;
-  line-height: 18px;
-  color: var(--dsw-alias-label-tertiary, var(--dsh-boot-label-tertiary));
+.wordmarkEn {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 3.6px;
+  opacity: 0.55;
+  color: var(--dsw-alias-label-primary, var(--dsh-boot-label-primary));
 }
 
-.spinner {
-  position: relative;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  corner-shape: round;
-  border: 2px solid var(--dsw-alias-border-l2, var(--dsh-boot-border));
-  animation: spin 0.8s linear infinite;
-}
-
-.spinner::after {
-  content: '';
-  position: absolute;
-  inset: -2px;
-  border-radius: 50%;
-  corner-shape: round;
-  background: conic-gradient(
-    var(--dsw-alias-brand-primary, var(--dsh-boot-brand)) var(--dsh-boot-arc, 72deg),
-    transparent 0
-  );
-  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 0);
-  mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 0);
-}
-
-@keyframes spin {
-  to { transform: rotate(360deg); }
-}
+@keyframes boot-wordmark-rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
 
 .failed {
   max-width: 480px;

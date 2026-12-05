@@ -1,0 +1,157 @@
+# 同步流水线 + 周期任务心跳看守（大厂"看门狗"模式，2026-12-01 扩展）：
+# 云端不再做每日重复预演/版本提醒——同步与合并已由 frondova-upstream-sync 全自动覆盖
+# （干净路径构建级验证全绿后自动合并；异常停 + issue）。本看守回答两个问题：
+#   1. **同步流水线还活着吗**——状态 active 且 26h 内有过成功运行；
+#   2. **周期任务还活着吗**——巡检/周检/提升状态 active 且未超过各自窗口无成功运行
+#      （官方文档：schedule 在高负载下会延迟、排队任务可能被丢弃）。
+# 健康=安静；失联=开/更新 issue（job 不判失败）；工具故障才红。
+name: frondova-sync-watch
+
+on:
+  schedule:
+    # 04:10 UTC = 12:10 Asia/Shanghai（09:40 启动的同步流水线含 120 分钟上限之后）
+    - cron: '10 4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+  actions: read
+
+concurrency:
+  group: frondova-sync-watch
+  cancel-in-progress: false
+
+jobs:
+  heartbeat:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 1
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
+      - name: Check sync pipeline heartbeat
+        id: hb
+        # 0=健康 2=失联 1=工具错误；只有工具错误才让 job 失败（红只留给工具故障）。
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set +e
+          repo="${{ github.repository }}"
+          state=$(gh api "repos/$repo/actions/workflows/frondova-upstream-sync.yml" --jq .state)
+          gh api "repos/$repo/actions/workflows/frondova-upstream-sync.yml/runs?per_page=20" > "$RUNNER_TEMP/runs.json"
+          node product/release/sync-heartbeat.mjs --state "$state" < "$RUNNER_TEMP/runs.json" | tee "$RUNNER_TEMP/hb.log"
+          code=${PIPESTATUS[0]}
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          exit 0
+      - name: Act on heartbeat result
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          repo="${{ github.repository }}"
+          code='${{ steps.hb.outputs.code }}'
+          existing=$(gh issue list --repo "$repo" --state open --search '同步流水线失联 in:title' --json number --jq '.[0].number // empty')
+          if [ "$code" = "0" ]; then
+            if [ -n "$existing" ]; then
+              gh issue close "$existing" --repo "$repo" --comment '同步流水线心跳恢复正常，自动关闭。'
+            fi
+            exit 0
+          fi
+          if [ "$code" = "2" ]; then
+            body=$(printf '同步流水线（frondova-upstream-sync）心跳异常：\n\n```\n%s\n```\n\n可能原因：定时任务被 GitHub 在 60 天无活动后自动禁用、被误停、或连续失败。处理：打开 Actions → frondova-upstream-sync 检查状态与最近运行；修复后本看守在下一轮自动关闭本 issue。\n\n流水线页面：https://github.com/%s/actions/workflows/frondova-upstream-sync.yml' "$(cat "$RUNNER_TEMP/hb.log")" "$repo")
+            if [ -n "$existing" ]; then
+              gh issue edit "$existing" --repo "$repo" --body "$body"
+            else
+              gh issue create --repo "$repo" --title '⚠️ 同步流水线失联（定时任务可能被禁用或持续失败）' --body "$body" --label upstream-sync 2>/dev/null || \
+              gh issue create --repo "$repo" --title '⚠️ 同步流水线失联（定时任务可能被禁用或持续失败）' --body "$body"
+            fi
+            exit 0
+          fi
+          echo "心跳判定工具错误（code=${code}）：$(cat "$RUNNER_TEMP/hb.log" 2>/dev/null || echo '无输出')"
+          exit 1
+      - name: Check periodic workflows heartbeat
+        id: periodic
+        # 0=健康 2=失联 1=工具错误；窗口按各自周期放宽（容忍平台单次延迟/丢弃）。
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set +e
+          repo="${{ github.repository }}"
+          log="$RUNNER_TEMP/periodic.log"
+          : > "$log"
+          worst=0
+          check() {
+            name="$1"
+            file="$2"
+            window="$3"
+            state=$(gh api "repos/$repo/actions/workflows/$file" --jq .state 2>>"$log")
+            if [ -z "$state" ]; then
+              echo "ERROR $name 无法读取工作流状态（工具错误）" | tee -a "$log"
+              worst=1
+              return
+            fi
+            if ! gh api "repos/$repo/actions/workflows/$file/runs?per_page=20" > "$RUNNER_TEMP/$name.json" 2>>"$log"; then
+              echo "ERROR $name 无法读取运行记录（工具错误）" | tee -a "$log"
+              worst=1
+              return
+            fi
+            node product/release/sync-heartbeat.mjs --label "$name" --state "$state" --window-hours "$window" < "$RUNNER_TEMP/$name.json" | tee -a "$log"
+            code=${PIPESTATUS[0]}
+            if [ "$code" -eq 1 ]; then
+              worst=1
+            elif [ "$code" -eq 2 ] && [ "$worst" -eq 0 ]; then
+              worst=2
+            fi
+          }
+          # 日更任务窗口 50h（容忍一次平台延迟/丢弃）；周检窗口 192h（8 天）。
+          check frondova-audit-watch frondova-audit-watch.yml 50
+          check frondova-checkup frondova-checkup.yml 192
+          check frondova-promote promote.yml 50
+          echo "code=$worst" >> "$GITHUB_OUTPUT"
+          exit 0
+      - name: Act on periodic heartbeat result
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          repo="${{ github.repository }}"
+          code='${{ steps.periodic.outputs.code }}'
+          existing=$(gh issue list --repo "$repo" --state open --search '周期任务失联 in:title' --json number --jq '.[0].number // empty')
+          if [ "$code" = "0" ]; then
+            if [ -n "$existing" ]; then
+              gh issue close "$existing" --repo "$repo" --comment '周期任务心跳恢复正常，自动关闭。'
+            fi
+            exit 0
+          fi
+          if [ "$code" = "2" ]; then
+            body=$(printf '周期任务心跳异常：工作流状态非 active，或超过窗口无成功运行。官方文档说明 schedule 在高负载下可能延迟、排队任务可能被丢弃（https://docs.github.com/en/actions/reference/events-that-trigger-workflows#schedule）。\n\n```\n%s\n```\n\n处理：打开对应工作流检查状态与最近运行；恢复成功后本看守在下一轮自动关闭本 issue。\n\n- https://github.com/%s/actions/workflows/frondova-audit-watch.yml\n- https://github.com/%s/actions/workflows/frondova-checkup.yml\n- https://github.com/%s/actions/workflows/promote.yml' "$(cat "$RUNNER_TEMP/periodic.log")" "$repo" "$repo" "$repo")
+            if [ -n "$existing" ]; then
+              gh issue edit "$existing" --repo "$repo" --body "$body"
+            else
+              gh issue create --repo "$repo" --title '⚠️ 周期任务失联（巡检/周检/提升）' --body "$body" --label upstream-sync 2>/dev/null || \
+              gh issue create --repo "$repo" --title '⚠️ 周期任务失联（巡检/周检/提升）' --body "$body"
+            fi
+            exit 0
+          fi
+          echo "周期心跳判定工具错误（code=${code}）：$(cat "$RUNNER_TEMP/periodic.log" 2>/dev/null || echo '无输出')"
+          exit 1
+      - name: Write summary
+        if: always()
+        run: |
+          {
+            echo '## frondova-sync-watch（心跳看守）'
+            echo ''
+            echo "- trigger: ${{ github.event_name }}"
+            echo "- sync heartbeat: ${{ steps.hb.outputs.code }} (0=健康, 2=失联→issue, 1=工具错误→红)"
+            echo "- periodic heartbeat: ${{ steps.periodic.outputs.code }} (0=健康, 2=失联→issue, 1=工具错误→红)"
+            echo ''
+            echo '```'
+            cat "$RUNNER_TEMP/hb.log" 2>/dev/null || echo '(no output)'
+            echo '---'
+            cat "$RUNNER_TEMP/periodic.log" 2>/dev/null || echo '(no output)'
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

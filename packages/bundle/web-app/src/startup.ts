@@ -57,9 +57,13 @@ interface WebOptions {
  * @returns a fresh program, so one process can parse more than once (tests).
  */
 function webCommand(): Command {
+  const configuredTitle = process.env.DSH_CLIENT_TITLE?.trim()
+  const surfaceName = configuredTitle === undefined || configuredTitle === ''
+    ? 'DeepSeek Harness'
+    : configuredTitle === 'Frondova' ? '元多叶' : configuredTitle
   return new Command()
     .name('dsh --profile web')
-    .description('Serve the DeepSeek Harness browser UI.')
+    .description(`Serve the ${surfaceName} browser UI.`)
     .helpOption('-h, --help', 'show this help')
     .option('--host <host>', 'bind address: one concrete IPv4 or IPv6 literal of a local interface; wildcard addresses are rejected')
     .option('--no-open', 'do not open the Web UI in the default browser')

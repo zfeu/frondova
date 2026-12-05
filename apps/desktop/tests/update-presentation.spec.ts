@@ -45,6 +45,16 @@ it('keeps raw diagnostics out of error tooltips in both locales', () => {
   }
 })
 
+it('classifies a rejected publisher signature as verify and hides raw diagnostics', () => {
+  for (const messages of [en, zh]) {
+    const state: DesktopUpdateState = { phase: 'error', failedOperation: 'check', signatureRejected: true,
+      message: 'desktop update: feed signature verification failed', technicalDetails: 'pubkey mismatch at /private' }
+    expect(presentDesktopUpdate(state)).toEqual({ phase: 'error', failure: 'verify' })
+    expect(desktopUpdateErrorSummary(state, messages)).toBe(messages.updateVerifyFailed)
+    expect(JSON.stringify(presentDesktopUpdate(state))).not.toContain('signature')
+  }
+})
+
 it('offers actionable filesystem recovery without exposing paths in the indicator', () => {
   for (const messages of [en, zh]) {
     for (const [downloadFailure, expected] of [

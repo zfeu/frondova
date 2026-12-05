@@ -5,6 +5,7 @@ export type DesktopUpdateFailureKind =
   | 'configuration'
   | 'check'
   | 'check-network'
+  | 'verify'
   | 'download'
   | 'download-network'
   | 'download-space'

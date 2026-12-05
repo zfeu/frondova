@@ -8,7 +8,8 @@
 
 /**
  * Leaf directory name of the first-use Workspace under
- * `<Documents>/deepseek-harness`. Language-neutral, so one installation keeps
+ * `<Documents>/<brand directory>` (injected via DSH_WORKSPACE_BRAND_DIRECTORY;
+ * upstream default `deepseek-harness`). Language-neutral, so one installation keeps
  * one on-disk path across language switches. The registry derives the initial
  * title from this same segment, which is the title
  * {@link workspaceDisplayTitle} recognizes as automatic.

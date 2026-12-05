@@ -2,6 +2,13 @@
 # repository-wide gate matrix.
 # Install: `node scripts/install-lefthook.mjs` (runs automatically via postinstall).
 
+# 产品层提交信息规范：发布说明由提交信息生成，格式不符会污染 CHANGELOG。
+# 只约束新提交，不追溯历史（规则见 product/gates/commit-policy.json）。
+commit-msg:
+  jobs:
+    - name: commit message convention
+      run: node product/gates/verify-commits.mjs --message-file {1}
+
 pre-commit:
   jobs:
     - name: translation pairing (staged records)
@@ -43,7 +50,6 @@ pre-merge-commit:
       glob: '.agents/notes/archived/**'
       run: node_modules/.bin/tsx scripts/verify-archived-agent-notes.ts
 
-pre-push:
-  jobs:
-    - name: typecheck
-      run: pnpm run typecheck
+# 注意：pre-push 不在 lefthook 管理。lefthook 在「空推送文件集」时会跳过 job、
+# 且配置变化会重写其 hook（实测会冲掉包装层）——pre-push 由
+# product/release/install-push-guard.mjs 安装的包装层接管（守卫 → typecheck → 快速门禁）。

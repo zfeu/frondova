@@ -1,0 +1,77 @@
+# 每日供应链公告巡检（免费方案）：ubuntu 上跑 verify-audit，有新公告自动开 issue。
+# 背景（2026-11-30）：npm 公告库夜间批量更新 23 条，发布流水线才第一次撞上。
+# 本巡检把"新公告出现"的发现时间点前移到发布之前；有发现=issue（不判失败、无失败邮件），
+# 审计源不可达才判失败（工具问题必须被看见）。verify-audit 内部已强制绕过代理并做公告源
+# 活性探针（防"源被掏空 → 假绿"）。
+name: frondova-audit-watch
+
+on:
+  schedule:
+    # 02:30 UTC = 10:30 Asia/Shanghai
+    - cron: '30 2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 1
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
+      - name: Enable corepack (pnpm from packageManager)
+        run: corepack enable
+      - name: Run supply-chain audit
+        id: audit
+        # 0=无新公告 1=有新公告 2=审计源不可达/工具失败；只有 2 才让 job 失败。
+        continue-on-error: true
+        run: |
+          set +e
+          node product/gates/verify-audit.mjs 2>&1 | tee "$RUNNER_TEMP/audit.log"
+          status=${PIPESTATUS[0]}
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+          exit 0
+      - name: Open, update or close advisory issue
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          status='${{ steps.audit.outputs.status }}'
+          repo="${{ github.repository }}"
+          existing=$(gh issue list --repo "$repo" --state open --search '供应链有新公告 in:title' --json number --jq '.[0].number // empty')
+          if [ "$status" = "1" ]; then
+            body=$(printf 'pnpm audit 检出基线之外的新供应链公告（verify-audit 退出码 1）。\n\n处置路径（fail-closed，发布不会带着新公告出去）：\n1. 优先在 pnpm-workspace.yaml 用**范围化** overrides 升到公告修复版（多版本线的包必须写 `pkg@<旧线版本>` selector），并在 pins.json 登记钉死；\n2. 修复需跨大版本时，审阅可达性后入册 audit-baseline.json（写入理由与升级路径）；\n3. 重跑 `node product/gates/verify-audit.mjs` 与 `node product/release/ci-local.mjs gates`。\n\n巡检日志（尾 60 行）：\n\n```\n%s\n```\n' "$(tail -n 60 "$RUNNER_TEMP/audit.log")")
+            if [ -n "$existing" ]; then
+              gh issue edit "$existing" --repo "$repo" --body "$body"
+            else
+              gh issue create --repo "$repo" --title '供应链有新公告（pnpm audit）' --body "$body" --label upstream-sync 2>/dev/null || \
+              gh issue create --repo "$repo" --title '供应链有新公告（pnpm audit）' --body "$body"
+            fi
+          elif [ "$status" = "0" ] && [ -n "$existing" ]; then
+            gh issue close "$existing" --repo "$repo" --comment '生产依赖树实测 0 项基线外公告，自动关闭。'
+          fi
+      - name: Write summary
+        if: always()
+        run: |
+          {
+            echo '## frondova-audit-watch'
+            echo ''
+            echo "- trigger: ${{ github.event_name }}"
+            echo "- verify-audit exit: ${{ steps.audit.outputs.status }} (0=无新公告, 1=有新公告→issue, 2=审计源/工具失败)"
+            echo ''
+            echo '```'
+            tail -n 30 "$RUNNER_TEMP/audit.log" 2>/dev/null || echo '(no audit output)'
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Annotate findings
+        if: steps.audit.outputs.status == '1'
+        run: echo "::warning::检出基线之外的新供应链公告，已更新 issue 跟踪（按纪律先修复再发布）"
+      - name: Fail the job only on audit tool errors
+        if: steps.audit.outputs.status == '2'
+        run: exit 1

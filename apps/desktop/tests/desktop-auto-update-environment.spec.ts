@@ -44,6 +44,8 @@ describe('desktop auto-update environment', () => {
       environment: 'test', channel: 'nightly',
       target: 'mac-arm64',
       origin: 'https://desktop-updates.example.com',
+      basePath: '',
+      flat: false,
       publicUrl: `https://desktop-updates.example.com/dsh-desk/${RELEASE_ID}/feeds/mac-arm64/`,
       keyPrefix: `dsh-desk/${RELEASE_ID}/feeds/mac-arm64`,
       binaryKeyPrefix: `dsh-desk/${RELEASE_ID}/bin/mac-arm64`,
@@ -62,15 +64,17 @@ describe('desktop auto-update environment', () => {
   it.each([undefined, RELEASE_ID, 'unused-test-value'])('keeps production paths independent of test release ID %s', (id) => {
     expect(resolveDesktopAutoUpdateConfig({
       DSH_DESKTOP_AUTO_UPDATE_ENV: 'production',
+      DOWNLOAD_PROD_ORIGIN: 'https://updates.example.com',
       DOWNLOAD_TEST_RELEASE_ID: id,
     }, 'win32', 'x64')).toMatchObject({
       environment: 'production',
       target: 'win-x64',
-      publicUrl: 'https://download.deepseek.com/dsh-desk/feeds/win-x64/',
+      publicUrl: 'https://updates.example.com/dsh-desk/feeds/win-x64/',
       binaryKeyPrefix: 'dsh-desk/bin/win-x64',
     })
     expect(resolveDesktopUploadConfig({
       DSH_DESKTOP_AUTO_UPDATE_ENV: 'production',
+      DOWNLOAD_PROD_ORIGIN: 'https://updates.example.com',
       DOWNLOAD_PROD_COS_BUCKET: 'production-download-bucket',
     }, 'win32', 'x64')).toMatchObject({
       bucket: 'production-download-bucket',
@@ -90,18 +94,40 @@ describe('desktop auto-update environment', () => {
       DOWNLOAD_TEST_ORIGIN: 'https://desktop-updates.example.com',
       DOWNLOAD_TEST_RELEASE_ID: RELEASE_ID,
     }, 'darwin', 'arm64')).toThrow(/DOWNLOAD_TEST_COS_BUCKET/u)
+    // production 未配置 origin 时先报 origin 缺失（origin 是唯一真源，无回落路径）。
     expect(() => resolveDesktopUploadConfig({
       DSH_DESKTOP_AUTO_UPDATE_ENV: 'production',
+    }, 'win32', 'x64')).toThrow(/DOWNLOAD_PROD_ORIGIN/u)
+    expect(() => resolveDesktopUploadConfig({
+      DSH_DESKTOP_AUTO_UPDATE_ENV: 'production',
+      DOWNLOAD_PROD_ORIGIN: 'https://updates.example.com',
     }, 'win32', 'x64')).toThrow(/DOWNLOAD_PROD_COS_BUCKET/u)
   })
 
-  it('rejects a test download URL that is not an HTTPS origin', () => {
-    expect(() => resolveDesktopAutoUpdateConfig({
-      DOWNLOAD_TEST_ORIGIN: 'https://desktop-updates.example.com/releases',
-    }, 'darwin', 'arm64')).toThrow(/HTTPS origin without a path/u)
+  it('rejects non-HTTPS or parameterized base URLs', () => {
     expect(() => resolveDesktopAutoUpdateConfig({
       DOWNLOAD_TEST_ORIGIN: 'http://desktop-updates.example.com',
-    }, 'darwin', 'arm64')).toThrow(/HTTPS origin/u)
+    }, 'darwin', 'arm64')).toThrow(/absolute HTTPS URL/u)
+    expect(() => resolveDesktopAutoUpdateConfig({
+      DOWNLOAD_TEST_ORIGIN: 'https://desktop-updates.example.com/x?token=1',
+    }, 'darwin', 'arm64')).toThrow(/without credentials, query, or fragment/u)
+  })
+
+  it('uses a flat feed when the base URL carries a path', () => {
+    const environment = {
+      DSH_DESKTOP_AUTO_UPDATE_ENV: 'production',
+      DOWNLOAD_PROD_ORIGIN: 'https://cnb.cool/frondova/desktop-releases/-/releases/download/latest',
+    }
+    const config = resolveDesktopAutoUpdateConfig(environment, 'win32', 'x64')
+    expect(config.flat).toBe(true)
+    expect(config.basePath).toBe('/frondova/desktop-releases/-/releases/download/latest')
+    expect(config.keyPrefix).toBe('')
+    expect(config.publicUrl).toBe('https://cnb.cool/frondova/desktop-releases/-/releases/download/latest/')
+    // 平铺模式没有 COS 对象前缀：COS 上传必须显式拒绝，而不是产出错误的对象 key。
+    expect(() => resolveDesktopUploadConfig({
+      ...environment,
+      DOWNLOAD_PROD_COS_BUCKET: 'bucket-1',
+    }, 'win32', 'x64')).toThrow(/flat \(non-COS\) feed/u)
   })
 
   it('rejects unknown deployments and targets', () => {
@@ -125,13 +151,20 @@ it.each([
   ['mac-arm64', 'dsh-latest-macos-arm64.dmg'],
   ['mac-x64', 'dsh-latest-macos-x64.dmg'],
   ['win-x64', 'dsh-latest-windows-x64.exe'],
-] as const)('uses the production origin for website target %s', (target, filename) => {
-  expect(desktopWebsiteInstallerUrl(target)).toBe(`https://download.deepseek.com/desktop/${filename}`)
+] as const)('uses the configured production origin for website target %s', (target, filename) => {
+  expect(desktopWebsiteInstallerUrl(target, { DOWNLOAD_PROD_ORIGIN: 'https://updates.example.com' }))
+    .toBe(`https://updates.example.com/desktop/${filename}`)
+  // 未配置 origin 时明确失败，不回落到任何上游域名。
+  expect(() => desktopWebsiteInstallerUrl(target, {})).toThrow(/DOWNLOAD_PROD_ORIGIN/u)
 })
 
 it.each([['darwin', 'arm64', 'mac-arm64', 'stable-mac.yml'], ['darwin', 'x64', 'mac-x64', 'stable-mac.yml'], ['win32', 'x64', 'win-x64', 'stable.yml']] as const)
 ('routes stable metadata and binaries separately for %s %s', (platform, arch, target, filename) => {
-  const config = resolveDesktopAutoUpdateConfig({ DSH_DESKTOP_AUTO_UPDATE_ENV: 'production', DSH_DESKTOP_UPDATE_CHANNEL: 'stable' }, platform, arch)
+  const config = resolveDesktopAutoUpdateConfig({
+    DSH_DESKTOP_AUTO_UPDATE_ENV: 'production',
+    DOWNLOAD_PROD_ORIGIN: 'https://updates.example.com',
+    DSH_DESKTOP_UPDATE_CHANNEL: 'stable',
+  }, platform, arch)
   expect(config.channel).toBe('stable')
   expect(config.keyPrefix).toBe(`dsh-desk/feeds/${target}`)
   expect(config.binaryKeyPrefix).toBe(`dsh-desk/bin/${target}/stable`)

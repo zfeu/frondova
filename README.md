@@ -1,77 +1,71 @@
-# DeepSeek Harness
+# Frondova / 元多叶
 
 English | [中文](README.zh.md)
 
-DeepSeek Harness (`dsh`) is an open-source agent harness developed by [DeepSeek AI](https://deepseek.com).
+Frondova (元多叶) is an independent downstream distribution of [DeepSeek Harness (DSH)](https://github.com/deepseek-ai/deepseek-harness). It is not affiliated with, endorsed by, or maintained by DeepSeek.
 
-It is built on an **everything-is-a-plugin** architecture and powered by [Cordis](https://github.com/cordiverse/cordis), whose design is described in [_A Programming Paradigm for Spatiotemporal Composability_](https://arxiv.org/abs/2608.25512).
+The upstream DSH engine remains the source of truth. This repository keeps the upstream packages and adds a thin product layer for the desktop experience, branding, packaging, updates, and release verification.
 
-Documentation: [https://deepseek-harness.github.io/deepseek-harness/](https://deepseek-harness.github.io/deepseek-harness/)
+## Status
 
-## Developer preview
+Frondova is in developer preview. Build artifacts are unsigned unless a release states otherwise. Review [SECURITY.md](SECURITY.md) before running a build. The project does not provide official DeepSeek support.
 
-DeepSeek Harness is in _developer preview_ and iterating rapidly. **THERE WILL BE COMPATIBILITY-BREAKING CHANGES.**
+## Build and run <a id="run"></a><a id="run-from-source"></a>
 
-Review the [safety notice](SAFETY.md) before running the project.
-
-## Run
-
-### Run from `npm`
-
-Install `Node.js`, then run:
+Requirements: Node.js 24 and pnpm (through Corepack).
 
 ```sh
-npx @deepseek-ai/dsh web
-```
-
-The command starts the Web UI at `http://127.0.0.1:3080` by default and opens it in the default browser for a local launch. An SSH launch only prints the host URL because the SSH client or editor owns the local forwarded address. Pass `--no-open` to run the server without opening a browser. See [Web UI guide](docs/user/guide/index.md).
-
-### Run from source
-
-To run from a repository checkout:
-
-```sh
-git clone https://github.com/deepseek-ai/deepseek-harness.git
-cd deepseek-harness
+corepack enable
 pnpm install
 pnpm run build
 pnpm dsh web
 ```
 
-`pnpm run build` prepares the repository artifacts. `pnpm dsh web` uses those built artifacts without rebuilding.
+For desktop packaging, run `node product/release/build-product.mjs` and `node product/release/build-windows.mjs` from a clean checkout.
 
-## Community and support
+Before pushing, run the public checks:
 
-- Submit feedback or bug reports through [GitHub Discussions](https://github.com/deepseek-ai/deepseek-harness/discussions).
-- Add the [`dsh-plugin`](https://github.com/topics/dsh-plugin) topic to your plugin repository for discoverability.
-- Join <a href="https://discord.gg/4MrtZUhpxg">DeepSeek Harness Discord community</a>.
+```sh
+node product/release/ci-local.mjs gates --public
+pnpm run typecheck
+```
+
+## Releases and updates
+
+Official release artifacts are built by the GitHub-hosted pipeline in `.github/workflows/release.yml`. A `v*` tag that matches `product/version.json` starts a build, installer smoke test, public and artifact gates, update-metadata signing, upload to the CNB update source, GitHub Release creation, and postflight verification. The pipeline never moves or recreates a published tag; fix forward with a new PATCH version.
+
+The application update feed is served from the public CNB release repository `frondova/desktop-releases`. The GitHub Release mirrors the same artifacts for human download; the updater does not read GitHub Releases. Update metadata is signed with Ed25519 and verified before use. Nightly releases become eligible for the stable channel after seven days; `.github/workflows/promote.yml` copies the same bytes' metadata without rebuilding. Current Windows binaries are unsigned developer previews and do not carry an Authenticode publisher identity.
+
+See [product/docs/maintenance.md](product/docs/maintenance.md) for local checks, the release runbook, required secret and variable names, upstream synchronization boundaries, and known limits.
+
+## Repository layout
+
+| Path | Role |
+|---|---|
+| `packages/`, `vendor/` | Upstream DSH engine and vendored foundation packages |
+| `product/` | Frondova product layer: brand, composition, desktop packaging, gates, release tooling |
+| `apps/desktop/` | Desktop shell, installer, update and recovery code |
+| `.github/workflows/` | Public checks, release pipeline, and stable promotion |
+| `docs/` | Upstream engine documentation; product documentation lives under `product/docs/` |
+
+The product layer is intentionally thin so upstream DSH updates can still be followed.
+
+## Relationship to upstream
+
+- Upstream engine: [deepseek-ai/deepseek-harness](https://github.com/deepseek-ai/deepseek-harness), MIT.
+- Frondova product layer: this repository, MIT unless a file states otherwise.
+- Third-party components and licenses: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+The public history contains the reviewed product commits and the official upstream tag attached as an additional parent. Synchronization follows `.github/workflows/frondova-upstream-sync.yml`; private history is never imported. Frondova issues should be reported to this repository. Report upstream engine issues to the upstream project only when they reproduce in unmodified DSH.
+
+## Security
+
+Report vulnerabilities through GitHub private vulnerability reporting, not a public issue. See [SECURITY.md](SECURITY.md) for the supported range and current security boundaries.
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md).
-
-## Development
-
-Start with the [development guide](docs/development.md) and [architecture documentation](docs/architecture.md).
-
-`pnpm run dev:web` builds, serves, and rebuilds client bundles on source edits in one terminal, and `make help` lists the matching Make targets for Web and Desktop; the guide's application commands section owns the full table.
-
-For agents, follow [AGENTS.md](AGENTS.md).
-
-## Citation
-
-```bibtex
-@misc{deepseek-harness2026,
-  title={DeepSeek Harness: Everything is a Plugin},
-  author={DeepSeek-AI},
-  year={2026},
-  publisher={GitHub},
-  howpublished={\url{https://github.com/deepseek-ai/deepseek-harness}},
-}
-```
+See [CONTRIBUTING.md](CONTRIBUTING.md). Frondova is a downstream distribution; upstream engine changes belong upstream. External pull requests are not accepted at this stage.
 
 ## License
 
-[MIT](LICENSE)
-
-Third-party dependencies and their licenses are disclosed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+[MIT](LICENSE). Upstream copyright and third-party notices are retained. Nothing in this repository changes the license of a third-party component.

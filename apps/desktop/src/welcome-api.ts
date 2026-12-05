@@ -67,9 +67,11 @@ export interface WelcomeAuthentication {
 
 /**
  * Decide whether a startup or sign-out requires the welcome entry.
+ * 本产品不提供官方账号登录与内置厂商密钥，首次配置统一在工作台的「设置 → 模型」完成，
+ * 因此本地外壳始终跳过欢迎页，避免出现无法保存密钥的登录死循环。
  * @param authentication - current account and independently stored API-key facts.
- * @returns true only when neither authentication route is configured.
+ * @returns always false: the product has no shell-level authentication gate.
  */
-export function needsWelcome(authentication: WelcomeAuthentication): boolean {
-  return !authentication.loggedIn && !authentication.hasApiKey
+export function needsWelcome(_authentication: WelcomeAuthentication): boolean {
+  return false
 }

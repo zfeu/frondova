@@ -1,6 +1,7 @@
 /** Cold pnpm requests exercise shipped CUA dependency/platform metadata with inert package contents. */
 import { createHash } from 'node:crypto'
 import { createServer } from 'node:http'
+import { existsSync } from 'node:fs'
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
@@ -9,6 +10,8 @@ import { expect, it, onTestFinished } from 'vitest'
 import { pnpmCommand } from '../../../scripts/release/process.ts'
 
 const repository = resolve(import.meta.dirname, '../../..')
+const tarCommand = process.platform === 'win32' && existsSync(join(process.env.SystemRoot ?? 'C:/Windows', 'System32', 'tar.exe'))
+  ? join(process.env.SystemRoot ?? 'C:/Windows', 'System32', 'tar.exe') : 'tar'
 const providerName = '@deepseek-ai/dsh-experimental-cua-macos'
 const bundleName = '@deepseek-ai/dsh-cua-bundle'
 const readManifest = async (path: string): Promise<Record<string, unknown>> =>
@@ -69,7 +72,7 @@ it('fetches the macOS optional tarball only for Darwin, with an empty cache for 
     const bytes = await readFile(join(directory, 'package.tgz'))
     packages.set(name, { manifest, bytes })
     if (name === providerName) {
-      const result = await execa('tar', ['-tzf', join(directory, 'package.tgz')])
+      const result = await execa(tarCommand, ['-tzf', join(directory, 'package.tgz')])
       expect(result.stdout).toContain('package/native/bin/darwin-arm64/current.json')
       expect(result.stdout).toContain(`package/${nativePayload}`)
     }

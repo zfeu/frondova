@@ -1,0 +1,2411 @@
+{
+  "baseline": "dsh-v0.2.2-rc.5",
+  "note": "唯一允许偏离上游基线的路径清单。条目为 { path, reason, upstreamStatus, owner, reviewBy }：path 以 / 结尾表示前缀目录；reason 记录偏离原因（配合内部维护笔记与提交历史）；upstreamStatus 取值 inappropriate（自有产品层/品牌，不应上游化）或 pending（规避上游问题，上游修复后可撤或可上报）；owner 是豁免责任人，reviewBy 是复核到期日（YYYY-MM-DD），到期未复核即失败。新增偏离必须带理由/责任人/复核日期（verify-allowlist 默认严格校验，--allow-legacy-entries 仅供迁移旧格式）。运行时基线自 2026-11-15 起从 product/version.json 的 upstream.tag 自动跟随（baseline 字段仅为人工对照记录，最后一次随 2026-11-21 rc.3→rc.5 同步推进）。2026-11-23 清理：删除 3 条零偏离陈旧条目（apps/cli/package.json、apps/desktop/electron-builder.config.mjs、root package.json），并把仅尾行空白差异的 deepseek-chat-import/mount.ts 还原基线后除名——清单只保留真实偏离。2026-11-24 增补：116 条全部补 owner/reviewBy（pending 2027-02-24，inappropriate 2027-05-24）。2026-11-24 CSP 方案 A：新增 9 条 host/webserver/client/desktop 的 CSP 响应头与 nonce 改动（条目数以 allow.length 现场为准）。",
+  "allow": [
+    {
+      "path": "README.md",
+      "reason": "产品门面：Frondova/元多叶独立下游发行版说明、上游归属、构建/安全/贡献入口；不再沿用上游 DSH 首页",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "product",
+      "removalCondition": "上游提供产品层门面机制后，删除本改动"
+    },
+    {
+      "path": "README.zh.md",
+      "reason": "产品门面：Frondova/元多叶独立下游发行版说明、上游归属、构建/安全/贡献入口；不再沿用上游 DSH 首页",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "product",
+      "removalCondition": "上游提供产品层门面机制后，删除本改动"
+    },
+    {
+      "path": "CONTRIBUTING.md",
+      "reason": "产品贡献门面：下游项目范围、问题分流、外部 PR 策略、敏感信息纪律",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "product",
+      "removalCondition": "上游提供产品层贡献门面机制后，删除本改动"
+    },
+    {
+      "path": "CONTRIBUTING.zh.md",
+      "reason": "产品贡献门面：下游项目范围、问题分流、外部 PR 策略、敏感信息纪律",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "product",
+      "removalCondition": "上游提供产品层贡献门面机制后，删除本改动"
+    },
+    {
+      "path": ".github/SECURITY.md",
+      "reason": "产品安全策略（私有漏洞报告渠道/支持范围/上游归属；上游无此文件）",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "defect",
+      "removalCondition": "上游修复该缺陷（或升级到已修复版本）后，删除本改动"
+    },
+    {
+      "path": ".github/dependabot.yml",
+      "reason": "关闭 Dependabot 版本更新 PR：空 updates 列表无效（2026-11-26 实测仍开出 npm/uv/github-actions PR），改用 open-pull-requests-limit: 0，并忽略上游已停用 workflow 引用的不可达 action；依赖由 pins.json 钉死并经 verify-pins/verify-audit 校验，安全公告保持被动",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "product",
+      "removalCondition": "上游提供产品层依赖更新策略 seam，或产品决定恢复 Dependabot 自动更新时，删除本改动"
+    },
+    {
+      "path": ".github/workflows/frondova-gates.yml",
+      "reason": "产品远端 CI workflow（免费云端方案；上游自带 workflow 不进入公开树，见 public-export-policy）",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "product",
+      "removalCondition": "上游提供等效的产品层机制后，删除本改动"
+    },
+    {
+      "path": ".github/workflows/frondova-sync-watch.yml",
+      "reason": "产品远端 CI workflow（免费云端方案；上游自带 workflow 不进入公开树，见 public-export-policy）",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "product",
+      "removalCondition": "上游提供等效的产品层机制后，删除本改动"
+    },
+    {
+      "path": ".github/workflows/frondova-upstream-sync.yml",
+      "reason": "产品远端 CI workflow：上游新 rc/stable 自动同步（来源校验 fail-closed）。干净路径全自动：同步 PR + Windows 构建级验证（完整构建/smoke/21 项全量门禁/基线推进）全绿后自动合并 main，并补跑 main 门禁（GITHUB_TOKEN 合并不触发工作流）+ 开「同步完成（待发版决策）」通知；异常停+红+issue（main 不动，恢复后自动关闭）；不自动发版",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "product",
+      "removalCondition": "上游提供等效的产品层机制后，删除本改动"
+    },
+    {
+      "path": "AGENTS.md",
+      "reason": "顶部加产品接手段（三层品牌模型/三条铁律/门禁判据/交接入口）：换工具后自动读 AGENTS.md 的 AI 必须先看到自有产品规则，否则会把上游当唯一真源；上游原文保留在下方",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "debrand",
+      "removalCondition": "上游把该露出层字符串/资源改为可配置或可由产品外部注入后，删除本改动"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "reason": "产品层新增：按版本记录的变更日志，由 product/release/changelog.mjs 从 conventional commits 生成并在发布时提交",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "product",
+      "removalCondition": "上游提供等效的产品层机制后，删除本改动"
+    },
+    {
+      "path": "scripts/gen-third-party-notices.ts",
+      "reason": "公开源码/产物许可归因：在生成的 THIRD_PARTY_NOTICES 中补列随包的 Montserrat（OFL）与 KaTeX 字体许可，避免字体资产只有散落许可文件、没有总清单",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "product",
+      "removalCondition": "上游生成器原生覆盖随包字体许可后，删除本改动"
+    },
+    {
+      "path": "SECURITY.md",
+      "reason": "产品层新增：漏洞报告流程、支持范围与已知安全边界（未签名/更新完整性依赖 feed 哈希等）",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "defect",
+      "removalCondition": "上游修复该缺陷（或升级到已修复版本）后，删除本改动"
+    },
+    {
+      "path": "THIRD_PARTY_NOTICES.md",
+      "reason": "重新基线：@modelcontextprotocol/client 钉到 2.3.0（GHSA 修复版）后其声明许可证为 Apache-2.0（原 MIT），生成器如实更新；上游同步后需重跑 gen-third-party-notices",
+      "upstreamStatus": "pending",
+      "owner": "frondova-product",
+      "reviewBy": "2027-02-24",
+      "category": "defect",
+      "removalCondition": "上游修复该缺陷（或升级到已修复版本）后，删除本改动"
+    },
+    {
+      "path": "VERSIONING.md",
+      "reason": "产品层新增：版本号规则、单一事实源、一版一构建、变更记录与兼容承诺",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "product",
+      "removalCondition": "上游提供等效的产品层机制后，删除本改动"
+    },
+    {
+      "path": "apps/cli/src/args.ts",
+      "reason": "CLI 品牌化：标题注入、裸引擎回落、帮助文案",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "debrand",
+      "removalCondition": "上游把该露出层字符串/资源改为可配置或可由产品外部注入后，删除本改动"
+    },
+    {
+      "path": "apps/cli/src/brand.ts",
+      "reason": "CLI 品牌化：标题注入、裸引擎回落、帮助文案",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "debrand",
+      "removalCondition": "上游把该露出层字符串/资源改为可配置或可由产品外部注入后，删除本改动"
+    },
+    {
+      "path": "apps/cli/src/plugin.ts",
+      "reason": "CLI 品牌化：标题注入、裸引擎回落、帮助文案",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "debrand",
+      "removalCondition": "上游把该露出层字符串/资源改为可配置或可由产品外部注入后，删除本改动"
+    },
+    {
+      "path": "apps/desktop-host/package.json",
+      "reason": "桌面宿主进程品牌与路径适配",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "debrand",
+      "removalCondition": "上游把该露出层字符串/资源改为可配置或可由产品外部注入后，删除本改动"
+    },
+    {
+      "path": "apps/desktop-host/src/index.ts",
+      "reason": "桌面宿主进程品牌与路径适配",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "debrand",
+      "removalCondition": "上游把该露出层字符串/资源改为可配置或可由产品外部注入后，删除本改动"
+    },
+    {
+      "path": "apps/desktop/.env.windows.example",
+      "reason": "桌面壳品牌配置：打包参数、启动器、渲染资源、文档",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "build",
+      "removalCondition": "上游提供等效的构建期开关，或生成器自动覆盖该生成物后，删除本改动"
+    },
+    {
+      "path": "apps/desktop/README.i18n.yaml",
+      "reason": "重新记录双语确认：安装目录策略与启动勾选两处产品改动中英两侧已同步，--write 重新登记指纹",
+      "upstreamStatus": "pending",
+      "owner": "frondova-product",
+      "reviewBy": "2027-02-24",
+      "category": "debrand",
+      "removalCondition": "上游把该露出层字符串/资源改为可配置或可由产品外部注入后，删除本改动"
+    },
+    {
+      "path": "apps/desktop/README.md",
+      "reason": "桌面壳品牌配置：打包参数、启动器、渲染资源、文档",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "build",
+      "removalCondition": "上游提供等效的构建期开关，或生成器自动覆盖该生成物后，删除本改动"
+    },
+    {
+      "path": "apps/desktop/README.zh.md",
+      "reason": "桌面壳品牌配置：打包参数、启动器、渲染资源、文档",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "build",
+      "removalCondition": "上游提供等效的构建期开关，或生成器自动覆盖该生成物后，删除本改动"
+    },
+    {
+      "path": "apps/desktop/cli/dsh",
+      "reason": "桌面壳品牌配置：打包参数、启动器、渲染资源、文档",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "build",
+      "removalCondition": "上游提供等效的构建期开关，或生成器自动覆盖该生成物后，删除本改动"
+    },
+    {
+      "path": "apps/desktop/cli/dsh.cmd",
+      "reason": "桌面壳品牌配置：打包参数、启动器、渲染资源、文档",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "build",
+      "removalCondition": "上游提供等效的构建期开关，或生成器自动覆盖该生成物后，删除本改动"
+    },
+    {
+      "path": "apps/desktop/electron-builder.config.d.mts",
+      "reason": "桌面壳品牌配置：打包参数、启动器、渲染资源、文档",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "build",
+      "removalCondition": "上游提供等效的构建期开关，或生成器自动覆盖该生成物后，删除本改动"
+    },
+    {
+      "path": "apps/desktop/installer/",
+      "reason": "安装器/卸载器产品化：品牌版式与八语言文案、自定义卸载页与保留结果提示、卸载 junction pin 修复（allowReparse）、诊断日志（debug-log.h）、启动勾选与默认目录行为；逐项改动见各文件 diff",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "build",
+      "removalCondition": "上游安装器原生支持品牌版式与保留提示、且卸载 junction 缺陷修复后，删除对应改动并撤销本条目"
+    },
+    {
+      "path": "apps/desktop/package.json",
+      "reason": "桌面壳品牌配置：打包参数、启动器、渲染资源、文档；供应链：electron 44.11.5、yauzl 3.4.0 取代 extract-zip、ws 8.23.1",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "build",
+      "removalCondition": "上游提供等效的构建期开关并以安全解压实现替代 extract-zip 后，删除对应改动"
+    },
+    {
+      "path": "apps/desktop/renderer/assets/welcome-brand.svg",
+      "reason": "桌面壳品牌配置：打包参数、启动器、渲染资源、文档",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "build",
+      "removalCondition": "上游提供等效的构建期开关，或生成器自动覆盖该生成物后，删除本改动"
+    },
+    {
+      "path": "apps/desktop/renderer/welcome.css",
+      "reason": "桌面壳品牌配置：打包参数、启动器、渲染资源、文档",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "build",
+      "removalCondition": "上游提供等效的构建期开关，或生成器自动覆盖该生成物后，删除本改动"
+    },
+    {
+      "path": "apps/desktop/resources/",
+      "reason": "品牌图标与 Windows 版本资源",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "debrand",
+      "removalCondition": "上游把该露出层字符串/资源改为可配置或可由产品外部注入后，删除本改动"
+    },
+    {
+      "path": "apps/desktop/scripts/command-path.ps1",
+      "reason": "打包/安装/冒烟脚本的产品化适配：运行时载荷策略、打包记录、安装器冒烟与更新源参数（更新源细节见 desktop-auto-update-environment 单独条目）",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "build",
+      "removalCondition": "上游提供等效的构建期开关，或生成器自动覆盖该生成物后，删除本改动"
+    },
+    {
+      "path": "apps/desktop/scripts/desktop-auto-update-environment.d.mts",
+      "reason": "更新源去化的类型面同步：desktopWebsiteInstallerUrl 增加 env 参数、新增 resolveDesktopAutoUpdateEnabled 声明",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "build",
+      "removalCondition": "随平铺 feed 补丁一并删除"
+    },
+    {
+      "path": "apps/desktop/scripts/desktop-auto-update-environment.mjs",
+      "reason": "更新源去化：production 不再硬编码上游 download.deepseek.com，改由 DOWNLOAD_PROD_ORIGIN 提供唯一真源（未配置即失败，无回落路径）",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "build",
+      "removalCondition": "上游支持带路径的平铺 feed 基址（如 cnb.cool Release 附件）后，删除本补丁"
+    },
+    {
+      "path": "apps/desktop/scripts/desktop-package-environment.mjs",
+      "reason": "更新源与签名解耦：unsigned 构建同样校验 feed 配置（DSH_DESKTOP_AUTO_UPDATE_FEED=0 可关闭）",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "build",
+      "removalCondition": "随 unsigned 生成 feed 的补丁一并删除"
+    },
+    {
+      "path": "apps/desktop/scripts/desktop-publish-config.ts",
+      "reason": "发布配置去化：production 校验不再绑定上游固定 origin，只要求 origin 与 GitHub App 配置",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "debrand",
+      "removalCondition": "上游把发布 origin 改为完全由配置提供（不再硬编码官方域名）后，删除本改动"
+    },
+    {
+      "path": "apps/desktop/scripts/electron-builder-config.mjs",
+      "reason": "打包/安装/冒烟脚本的产品化适配：运行时载荷策略、打包记录、安装器冒烟与更新源参数（更新源细节见 desktop-auto-update-environment 单独条目）",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "build",
+      "removalCondition": "上游允许 unsigned 构建生成更新 feed（或提供跳过签名要求的开关）后，删除本补丁"
+    },
+    {
+      "path": "apps/desktop/scripts/installer-directories.nsh",
+      "reason": "打包/安装/冒烟脚本的产品化适配：运行时载荷策略、打包记录、安装器冒烟与更新源参数（更新源细节见 desktop-auto-update-environment 单独条目）",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "build",
+      "removalCondition": "上游提供等效的构建期开关，或生成器自动覆盖该生成物后，删除本改动"
+    },
+    {
+      "path": "apps/desktop/scripts/installer-locales.mjs",
+      "reason": "打包/安装/冒烟脚本的产品化适配：运行时载荷策略、打包记录、安装器冒烟与更新源参数（更新源细节见 desktop-auto-update-environment 单独条目）",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "build",
+      "removalCondition": "上游提供等效的构建期开关，或生成器自动覆盖该生成物后，删除本改动"
+    },
+    {
+      "path": "apps/desktop/scripts/installer.nsh",
+      "reason": "打包/安装/冒烟脚本的产品化适配：运行时载荷策略、打包记录、安装器冒烟与更新源参数（更新源细节见 desktop-auto-update-environment 单独条目）",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "build",
+      "removalCondition": "上游提供等效的构建期开关，或生成器自动覆盖该生成物后，删除本改动"
+    },
+    {
+      "path": "apps/desktop/scripts/packaging-run.mjs",
+      "reason": "打包/安装/冒烟脚本的产品化适配：运行时载荷策略、打包记录、安装器冒烟与更新源参数（更新源细节见 desktop-auto-update-environment 单独条目）",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "build",
+      "removalCondition": "上游提供等效的构建期开关，或生成器自动覆盖该生成物后，删除本改动"
+    },
+    {
+      "path": "apps/desktop/scripts/prepare-dsh.ts",
+      "reason": "打包/安装/冒烟脚本的产品化适配：运行时载荷策略、打包记录、安装器冒烟与更新源参数（更新源细节见 desktop-auto-update-environment 单独条目）",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "build",
+      "removalCondition": "上游提供等效的构建期开关，或生成器自动覆盖该生成物后，删除本改动"
+    },
+    {
+      "path": "apps/desktop/scripts/runtime-file-policy.ts",
+      "reason": "打包/安装/冒烟脚本的产品化适配：运行时载荷策略、打包记录、安装器冒烟与更新源参数（更新源细节见 desktop-auto-update-environment 单独条目）",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "build",
+      "removalCondition": "上游提供等效的构建期开关，或生成器自动覆盖该生成物后，删除本改动"
+    },
+    {
+      "path": "apps/desktop/scripts/smoke-packaged-runtime.ts",
+      "reason": "打包/安装/冒烟脚本的产品化适配：运行时载荷策略、打包记录、安装器冒烟与更新源参数（更新源细节见 desktop-auto-update-environment 单独条目）",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "build",
+      "removalCondition": "上游提供等效的构建期开关，或生成器自动覆盖该生成物后，删除本改动"
+    },
+    {
+      "path": "apps/desktop/scripts/test-windows-installer.mjs",
+      "reason": "打包/安装/冒烟脚本的产品化适配：运行时载荷策略、打包记录、安装器冒烟与更新源参数（更新源细节见 desktop-auto-update-environment 单独条目）",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "build",
+      "removalCondition": "上游提供等效的构建期开关，或生成器自动覆盖该生成物后，删除本改动"
+    },
+    {
+      "path": "apps/desktop/scripts/windows-directory-installer.mjs",
+      "reason": "打包/安装/冒烟脚本的产品化适配：运行时载荷策略、打包记录、安装器冒烟与更新源参数（更新源细节见 desktop-auto-update-environment 单独条目）",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "build",
+      "removalCondition": "上游提供等效的构建期开关，或生成器自动覆盖该生成物后，删除本改动"
+    },
+    {
+      "path": "apps/desktop/src/client/WelcomePage.tsx",
+      "reason": "首启欢迎页品牌主视觉：鲸鱼位图换成元多叶蕨形 SVG 与中英文字标",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "debrand",
+      "removalCondition": "上游修复该缺陷（或升级到已修复版本）后，删除本改动"
+    },
+    {
+      "path": "apps/desktop/src/crash-report.ts",
+      "reason": "崩溃报告日志前缀去上游名（dsh desktop: → desktop:）",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "debrand",
+      "removalCondition": "上游修复该缺陷（或升级到已修复版本）后，删除本改动"
+    },
+    {
+      "path": "apps/desktop/src/directory-picker.ts",
+      "reason": "目录选择器错误文案去上游名（dsh desktop: → desktop:）",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "debrand",
+      "removalCondition": "上游修复该缺陷（或升级到已修复版本）后，删除本改动"
+    },
+    {
+      "path": "apps/desktop/src/fatal-recovery.ts",
+      "reason": "致命恢复错误文案去上游名",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "debrand",
+      "removalCondition": "上游修复该缺陷（或升级到已修复版本）后，删除本改动"
+    },
+    {
+      "path": "apps/desktop/src/host-process.ts",
+      "reason": "Host 子进程错误文案去上游名",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "debrand",
+      "removalCondition": "上游修复该缺陷（或升级到已修复版本）后，删除本改动"
+    },
+    {
+      "path": "apps/desktop/src/ipc.ts",
+      "reason": "IPC 错误文案去上游名；更新回退通道与受限桥类型（渲染进程不得传版本/URL/安装授权）",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "debrand",
+      "removalCondition": "上游修复该缺陷（或升级到已修复版本）后，删除本改动"
+    },
+    {
+      "path": "apps/desktop/src/preload-app.ts",
+      "reason": "更新回退受限桥：只暴露 status/rollback 动作，不接受版本/URL/安装授权",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "product",
+      "removalCondition": "上游提供等价 seam 或功能后，迁移实现并删除本改动"
+    },
+    {
+      "path": "apps/desktop/src/update-recovery.ts",
+      "reason": "更新回退执行器：本地上一版本记录 + 签名历史清单 + 安装包哈希校验 + 无参启动安装器",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "product",
+      "removalCondition": "上游提供等价 seam 或功能后，迁移实现并删除本改动"
+    },
+    {
+      "path": "apps/desktop/src/startup-recovery.ts",
+      "reason": "启动失败恢复：连续启动计数与恢复阈值；上游无对应能力",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "product",
+      "removalCondition": "上游提供等价 seam 或功能后，迁移实现并删除本改动"
+    },
+    {
+      "path": "apps/desktop/src/rollout-gate.ts",
+      "reason": "更新投放门禁：签名 rollout 配置、本地匿名分桶、kill switch；配置异常 fail-safe",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "product",
+      "removalCondition": "上游提供等价 seam 或功能后，迁移实现并删除本改动"
+    },
+    {
+      "path": "apps/desktop/tests/rollout-gate.spec.ts",
+      "reason": "投放门禁单测（放量/关闭/篡改/版本渠道隔离/安装 ID）",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "product",
+      "removalCondition": "上游提供等价 seam 或功能后，迁移实现并删除本改动"
+    },
+    {
+      "path": "apps/desktop/src/recovery-journal.ts",
+      "reason": "本机恢复日志：脱敏事件、限量轮转；用于故障诊断与回退演练取证",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "product",
+      "removalCondition": "上游提供等价 seam 或功能后，迁移实现并删除本改动"
+    },
+    {
+      "path": "apps/desktop/tests/recovery-journal.spec.ts",
+      "reason": "恢复日志单测（脱敏白名单/轮转/目录不可用不抛错）",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "product",
+      "removalCondition": "上游提供等价 seam 或功能后，迁移实现并删除本改动"
+    },
+    {
+      "path": "apps/desktop/tests/startup-recovery.spec.ts",
+      "reason": "启动失败恢复单测",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "product",
+      "removalCondition": "上游提供等价 seam 或功能后，迁移实现并删除本改动"
+    },
+    {
+      "path": "apps/desktop/tests/update-recovery.spec.ts",
+      "reason": "更新回退单测：启动记录、负向清单签名、负向哈希、无调用方参数",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "product",
+      "removalCondition": "上游提供等价 seam 或功能后，迁移实现并删除本改动"
+    },
+    {
+      "path": "apps/desktop/tests/paths.spec.ts",
+      "reason": "数据目录解析单测：--user-data-dir 隔离覆盖、空白回退与显式 DSH_HOME 尊重",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "product",
+      "removalCondition": "上游提供等价 seam 或功能后，迁移实现并删除本改动"
+    },
+    {
+      "path": "apps/desktop/src/locale.ts",
+      "reason": "应用菜单/致命对话框/首启文案全量品牌化（八语言以外的主进程词表）",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "debrand",
+      "removalCondition": "上游修复该缺陷（或升级到已修复版本）后，删除本改动"
+    },
+    {
+      "path": "apps/desktop/src/main.ts",
+      "reason": "产品主进程接线：数据根与 userData 重定向、语言缓存读取顺序修复、DSH_CLIENT_TITLE/工作区目录注入、frondova:// 协议、账号端点存在性探测、启动页 boot-go latch；更新回退启动版本记录与受控回退 IPC",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "product",
+      "removalCondition": "上游修复该缺陷（或升级到已修复版本）后，删除本改动"
+    },
+    {
+      "path": "apps/desktop/src/microphone-permissions.ts",
+      "reason": "安全加固：非媒体权限从上游\"一律放行\"改为显式白名单（fullscreen/pointerLock/clipboard-sanitized-write），媒体权限仍走原分支",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "defect",
+      "removalCondition": "上游把非媒体权限默认改为拒绝（或提供白名单配置项）后删除本改动",
+      "securityPatch": true
+    },
+    {
+      "path": "apps/desktop/src/paths.ts",
+      "reason": "产品自有数据根 %APPDATA%\\frondova\\home（与上游 ~/.dsh 隔离），尊重显式 DSH_HOME",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "debrand",
+      "removalCondition": "上游修复该缺陷（或升级到已修复版本）后，删除本改动"
+    },
+    {
+      "path": "apps/desktop/src/project-manager.ts",
+      "reason": "桌面 profile 追加自有 bundle（组合层 + 品牌层），不覆盖上游行",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "product",
+      "removalCondition": "上游修复该缺陷（或升级到已修复版本）后，删除本改动"
+    },
+    {
+      "path": "apps/desktop/src/release.ts",
+      "reason": "桌面发行元数据错误文案去上游名",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "debrand",
+      "removalCondition": "上游修复该缺陷（或升级到已修复版本）后，删除本改动"
+    },
+    {
+      "path": "apps/desktop/src/update-cleanup-log.ts",
+      "reason": "健壮性：update-cleanup.jsonl 超过 1MB 时重新开页，避免无上限增长",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "defect",
+      "removalCondition": "上游为 update-cleanup.jsonl 提供有界写入或轮转后删除本改动"
+    },
+    {
+      "path": "apps/desktop/src/updates/electron-updater/prune.ts",
+      "reason": "更新缓存卫生：启动时清除不高于当前版本的 pending 安装包与残留 installer.exe，避免每次升级后长期占用数百 MB；安装器日志目录保留",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "product",
+      "removalCondition": "上游 electron-updater 提供等效的过期缓存清理后删除本改动"
+    },
+    {
+      "path": "apps/desktop/src/web-document.ts",
+      "reason": "自有外壳文档：CSP 响应头 + nosniff + 品牌 boot 脚本（nonce 下发给页面注入）；CSP 部分为安全补丁",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "defect",
+      "removalCondition": "上游自带响应头 CSP + per-response nonce（或提供等效 hook）后删除本改动与对应测试；上游同步引入 CSP 时逐条撤销本补丁",
+      "securityPatch": true
+    },
+    {
+      "path": "apps/desktop/src/welcome-api.ts",
+      "reason": "产品不提供官方账号登录：needsWelcome 恒 false，首启配置统一在「设置 → 模型」完成",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "product",
+      "removalCondition": "上游修复该缺陷（或升级到已修复版本）后，删除本改动"
+    },
+    {
+      "path": "apps/desktop/src/welcome-backend.ts",
+      "reason": "欢迎页凭据引用改为中性措辞（official LLM credential），账号状态读取失败按未登录处理",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "debrand",
+      "removalCondition": "上游修复该缺陷（或升级到已修复版本）后，删除本改动"
+    },
+    {
+      "path": "apps/desktop/tests/background-notice.spec.ts",
+      "reason": "桌面壳品牌与安装器行为测试",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "debrand",
+      "removalCondition": "上游把该露出层字符串/资源改为可配置或可由产品外部注入后，删除本改动"
+    },
+    {
+      "path": "apps/desktop/tests/cli-launcher.spec.ts",
+      "reason": "桌面壳品牌与安装器行为测试",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "debrand",
+      "removalCondition": "上游把该露出层字符串/资源改为可配置或可由产品外部注入后，删除本改动"
+    },
+    {
+      "path": "apps/desktop/tests/command-management.spec.ts",
+      "reason": "桌面壳品牌与安装器行为测试",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "debrand",
+      "removalCondition": "上游把该露出层字符串/资源改为可配置或可由产品外部注入后，删除本改动"
+    },
+    {
+      "path": "apps/desktop/tests/crash-report.spec.ts",
+      "reason": "桌面壳品牌与安装器行为测试",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "debrand",
+      "removalCondition": "上游把该露出层字符串/资源改为可配置或可由产品外部注入后，删除本改动"
+    },
+    {
+      "path": "apps/desktop/tests/desktop-package-environment.spec.ts",
+      "reason": "验证 unsigned Windows/macOS 预览在无强制更新策略 origin 时可打包，并覆盖显式启用更新源时仍要求 DOWNLOAD_*_ORIGIN",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "build",
+      "removalCondition": "上游提供 unsigned 打包的等效策略开关后删除本改动"
+    },
+    {
+      "path": "apps/desktop/tests/desktop-auto-update-environment.spec.ts",
+      "reason": "测试随去化调整：production 改用 DOWNLOAD_PROD_ORIGIN、website URL 从 env 取 origin，并断言未配置时明确失败不回落到上游域名",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "build",
+      "removalCondition": "随平铺 feed 补丁一并删除"
+    },
+    {
+      "path": "apps/desktop/tests/expected/",
+      "reason": "品牌化安装器/启动冒烟期望快照",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "debrand",
+      "removalCondition": "上游把该露出层字符串/资源改为可配置或可由产品外部注入后，删除本改动"
+    },
+    {
+      "path": "apps/desktop/tests/fatal-recovery.spec.ts",
+      "reason": "桌面壳品牌与安装器行为测试",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "debrand",
+      "removalCondition": "上游把该露出层字符串/资源改为可配置或可由产品外部注入后，删除本改动"
+    },
+    {
+      "path": "apps/desktop/tests/fixtures/pnpm-smoke.mjs",
+      "reason": "桌面壳品牌与安装器行为测试",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "debrand",
+      "removalCondition": "上游把该露出层字符串/资源改为可配置或可由产品外部注入后，删除本改动"
+    },
+    {
+      "path": "apps/desktop/tests/host-process.spec.ts",
+      "reason": "桌面壳品牌与安装器行为测试",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "debrand",
+      "removalCondition": "上游把该露出层字符串/资源改为可配置或可由产品外部注入后，删除本改动"
+    },
+    {
+      "path": "apps/desktop/tests/installer-locales.spec.ts",
+      "reason": "桌面壳品牌与安装器行为测试",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "build",
+      "removalCondition": "上游提供等效的构建期开关，或生成器自动覆盖该生成物后，删除本改动"
+    },
+    {
+      "path": "apps/desktop/tests/installer-packaging.spec.ts",
+      "reason": "桌面壳品牌与安装器行为测试",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "build",
+      "removalCondition": "上游提供等效的构建期开关，或生成器自动覆盖该生成物后，删除本改动"
+    },
+    {
+      "path": "apps/desktop/tests/macos-signature.spec.ts",
+      "reason": "桌面壳品牌与安装器行为测试",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "debrand",
+      "removalCondition": "上游把该露出层字符串/资源改为可配置或可由产品外部注入后，删除本改动"
+    },
+    {
+      "path": "apps/desktop/tests/main-startup.spec.ts",
+      "reason": "桌面壳品牌与安装器行为测试",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "debrand",
+      "removalCondition": "上游把该露出层字符串/资源改为可配置或可由产品外部注入后，删除本改动"
+    },
+    {
+      "path": "apps/desktop/tests/shell-file-selection.spec.ts",
+      "reason": "验证 shell ASAR 排除源码/开发文档并保留运行时资源与许可；产品打包卫生策略测试",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "build",
+      "removalCondition": "上游提供等效的 shell payload 选择策略后删除本改动"
+    },
+    {
+      "path": "apps/desktop/tests/quit-confirmation.spec.ts",
+      "reason": "桌面壳品牌与安装器行为测试",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "debrand",
+      "removalCondition": "上游把该露出层字符串/资源改为可配置或可由产品外部注入后，删除本改动"
+    },
+    {
+      "path": "apps/desktop/tests/runtime-file-policy.spec.ts",
+      "reason": "桌面壳品牌与安装器行为测试",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "build",
+      "removalCondition": "上游提供等效的构建期开关，或生成器自动覆盖该生成物后，删除本改动"
+    },
+    {
+      "path": "apps/desktop/tests/update-prune.spec.ts",
+      "reason": "更新缓存清理行为测试（版本比较、残留安装器、无 metadata、不可解析文件名）",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "product",
+      "removalCondition": "上游 electron-updater 提供等效的过期缓存清理后删除本改动"
+    },
+    {
+      "path": "apps/desktop/tests/tray.spec.ts",
+      "reason": "桌面壳品牌与安装器行为测试",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "debrand",
+      "removalCondition": "上游把该露出层字符串/资源改为可配置或可由产品外部注入后，删除本改动"
+    },
+    {
+      "path": "apps/desktop/tests/web-document.spec.ts",
+      "reason": "CSP nonce/响应头桌面测试",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "defect",
+      "removalCondition": "上游自带响应头 CSP + per-response nonce（或提供等效 hook）后删除本改动与对应测试；上游同步引入 CSP 时逐条撤销本补丁",
+      "securityPatch": true
+    },
+    {
+      "path": "apps/desktop/tests/welcome-renderer.client.spec.tsx",
+      "reason": "桌面壳品牌与安装器行为测试",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "debrand",
+      "removalCondition": "上游把该露出层字符串/资源改为可配置或可由产品外部注入后，删除本改动"
+    },
+    {
+      "path": "apps/desktop/tests/welcome-startup.spec.ts",
+      "reason": "账号 onboarding 不随产品提供：该上游测试断言官方账号登录后的首启跳转，产品无此流程；同流程由 welcome-flow/welcome-host/welcome-renderer/welcome-window 与 main-startup 覆盖",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "product",
+      "removalCondition": "上游把账号 onboarding 与首启流程解耦（或产品恢复账号能力）后，改写该测试恢复"
+    },
+    {
+      "path": "apps/desktop/tests/welcome-window.spec.ts",
+      "reason": "桌面壳品牌与安装器行为测试",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "debrand",
+      "removalCondition": "上游把该露出层字符串/资源改为可配置或可由产品外部注入后，删除本改动"
+    },
+    {
+      "path": "apps/desktop/tests/windows-installer-presentation.cpp",
+      "reason": "桌面壳品牌与安装器行为测试",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "build",
+      "removalCondition": "上游提供等效的构建期开关，或生成器自动覆盖该生成物后，删除本改动"
+    },
+    {
+      "path": "apps/desktop/tests/windows-installer-render.cpp",
+      "reason": "桌面壳品牌与安装器行为测试",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "build",
+      "removalCondition": "上游提供等效的构建期开关，或生成器自动覆盖该生成物后，删除本改动"
+    },
+    {
+      "path": "apps/desktop/tests/windows-installer-smoke.ps1",
+      "reason": "桌面壳品牌与安装器行为测试",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "build",
+      "removalCondition": "上游提供等效的构建期开关，或生成器自动覆盖该生成物后，删除本改动"
+    },
+    {
+      "path": "apps/desktop/tests/windows-installer-ui.ps1",
+      "reason": "桌面壳品牌与安装器行为测试",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "build",
+      "removalCondition": "上游提供等效的构建期开关，或生成器自动覆盖该生成物后，删除本改动"
+    },
+    {
+      "path": "apps/desktop/tests/windows-uninstall-data.cpp",
+      "reason": "桌面壳品牌与安装器行为测试",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "debrand",
+      "removalCondition": "上游把该露出层字符串/资源改为可配置或可由产品外部注入后，删除本改动"
+    },
+    {
+      "path": "apps/desktop/tests/windows-uninstall-smoke.ps1",
+      "reason": "桌面壳品牌与安装器行为测试",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "debrand",
+      "removalCondition": "上游把该露出层字符串/资源改为可配置或可由产品外部注入后，删除本改动"
+    },
+    {
+      "path": "apps/desktop/tests/windows-update-publisher.spec.ts",
+      "reason": "桌面壳品牌与安装器行为测试",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "debrand",
+      "removalCondition": "上游把该露出层字符串/资源改为可配置或可由产品外部注入后，删除本改动"
+    },
+    {
+      "path": "apps/web/index.html",
+      "reason": "品牌启动页标题：<title> 与 apple-mobile-web-app-title 改为元多叶（不含 CSP 改动）",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "debrand",
+      "removalCondition": "上游修复该缺陷（或升级到已修复版本）后，删除本改动"
+    },
+    {
+      "path": "apps/web/public/",
+      "reason": "品牌静态资源",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "debrand",
+      "removalCondition": "上游把该露出层字符串/资源改为可配置或可由产品外部注入后，删除本改动"
+    },
+    {
+      "path": "apps/web/tests/preview-boot.e2e.ts",
+      "reason": "品牌启动/设置外观 e2e 断言",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "debrand",
+      "removalCondition": "上游把该露出层字符串/资源改为可配置或可由产品外部注入后，删除本改动"
+    },
+    {
+      "path": "apps/web/tests/settings-chrome.e2e.ts",
+      "reason": "品牌启动/设置外观 e2e 断言",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "debrand",
+      "removalCondition": "上游把该露出层字符串/资源改为可配置或可由产品外部注入后，删除本改动"
+    },
+    {
+      "path": "docs/config-catalog.md",
+      "reason": "生成物：CSP 服务方法使 webserver Config 源指针下移（98→100）；上游同步后重跑 gen-config-catalog",
+      "upstreamStatus": "pending",
+      "owner": "frondova-product",
+      "reviewBy": "2027-02-24",
+      "category": "build",
+      "removalCondition": "CSP 补丁撤销后重跑生成器即回到上游原文；上游原生提供 CSP 时同样删除本条目"
+    },
+    {
+      "path": "docs/config-catalog.zh.md",
+      "reason": "生成物：与 docs/config-catalog.md 成对生成，源指针同步更新",
+      "upstreamStatus": "pending",
+      "owner": "frondova-product",
+      "reviewBy": "2027-02-24",
+      "category": "build",
+      "removalCondition": "CSP 补丁撤销后重跑生成器即回到上游原文；上游原生提供 CSP 时同样删除本条目"
+    },
+    {
+      "path": "lefthook.yml",
+      "reason": "产品层 commit-msg 提交规范 job（verify-commits）；pre-push 已移出 lefthook（由 product/release/install-push-guard.mjs 包装层接管：守卫+typecheck+快速门禁，见 ci.md 原因）",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "defect",
+      "removalCondition": "上游修复该缺陷（或升级到已修复版本）后，删除本改动"
+    },
+    {
+      "path": "packages/api/workspace-controller/src/default-directory.ts",
+      "reason": "首启默认工作区目录名去上游化（运行时注入+上游回落）",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "debrand",
+      "removalCondition": "上游把该露出层字符串/资源改为可配置或可由产品外部注入后，删除本改动"
+    },
+    {
+      "path": "packages/api/workspace-controller/src/default-workspace.ts",
+      "reason": "首启默认工作区目录名去上游化（运行时注入+上游回落）",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "debrand",
+      "removalCondition": "上游把该露出层字符串/资源改为可配置或可由产品外部注入后，删除本改动"
+    },
+    {
+      "path": "packages/api/workspace-controller/tests/default-directory.host.spec.ts",
+      "reason": "首启默认工作区目录名去上游化（运行时注入+上游回落）",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "debrand",
+      "removalCondition": "上游把该露出层字符串/资源改为可配置或可由产品外部注入后，删除本改动"
+    },
+    {
+      "path": "packages/boot/plugin-manager/src/index.ts",
+      "reason": "产品层插件包只读保护（PRODUCT_PROTECTED_BUNDLES 并入管理闸口）",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "product",
+      "removalCondition": "上游提供 bundle 只读保护 / 组合包锁定的原生配置项后，删除本补丁"
+    },
+    {
+      "path": "packages/boot/plugin-manager/tests/manager.spec.ts",
+      "reason": "产品层只读保护与组合门禁测试",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "product",
+      "removalCondition": "随 packages/boot/plugin-manager 补丁一并删除"
+    },
+    {
+      "path": "packages/client/ui-chat/src/client/locale.ts",
+      "reason": "运行态西语文案修正（corriendo→en ejecución）",
+      "upstreamStatus": "pending",
+      "owner": "frondova-product",
+      "reviewBy": "2027-02-24",
+      "category": "defect",
+      "removalCondition": "上游修复该缺陷（或升级到已修复版本）后，删除本改动"
+    },
+    {
+      "path": "packages/client/ui-conversation/src/client/locales.ts",
+      "reason": "运行态西语文案修正（corriendo→en ejecución）",
+      "upstreamStatus": "pending",
+      "owner": "frondova-product",
+      "reviewBy": "2027-02-24",
+      "category": "defect",
+      "removalCondition": "上游修复该缺陷（或升级到已修复版本）后，删除本改动"
+    },
+    {
+      "path": "packages/client/ui-jobs/src/client/locales.ts",
+      "reason": "运行态西语文案修正（corriendo→en ejecución）",
+      "upstreamStatus": "pending",
+      "owner": "frondova-product",
+      "reviewBy": "2027-02-24",
+      "category": "defect",
+      "removalCondition": "上游修复该缺陷（或升级到已修复版本）后，删除本改动"
+    },
+    {
+      "path": "packages/client/ui-plugin-manager/src/client/locales.ts",
+      "reason": "插件管理文案：安装引导安全提示中性化、只读原因、西语修正",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "defect",
+      "removalCondition": "上游修复该缺陷（或升级到已修复版本）后，删除本改动"
+    },
+    {
+      "path": "packages/client/ui-renderer/tests/ui-renderer.client.spec.tsx",
+      "reason": "启动加载页品牌化断言",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "debrand",
+      "removalCondition": "上游把该露出层字符串/资源改为可配置或可由产品外部注入后，删除本改动"
+    },
+    {
+      "path": "packages/client/ui-settings-plugin-inventory/src/client/PluginInventorySettingsTab.tsx",
+      "reason": "去化副作用：把\"出厂停用且无预设提供\"的系统行折叠进「已停用的插件」子组，避免关了 16 条官方行后插件列表全是停用项",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "product",
+      "removalCondition": "上游把该露出层字符串/资源改为可配置或可由产品外部注入后，删除本改动"
+    },
+    {
+      "path": "packages/client/ui-settings-plugin-inventory/src/client/locales.ts",
+      "reason": "去化副作用：已停用的插件分组标题八语言 + 西语误译修正（Discapacitado→Desactivado）",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "product",
+      "removalCondition": "上游把该露出层字符串/资源改为可配置或可由产品外部注入后，删除本改动"
+    },
+    {
+      "path": "packages/client/ui-settings-plugin-inventory/tests/components.client.spec.tsx",
+      "reason": "去化副作用：已停用的插件分组的渲染与搜索行为测试",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "product",
+      "removalCondition": "上游把该露出层字符串/资源改为可配置或可由产品外部注入后，删除本改动"
+    },
+    {
+      "path": "packages/experimental/inspector/scripts/devtools/vite.ts",
+      "reason": "发布卫生：devtools 构建的 .css.js 虚拟模块 id 改用相对路径，并剥离 Rolldown //#region 注释，避免构建机绝对路径/pnpm 依赖布局泄漏进随包 devtools",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "build",
+      "removalCondition": "上游 devtools 构建不再把模块路径写入输出注释、或虚拟 id 已用相对路径后，删除本改动"
+    },
+    {
+      "path": "packages/client/ui-settings-web-search/locale/",
+      "reason": "搜索设置 meta 去化与提供方中立提示（本地提供方为真实功能保留）",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "debrand",
+      "removalCondition": "上游把该露出层字符串/资源改为可配置或可由产品外部注入后，删除本改动"
+    },
+    {
+      "path": "packages/client/ui-settings-web-search/src/client/locales.ts",
+      "reason": "搜索设置 meta 去化与提供方中立提示（本地提供方为真实功能保留）",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "debrand",
+      "removalCondition": "上游把该露出层字符串/资源改为可配置或可由产品外部注入后，删除本改动"
+    },
+    {
+      "path": "packages/client/ui-sidebar-documentpreview/src/client/office/locales.ts",
+      "reason": "Office 预览错误文案八语言中性化",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "debrand",
+      "removalCondition": "上游把该露出层字符串/资源改为可配置或可由产品外部注入后，删除本改动"
+    },
+    {
+      "path": "packages/client/ui-subagent/src/client/locales.ts",
+      "reason": "运行态西语文案修正（corriendo→en ejecución）",
+      "upstreamStatus": "pending",
+      "owner": "frondova-product",
+      "reviewBy": "2027-02-24",
+      "category": "defect",
+      "removalCondition": "上游修复该缺陷（或升级到已修复版本）后，删除本改动"
+    },
+    {
+      "path": "packages/client/ui-workflow-run/src/client/locales.ts",
+      "reason": "运行态西语文案修正（corriendo→en ejecución）",
+      "upstreamStatus": "pending",
+      "owner": "frondova-product",
+      "reviewBy": "2027-02-24",
+      "category": "defect",
+      "removalCondition": "上游修复该缺陷（或升级到已修复版本）后，删除本改动"
+    },
+    {
+      "path": "packages/client/ui-workspace/src/client/locales.ts",
+      "reason": "运行态西语文案修正（corriendo→en ejecución）",
+      "upstreamStatus": "pending",
+      "owner": "frondova-product",
+      "reviewBy": "2027-02-24",
+      "category": "defect",
+      "removalCondition": "上游修复该缺陷（或升级到已修复版本）后，删除本改动"
+    },
+    {
+      "path": "packages/client/web/src/apply-injections.ts",
+      "reason": "桌面页面注入脚本携带 CSP nonce",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "defect",
+      "removalCondition": "上游自带响应头 CSP + per-response nonce（或提供等效 hook）后删除本改动与对应测试；上游同步引入 CSP 时逐条撤销本补丁",
+      "securityPatch": true
+    },
+    {
+      "path": "packages/client/web/src/boot-page.module.css",
+      "reason": "启动加载页品牌化（自有词标与失败文案，去进度环）",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "debrand",
+      "removalCondition": "上游把该露出层字符串/资源改为可配置或可由产品外部注入后，删除本改动"
+    },
+    {
+      "path": "packages/client/web/src/boot-page.ts",
+      "reason": "启动加载页品牌化（自有词标与失败文案，去进度环）",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "debrand",
+      "removalCondition": "上游把该露出层字符串/资源改为可配置或可由产品外部注入后，删除本改动"
+    },
+    {
+      "path": "packages/client/web/src/boot.ts",
+      "reason": "启动加载页品牌化（自有词标与失败文案，去进度环）",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "debrand",
+      "removalCondition": "上游把该露出层字符串/资源改为可配置或可由产品外部注入后，删除本改动"
+    },
+    {
+      "path": "packages/client/web/tests/apply-injections.client.spec.ts",
+      "reason": "CSP nonce 注入测试",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "defect",
+      "removalCondition": "上游自带响应头 CSP + per-response nonce（或提供等效 hook）后删除本改动与对应测试；上游同步引入 CSP 时逐条撤销本补丁",
+      "securityPatch": true
+    },
+    {
+      "path": "packages/client/web/tests/boot-page.client.spec.ts",
+      "reason": "启动页品牌化测试",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "debrand",
+      "removalCondition": "上游把该露出层字符串/资源改为可配置或可由产品外部注入后，删除本改动"
+    },
+    {
+      "path": "packages/client/web/tests/boot.client.spec.ts",
+      "reason": "启动页品牌化测试",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "debrand",
+      "removalCondition": "上游把该露出层字符串/资源改为可配置或可由产品外部注入后，删除本改动"
+    },
+    {
+      "path": "packages/context/harness-dev-context/locale/",
+      "reason": "休眠插件 meta 去上游产品名碎片",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "debrand",
+      "removalCondition": "上游把该露出层字符串/资源改为可配置或可由产品外部注入后，删除本改动"
+    },
+    {
+      "path": "packages/experimental/liveshare/package.json",
+      "reason": "供应链漏洞修复钉死（undici 8.12.2、ws 8.23.1）",
+      "upstreamStatus": "pending",
+      "owner": "frondova-product",
+      "reviewBy": "2027-02-24",
+      "category": "defect",
+      "removalCondition": "上游把 undici 升到 >= 8.12.2 且 ws 升到 >= 8.23.1 后删除本钉死",
+      "securityPatch": true
+    },
+    {
+      "path": "apps/web/package.json",
+      "reason": "供应链漏洞修复钉死（ws 8.23.1）",
+      "upstreamStatus": "pending",
+      "owner": "frondova-product",
+      "reviewBy": "2027-02-24",
+      "category": "defect",
+      "removalCondition": "上游把 ws 声明升到 >= 8.23.1 后删除本钉死",
+      "securityPatch": true
+    },
+    {
+      "path": "apps/cli/package.json",
+      "reason": "供应链漏洞修复钉死（ws 8.23.1）",
+      "upstreamStatus": "pending",
+      "owner": "frondova-product",
+      "reviewBy": "2027-02-24",
+      "category": "defect",
+      "removalCondition": "上游把 ws 声明升到 >= 8.23.1 后删除本钉死",
+      "securityPatch": true
+    },
+    {
+      "path": "packages/api/gateway/package.json",
+      "reason": "供应链漏洞修复钉死（ws 8.23.1）",
+      "upstreamStatus": "pending",
+      "owner": "frondova-product",
+      "reviewBy": "2027-02-24",
+      "category": "defect",
+      "removalCondition": "上游把 ws 声明升到 >= 8.23.1 后删除本钉死",
+      "securityPatch": true
+    },
+    {
+      "path": "packages/experimental/inspector/package.json",
+      "reason": "供应链漏洞修复钉死（ws 8.23.1）",
+      "upstreamStatus": "pending",
+      "owner": "frondova-product",
+      "reviewBy": "2027-02-24",
+      "category": "defect",
+      "removalCondition": "上游把 ws 声明升到 >= 8.23.1 后删除本钉死",
+      "securityPatch": true
+    },
+    {
+      "path": "packages/experimental/subagent-oar/package.json",
+      "reason": "供应链漏洞修复钉死（undici 8.12.2）",
+      "upstreamStatus": "pending",
+      "owner": "frondova-product",
+      "reviewBy": "2027-02-24",
+      "category": "defect",
+      "removalCondition": "上游把 undici 升到 >= 8.12.2 后删除本钉死",
+      "securityPatch": true
+    },
+    {
+      "path": "packages/extensions/ui-cordis/src/client/locales.ts",
+      "reason": "运行态西语文案修正（corriendo→en ejecución）",
+      "upstreamStatus": "pending",
+      "owner": "frondova-product",
+      "reviewBy": "2027-02-24",
+      "category": "defect",
+      "removalCondition": "上游修复该缺陷（或升级到已修复版本）后，删除本改动"
+    },
+    {
+      "path": "packages/host/frontend-static/src/index.ts",
+      "reason": "索引响应下发 CSP 响应头与 nonce",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "defect",
+      "removalCondition": "上游自带响应头 CSP + per-response nonce（或提供等效 hook）后删除本改动与对应测试；上游同步引入 CSP 时逐条撤销本补丁",
+      "securityPatch": true
+    },
+    {
+      "path": "packages/host/frontend-static/tests/frontend-static.spec.ts",
+      "reason": "CSP 响应头测试",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "defect",
+      "removalCondition": "上游自带响应头 CSP + per-response nonce（或提供等效 hook）后删除本改动与对应测试；上游同步引入 CSP 时逐条撤销本补丁",
+      "securityPatch": true
+    },
+    {
+      "path": "packages/host/webserver/src/csp.ts",
+      "reason": "CSP 策略与 per-response nonce 模块",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "defect",
+      "removalCondition": "上游自带响应头 CSP + per-response nonce（或提供等效 hook）后删除本改动与对应测试；上游同步引入 CSP 时逐条撤销本补丁",
+      "securityPatch": true
+    },
+    {
+      "path": "packages/host/webserver/src/index.ts",
+      "reason": "导出 CSP helpers 并透传 nonce",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "defect",
+      "removalCondition": "上游自带响应头 CSP + per-response nonce（或提供等效 hook）后删除本改动与对应测试；上游同步引入 CSP 时逐条撤销本补丁",
+      "securityPatch": true
+    },
+    {
+      "path": "packages/host/webserver/src/injections.ts",
+      "reason": "注入脚本统一携带 CSP nonce",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "defect",
+      "removalCondition": "上游自带响应头 CSP + per-response nonce（或提供等效 hook）后删除本改动与对应测试；上游同步引入 CSP 时逐条撤销本补丁",
+      "securityPatch": true
+    },
+    {
+      "path": "packages/host/webserver/tests/webserver.spec.ts",
+      "reason": "CSP nonce 渲染测试",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "defect",
+      "removalCondition": "上游自带响应头 CSP + per-response nonce（或提供等效 hook）后删除本改动与对应测试；上游同步引入 CSP 时逐条撤销本补丁",
+      "securityPatch": true
+    },
+    {
+      "path": "packages/llm/llm-pi-ai/locale/",
+      "reason": "启用行 meta 七语言去上游产品全名（保留模型适配功能）",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "debrand",
+      "removalCondition": "上游把该露出层字符串/资源改为可配置或可由产品外部注入后，删除本改动"
+    },
+    {
+      "path": "packages/mcp/mcp-client/package.json",
+      "reason": "MCP 客户端/服务端钉死 client 2.3.0、server 2.3.0、node 2.1.0（GHSA 修复版）",
+      "upstreamStatus": "pending",
+      "owner": "frondova-product",
+      "reviewBy": "2027-02-24",
+      "category": "defect",
+      "removalCondition": "上游把 @modelcontextprotocol/client/server/node 升到 >= 2.3.0/2.3.0/2.1.0 后删除本钉死",
+      "securityPatch": true
+    },
+    {
+      "path": "packages/client/ui-sidebar-documentpreview/package.json",
+      "reason": "fast-xml-parser 5.12.1 与 dompurify 3.5.0（GHSA 修复版）",
+      "upstreamStatus": "pending",
+      "owner": "frondova-product",
+      "reviewBy": "2027-02-24",
+      "category": "defect",
+      "removalCondition": "上游把 fast-xml-parser 升到 >= 5.12.1、dompurify 升到 >= 3.5.0 后删除本钉死",
+      "securityPatch": true
+    },
+    {
+      "path": "apps/plugin-market-generator/package.json",
+      "reason": "插件市场生成器 tar 声明升到公告修复版 8.0.5",
+      "upstreamStatus": "pending",
+      "owner": "frondova-product",
+      "reviewBy": "2027-02-24",
+      "category": "defect",
+      "removalCondition": "上游把插件市场生成器 tar 升到 >= 8.0.5 后删除本声明改动",
+      "securityPatch": true
+    },
+    {
+      "path": "website/package.json",
+      "reason": "文档站 Vite 升到 6.4.6，VitePress 1.6.4 组合已通过 build",
+      "upstreamStatus": "pending",
+      "owner": "frondova-product",
+      "reviewBy": "2027-02-24",
+      "category": "defect",
+      "removalCondition": "上游升级 VitePress/其 Vite 依赖到 >=6.4.4 且不再需要本声明后删除",
+      "securityPatch": true
+    },
+    {
+      "path": "packages/mcp/mcp-manager/package.json",
+      "reason": "MCP 客户端钉死 2.3.0（GHSA 修复版）",
+      "upstreamStatus": "pending",
+      "owner": "frondova-product",
+      "reviewBy": "2027-02-24",
+      "category": "defect",
+      "removalCondition": "上游把 @modelcontextprotocol/client 升到 >= 2.3.0 后删除本钉死",
+      "securityPatch": true
+    },
+    {
+      "path": "packages/util/http-proxy/package.json",
+      "reason": "供应链漏洞修复钉死（undici 8.12.2）",
+      "upstreamStatus": "pending",
+      "owner": "frondova-product",
+      "reviewBy": "2027-02-24",
+      "category": "defect",
+      "removalCondition": "上游把 undici 升到 >= 8.12.2 后删除本钉死",
+      "securityPatch": true
+    },
+    {
+      "path": "packages/web/web-fetch-http/package.json",
+      "reason": "供应链漏洞修复钉死（undici 8.12.2）",
+      "upstreamStatus": "pending",
+      "owner": "frondova-product",
+      "reviewBy": "2027-02-24",
+      "category": "defect",
+      "removalCondition": "上游把 undici 升到 >= 8.12.2 后删除本钉死",
+      "securityPatch": true
+    },
+    {
+      "path": "pnpm-lock.yaml",
+      "reason": "锁定产品工作区与供应链 overrides 的解析结果",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "defect",
+      "removalCondition": "上游修复该缺陷（或升级到已修复版本）后，删除本改动"
+    },
+    {
+      "path": "pnpm-workspace.yaml",
+      "reason": "供应链 overrides（范围化 selector，防误伤 jsdom）与 product/* 工作区成员",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "defect",
+      "removalCondition": "上游修复该缺陷（或升级到已修复版本）后，删除本改动"
+    },
+    {
+      "path": "product/",
+      "reason": "自有产品层：品牌/组合/门禁/发布脚本，上游无对应路径",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "product",
+      "removalCondition": "上游提供等效的产品层机制后，删除本改动"
+    },
+    {
+      "path": "product/gates/commit-policy.json",
+      "reason": "（产品层新文件，登记以备误判）提交信息规范的强制起点与白名单，供 verify-commits 与钩子共用",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "product",
+      "removalCondition": "上游提供等效的产品层机制后，删除本改动"
+    },
+    {
+      "path": "scripts/optional-bundles.spec.ts",
+      "reason": "optional-bundles 测试 glob 修正（覆盖 product/*）",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "build",
+      "removalCondition": "上游提供等效的构建期开关，或生成器自动覆盖该生成物后，删除本改动"
+    },
+    {
+      "path": "scripts/translation-pairing.manifest.json",
+      "reason": "product/ 文档为中文单语，登记为双语配对豁免（上游提供的正规 excluded 扩展点），避免产品文档被上游双语规则误判",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "build",
+      "removalCondition": "上游提供等效的构建期开关，或生成器自动覆盖该生成物后，删除本改动"
+    },
+    {
+      "path": "docs/event-producer-consumer.md",
+      "category": "build",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "reason": "生成物：webserver 事件/API 行号随 CSP 服务方法（nonce 与策略）移位，gen-doc-graphs / gen-cordis-catalog 重生成",
+      "removalCondition": "CSP 补丁撤销后重跑生成器即回到上游原文；上游原生提供 CSP 时同样删除本条目"
+    },
+    {
+      "path": "docs/event-producer-consumer.zh.md",
+      "category": "build",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "reason": "生成物：与对应英文文档成对生成（翻译配对记录同步更新）",
+      "removalCondition": "CSP 补丁撤销后重跑生成器即回到上游原文；上游原生提供 CSP 时同样删除本条目"
+    },
+    {
+      "path": "docs/subsystems/web-server.md",
+      "category": "build",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "reason": "生成物：webserver 事件/API 行号随 CSP 服务方法（nonce 与策略）移位，gen-doc-graphs / gen-cordis-catalog 重生成",
+      "removalCondition": "CSP 补丁撤销后重跑生成器即回到上游原文；上游原生提供 CSP 时同样删除本条目"
+    },
+    {
+      "path": "docs/subsystems/web-server.zh.md",
+      "category": "build",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "reason": "生成物：与对应英文文档成对生成（翻译配对记录同步更新）",
+      "removalCondition": "CSP 补丁撤销后重跑生成器即回到上游原文；上游原生提供 CSP 时同样删除本条目"
+    },
+    {
+      "path": "packages/extensions/tool-cordis/src/api-catalog.ts",
+      "category": "build",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "reason": "生成物：Cordis API 目录随 WebServer 的 CSP 服务方法（renderIndex nonce / createIndexNonce / contentSecurityPolicy）更新",
+      "removalCondition": "CSP 补丁撤销后重跑 gen-cordis-catalog 即回到上游原文；上游原生提供 CSP 时同样删除本条目"
+    },
+    {
+      "path": "packages/bundle/web-app/presets/standard.patch.yml",
+      "category": "debrand",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "reason": "去化：默认 standard 预设的 persona 以同名 scoped 段落遮蔽产品全局开场白，改为产品名并去掉 {{model}} 模型占位（会话系统提示词第一句）",
+      "removalCondition": "上游把预设 persona 改为部署方可配置（或提供部署方覆盖预设内插件的 seam）后，删除本改动"
+    },
+    {
+      "path": "packages/bundle/web-app/presets/ptc.patch.yml",
+      "category": "debrand",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "reason": "去化：ptc 预设的 persona 同样遮蔽全局开场白，改为产品名并去掉 {{model}} 模型占位",
+      "removalCondition": "上游把预设 persona 改为部署方可配置（或提供部署方覆盖预设内插件的 seam）后，删除本改动"
+    },
+    {
+      "path": "packages/bundle/web-app/presets/cordis.patch.yml",
+      "category": "debrand",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "reason": "去化：creator（cordis）预设的 persona 自述上游产品名，改为产品名并保留定制引导",
+      "removalCondition": "上游把预设 persona 改为部署方可配置（或提供部署方覆盖预设内插件的 seam）后，删除本改动"
+    },
+    {
+      "path": "apps/desktop/scripts/desktop-publication-summary.ts",
+      "category": "defect",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "reason": "生产发布审批摘要的官网安装包 URL 依赖 DOWNLOAD_PROD_ORIGIN；原实现从进程环境取值，无法接收调用方已解析的发布环境。改为显式 env 参数并复用。",
+      "removalCondition": "上游把生产 origin 作为显式函数参数/配置传入后，删除本改动"
+    },
+    {
+      "path": "apps/desktop/scripts/desktop-website-installer.ts",
+      "category": "defect",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "reason": "官网安装包校验的公开 URL 仍从进程环境读取 DOWNLOAD_PROD_ORIGIN；生产 CI 参数只存在于调用方环境时丢失。改为复用传入的发布环境。",
+      "removalCondition": "上游把生产 origin 作为显式函数参数/配置传入后，删除本改动"
+    },
+    {
+      "path": "apps/desktop/scripts/publish-desktop-ci.ts",
+      "category": "defect",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "reason": "生产发布重新构造的上传环境遗漏必填的 DOWNLOAD_PROD_ORIGIN，origin 改为必填后生产发布直接失败。补齐该字段。",
+      "removalCondition": "上游统一生产 origin 的传递方式（不再由各调用点重建环境）后，删除本改动"
+    },
+    {
+      "path": "apps/desktop/scripts/publish-desktop-rollout-ci.ts",
+      "category": "defect",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "reason": "生产放量路径重建 environment 时遗漏必填的 DOWNLOAD_PROD_ORIGIN；审批摘要的官网 URL 也未使用调用方环境，生产 rollout 会失败。补齐。",
+      "removalCondition": "上游统一生产 origin 的传递方式（不再由各调用点重建环境）后，删除本改动"
+    },
+    {
+      "path": "apps/desktop/scripts/publish-website-ci.ts",
+      "category": "defect",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "reason": "官网上传/缓存刷新使用进程环境解析 DOWNLOAD_PROD_ORIGIN，未复用调用方传入的生产环境；参数缺失时刷新失败。改为显式传递。",
+      "removalCondition": "上游把生产 origin 作为显式函数参数/配置传入后，删除本改动"
+    },
+    {
+      "path": "apps/desktop/tests/desktop-channel-version.spec.ts",
+      "category": "build",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "reason": "生产发布改为从 DOWNLOAD_PROD_ORIGIN 解析更新基址；测试夹具补齐 origin，并使用非上游示例域。",
+      "removalCondition": "上游提供等价的 origin 注入契约后，删除本改动"
+    },
+    {
+      "path": "apps/desktop/tests/desktop-edgeone.spec.ts",
+      "category": "build",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "reason": "EdgeOne 刷新配置在 origin 必填后需要测试环境提供 DOWNLOAD_PROD_ORIGIN；夹具改用非上游示例域。",
+      "removalCondition": "上游提供等价的 origin 注入契约后，删除本改动"
+    },
+    {
+      "path": "apps/desktop/tests/desktop-policy-environment.spec.ts",
+      "category": "build",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "reason": "unsigned Windows 预览与 macOS 一样在构建期省略强制更新策略；测试断言同步为两种平台均不要求 policy。",
+      "removalCondition": "上游提供 unsigned 构建省略 policy 的原生能力后，删除本改动"
+    },
+    {
+      "path": "apps/desktop/tests/desktop-publication-summary.spec.ts",
+      "category": "build",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "reason": "生产审批摘要的官网 URL 改由显式发布环境解析；测试夹具提供 DOWNLOAD_PROD_ORIGIN 并使用非上游示例域。",
+      "removalCondition": "上游提供等价的 origin 注入契约后，删除本改动"
+    },
+    {
+      "path": "apps/desktop/tests/desktop-rollout.spec.ts",
+      "category": "build",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "reason": "放量测试夹具补齐必填的 DOWNLOAD_PROD_ORIGIN，并清除测试中的上游下载域。",
+      "removalCondition": "上游提供等价的 origin 注入契约后，删除本改动"
+    },
+    {
+      "path": "apps/desktop/tests/desktop-upload-plan.spec.ts",
+      "category": "build",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "reason": "上传计划测试夹具补齐必填的 DOWNLOAD_PROD_ORIGIN，并清除测试中的上游下载域。",
+      "removalCondition": "上游提供等价的 origin 注入契约后，删除本改动"
+    },
+    {
+      "path": "apps/desktop/tests/desktop-website-installer.spec.ts",
+      "category": "build",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "reason": "官网安装包校验改为接收显式发布环境；测试传入含 DOWNLOAD_PROD_ORIGIN 的夹具。",
+      "removalCondition": "上游提供等价的 origin 注入契约后，删除本改动"
+    },
+    {
+      "path": "apps/desktop/tests/publish-website-ci.spec.ts",
+      "category": "build",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "reason": "官网发布测试夹具补齐必填的 DOWNLOAD_PROD_ORIGIN；预期快照改用非上游示例域。",
+      "removalCondition": "上游提供等价的 origin 注入契约后，删除本改动"
+    },
+    {
+      "path": "apps/desktop/tests/upload-target.spec.ts",
+      "category": "build",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "reason": "缓存刷新测试夹具补齐必填的 DOWNLOAD_PROD_ORIGIN，并清除上游下载域。",
+      "removalCondition": "上游提供等价的 origin 注入契约后，删除本改动"
+    },
+    {
+      "path": "apps/desktop/tests/upload-with-credentials.spec.ts",
+      "category": "defect",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "reason": "Windows 上杀毒/索引会短暂占用临时目录，清理增加有界重试，避免 EBUSY 造成假失败。",
+      "removalCondition": "上游测试夹具提供跨平台清理重试后，删除本改动"
+    },
+    {
+      "path": "apps/desktop/tests/windows-asar-unpack.spec.ts",
+      "category": "defect",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "reason": "Windows 上杀毒/索引会短暂占用临时目录，清理增加有界重试，避免 EBUSY 造成假失败。",
+      "removalCondition": "上游测试夹具提供跨平台清理重试后，删除本改动"
+    },
+    {
+      "path": "apps/desktop/scripts/upload-target.ts",
+      "category": "defect",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "reason": "缓存刷新配置失败提示补充必填的 DOWNLOAD_PROD_ORIGIN；origin 成为生产唯一真源后原诊断清单会漏掉根因。",
+      "removalCondition": "上游把生产 origin 纳入统一配置并给出完整诊断后，删除本改动"
+    },
+    {
+      "path": "apps/desktop/tests/cua-optional-package.spec.ts",
+      "reason": "Windows 上测试夹具优先调用 System32 bsdtar，避免 Git Bash 的 GNU tar 把 C: 路径误判为远程主机；产品运行时不使用 tar。",
+      "removalCondition": "上游测试夹具提供跨平台 tar 解析或改用 Node tar 解析后，删除本改动",
+      "category": "build",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24"
+    },
+    {
+      "path": "apps/desktop/tests/prepare-package-set.spec.ts",
+      "reason": "Windows 上测试夹具优先调用 System32 bsdtar，避免 Git Bash 的 GNU tar 把 C: 路径误判为远程主机；产品运行时不使用 tar。",
+      "removalCondition": "上游测试夹具提供跨平台 tar 解析或改用 Node tar 解析后，删除本改动",
+      "category": "build",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24"
+    },
+    {
+      "path": ".github/workflows/promote.yml",
+      "reason": "公开主仓的每日稳定通道提升 workflow：每日检查 nightly，满 7 天后把同一份字节自动提升到 stable feed；unsigned 也可提升，直接构建签名 stable 仍由 release 守卫拦截",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "product",
+      "removalCondition": "上游提供等效的 7 天稳定通道自动提升机制后，删除本改动"
+    },
+    {
+      "path": "apps/desktop/scripts/prepare-package-set.ts",
+      "category": "build",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "reason": "Windows Git Bash 的 GNU tar 会把绝对路径 C: 当成远程主机；读取 tarball manifest 改为在所在目录用 basename 调用，避免构建脚本在非 pwsh 环境失败。",
+      "removalCondition": "上游统一使用跨平台 tar API 或 System32 bsdtar 后，删除本改动"
+    },
+    {
+      "path": "apps/desktop/src/update-coordinator.ts",
+      "reason": "更新链 fail-closed：检出可装更新时对 feed/整包做发布方验签，失败即阻断下载（签名客户端必需）；插件层够不到更新检查流程",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "build",
+      "removalCondition": "上游提供更新源发布方签名验证或等价客户端校验 seam 后，删除本自发签名链改动"
+    },
+    {
+      "path": "apps/desktop/src/update-presentation.ts",
+      "reason": "更新验签失败映射为独立失败类 verify（供本地化提示），属更新状态呈现层",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "build",
+      "removalCondition": "上游提供更新源发布方签名验证或等价客户端校验 seam 后，删除本自发签名链改动"
+    },
+    {
+      "path": "apps/desktop/src/updates/release-signature.ts",
+      "reason": "客户端 Ed25519 验签模块：读取构建期内置公钥，校验 feed/整包发布方签名（更新链签名校验，产品层新增）",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "build",
+      "removalCondition": "上游提供更新源发布方签名验证或等价客户端校验 seam 后，删除本自发签名链改动"
+    },
+    {
+      "path": "apps/desktop/tests/release-signature.spec.ts",
+      "reason": "验签模块单测（正常/篡改/错钥/缺键），随 release-signature.ts 一起的新增测试",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "build",
+      "removalCondition": "上游提供更新源发布方签名验证或等价客户端校验 seam 后，删除本自发签名链改动"
+    },
+    {
+      "path": "apps/desktop/tests/release-signature-network.spec.ts",
+      "reason": "验签真实 HTTP 端到端测试（本地签 feed → 服务 → 取 → 验；篡改被拒）",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "build",
+      "removalCondition": "上游提供更新源发布方签名验证或等价客户端校验 seam 后，删除本自发签名链改动"
+    },
+    {
+      "path": "apps/desktop/tests/update-coordinator.spec.ts",
+      "reason": "协调器验签门控测试（验签失败阻断下载/通过放行/无更新不调用），随 update-coordinator 验签改动",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "build",
+      "removalCondition": "上游提供更新源发布方签名验证或等价客户端校验 seam 后，删除本自发签名链改动"
+    },
+    {
+      "path": "apps/desktop/tests/update-presentation.spec.ts",
+      "reason": "验签失败呈现单测（signatureRejected→verify→本地化文案），随 update-presentation 验签改动",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "build",
+      "removalCondition": "上游提供更新源发布方签名验证或等价客户端校验 seam 后，删除本自发签名链改动"
+    },
+    {
+      "path": "packages/client/ui-settings-general/src/types.ts",
+      "reason": "客户端更新失败类新增 verify（与主进程签名失败态对应，供指示器本地化）",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "product",
+      "removalCondition": "上游更新指示器内置验签失败失败类后，删除本产品层改动"
+    },
+    {
+      "path": "packages/client/ui-settings-general/src/client/locales.ts",
+      "reason": "更新验签失败 8 语言本地化文案（desktop.update.verifyFailed）",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "product",
+      "removalCondition": "上游更新指示器内置验签失败失败类后，删除本产品层改动"
+    },
+    {
+      "path": "packages/client/ui-settings-general/src/client/DesktopUpdateIndicator.tsx",
+      "reason": "更新指示器映射 verify→本地化文案（新增验签失败类）",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "product",
+      "removalCondition": "上游更新指示器内置验签失败失败类后，删除本产品层改动"
+    },
+    {
+      "path": "apps/desktop/src/update-failure-log.ts",
+      "reason": "默认开启的本地更新日志：复用 update-journal 脱敏白名单（仅 phase/目标版本/百分比/失败操作/固定错误码，无原始错误文本、URL、路径、请求数据），写入 logs 目录 update.log 供自诊断",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "build",
+      "removalCondition": "上游提供更新流程的本地脱敏诊断日志能力后，删除本产品层改动"
+    },
+    {
+      "path": "apps/desktop/tests/update-failure-log.spec.ts",
+      "reason": "本地更新日志单测（仅写脱敏字段、连续去重、超限轮转），随 update-failure-log.ts",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "build",
+      "removalCondition": "上游提供更新流程的本地脱敏诊断日志能力后，删除本产品层改动"
+    },
+    {
+      "path": ".github/workflows/frondova-audit-watch.yml",
+      "reason": "产品远端 CI workflow：每日供应链公告巡检——有新公告开 issue（发布前预警，不判失败）；仅审计源不可达/工具失败才判 job 失败",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "product",
+      "removalCondition": "上游提供等效的供应链公告巡检机制后，删除本改动"
+    },
+    {
+      "path": "package.json",
+      "reason": "postinstall 追加产品层 hook 包装步骤：pre-push 快进守卫装在 lefthook 生成的 hook 之外（product/release/install-push-guard.mjs），因 lefthook 会在空推送文件集时跳过 job；同时锁定 tar 8.0.5、vite 8.2.4，并以 yauzl 取代 extract-zip",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "product",
+      "removalCondition": "上游提供不受空文件集影响的 pre-push 强制运行机制并以安全解压实现替代 extract-zip 后，删除对应改动"
+    },
+    {
+      "path": ".github/workflows/frondova-checkup.yml",
+      "reason": "产品远端 CI workflow：周期体检（周日周检=钉死+全量门禁；每月 1 日豁免复核）跑在云端——本地电脑不定时开机，不适合承载定时任务；失败开 issue（状态机自动关闭），工具故障才红",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "product",
+      "removalCondition": "上游提供等效的周期体检/豁免复核云端机制后，删除本改动"
+    },
+    {
+      "path": ".github/workflows/public-gates.yml",
+      "reason": "公开快照的公开面自检：只运行公开 gates profile；非导出检出缺少标记时跳过并以 0 退出",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "product",
+      "removalCondition": "公开仓拥有独立 CI 或该 workflow 不再需要随快照发布时删除"
+    },
+    {
+      "path": "apps/desktop-host/src/cli.ts",
+      "reason": "随附 CLI 的 Web 入口：幂等合并自有 Web profile，并把 CLI 安装锚点指向 Desktop 运行时根，使 @frondova 组合/品牌插件可从安装目录解析",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "product",
+      "removalCondition": "上游提供默认 Web profile 的部署方组合扩展点后，迁移种子逻辑并删除本改动"
+    },
+    {
+      "path": "apps/cli/src/profile-boot.ts",
+      "reason": "私有环境变量 FRONDOVA_INSTALL_ANCHOR：仅 Desktop 随附 CLI 设置；裸引擎未设置时仍用上游安装锚点",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "product",
+      "removalCondition": "上游 CLI 原生支持应用自有安装锚点后，删除本改动"
+    },
+    {
+      "path": "packages/bundle/web-app/src/startup.ts",
+      "reason": "Web 子命令帮助描述读取 DSH_CLIENT_TITLE（Frondova→元多叶）；未注入的裸引擎仍回落 DeepSeek Harness，生成文档与上游快照不变",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "product",
+      "removalCondition": "上游 Web 帮助接入产品标题注入点后，删除本改动"
+    },
+    {
+      "path": "apps/desktop-host/tests/product-web-profile.spec.ts",
+      "reason": "随附 CLI Web profile 种子单测：新 profile 创建、已有 profile 只追加缺失自有 bundle",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "product",
+      "removalCondition": "上游提供默认 Web profile 的部署方组合扩展点后，迁移种子逻辑并删除本测试"
+    },
+    {
+      "path": "packages/bundle/web-app/src/index.ts",
+      "reason": "DSH_WEB_URL 环境变量描述中性化（去除上游品牌）；变量名与解析行为不变",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "product",
+      "removalCondition": "上游变量描述接入部署方可配置标题后，删除本改动"
+    },
+    {
+      "path": "apps/plugin-market-generator/src/fetchers.ts",
+      "reason": "tar 8.0.5 供应链修复：Parser 从 EventEmitter 改为 pull 式 next()/body/entryEnd，按新 API 重写内存解包；行为不变",
+      "upstreamStatus": "pending",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "defect",
+      "removalCondition": "上游将插件市场生成器迁移到 tar >= 8 后删除本改动"
+    },
+    {
+      "path": "packages/experimental/action-cards/src/index.ts",
+      "reason": "Typert/TypeScript 在 2-CPU CI 上对 type-only zod 导入解析不稳定（type symbol unknown）；改用命名空间 z.ZodType 保持同一类型，规避别名符号解析",
+      "upstreamStatus": "pending",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "defect",
+      "removalCondition": "上游确认 type-only ZodType 导入在 CI 稳定解析后删除本改动"
+    },
+    {
+      "path": "packages/typert/generator/src/analyzer.ts",
+      "reason": "CI 2-CPU TypeScript 对 zod 的 ZodType 导入不返回 declaration；对裸模块说明符回退为 external target，保持类型导入语义",
+      "upstreamStatus": "pending",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "defect",
+      "removalCondition": "上游 Typert 修复外部类型符号解析后删除本改动"
+    },
+    {
+      "path": ".agents/notes/archived/AGENTS.md",
+      "reason": "冻结档案治理说明：记录经批准的 PII 脱敏精确封印例外",
+      "upstreamStatus": "pending",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "product",
+      "removalCondition": "公开源码 PII 脱敏；上游自行脱敏并发布新基线后复核并删除本例外"
+    },
+    {
+      "path": ".agents/notes/archived/bug-fix/2026-08-23-win32-utf16-nul-truncation.md",
+      "reason": "冻结档案 PII 脱敏：第三方账号段替换为 <user>；其余文字与链接不变",
+      "upstreamStatus": "pending",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "product",
+      "removalCondition": "上游自行脱敏并发布新基线后复核并删除本例外"
+    },
+    {
+      "path": ".agents/notes/archived/bug-fix/2026-08-23-win32-utf16-nul-truncation.zh.md",
+      "reason": "冻结档案 PII 脱敏：第三方账号段替换为 <user>；其余文字与链接不变",
+      "upstreamStatus": "pending",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "product",
+      "removalCondition": "上游自行脱敏并发布新基线后复核并删除本例外"
+    },
+    {
+      "path": ".agents/notes/archived/bug-fix/2026-08-23-win32-utf16-nul-truncation.i18n.yaml",
+      "reason": "冻结档案 PII 脱敏后的双语一致性记录更新",
+      "upstreamStatus": "pending",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "product",
+      "removalCondition": "上游自行脱敏并发布新基线后复核并删除本例外"
+    },
+    {
+      "path": ".agents/notes/archived/manifest.json",
+      "reason": "冻结档案 PII 脱敏后的精确封印哈希更新",
+      "upstreamStatus": "pending",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "product",
+      "removalCondition": "上游自行脱敏并发布新基线后复核并删除本例外"
+    },
+    {
+      "path": "scripts/archived-agent-notes.ts",
+      "reason": "新增经批准的 PII 脱敏精确封印例外；原 Figma 例外保持不变",
+      "upstreamStatus": "pending",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "product",
+      "removalCondition": "上游自行脱敏或封印机制支持内容修订后删除本例外"
+    },
+    {
+      "path": "docs/postmortem/0003-web-agent-gui-feedback-loop.md",
+      "reason": "公开源码 PII 脱敏：真实账号路径改为 <user>；证据链其余内容不变",
+      "upstreamStatus": "pending",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "product",
+      "removalCondition": "上游自行脱敏并发布新基线后复核并删除本例外"
+    },
+    {
+      "path": "docs/postmortem/0003-web-agent-gui-feedback-loop.zh.md",
+      "reason": "公开源码 PII 脱敏：真实账号路径改为 <user>；证据链其余内容不变",
+      "upstreamStatus": "pending",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "product",
+      "removalCondition": "上游自行脱敏并发布新基线后复核并删除本例外"
+    },
+    {
+      "path": "docs/postmortem/0003-web-agent-gui-feedback-loop.i18n.yaml",
+      "reason": "postmortem PII 脱敏后的双语一致性记录更新",
+      "upstreamStatus": "pending",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "product",
+      "removalCondition": "上游自行脱敏并发布新基线后复核并删除本例外"
+    },
+    {
+      "path": "packages/session/session-persistence-jsonl/tests/jsonl.spec.ts",
+      "reason": "公开源码 PII 脱敏：projectKey 测试夹具中的真实账号路径改为 example；断言同步更新",
+      "upstreamStatus": "pending",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "product",
+      "removalCondition": "上游自行脱敏并发布新基线后复核并删除本例外"
+    },
+    {
+      "path": "README.i18n.yaml",
+      "reason": "产品门面双语 sidecar 重录：README 已改写为 Frondova/元多叶下游说明",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "product",
+      "removalCondition": "上游提供等效产品门面机制后删除本改动"
+    },
+    {
+      "path": "CONTRIBUTING.i18n.yaml",
+      "reason": "产品贡献门面双语 sidecar 重录：CONTRIBUTING 已改写为下游贡献说明",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "product",
+      "removalCondition": "上游提供等效产品门面机制后删除本改动"
+    },
+    {
+      "path": "packages/experimental/client-ui-cot-translation/src/index.ts",
+      "reason": "移除失效的 oxlint-disable 注释（prefer-promise-reject-errors 已不再触发），无行为变化",
+      "upstreamStatus": "pending",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "product",
+      "removalCondition": "上游同步移除该失效注释后删除本改动"
+    },
+    {
+      "path": "scripts/safe-unzip.ts",
+      "reason": "以 yauzl 3.4.0 实现安全 ZIP 解压，替代无修复版的 extract-zip；拒绝绝对/.. 路径、忽略 symlink、拒绝特殊文件与重复覆盖、保留 Unix 权限",
+      "upstreamStatus": "pending",
+      "owner": "frondova-product",
+      "reviewBy": "2027-02-24",
+      "category": "defect",
+      "removalCondition": "上游采用等效的无 symlink/穿越风险的解压实现后删除本文件",
+      "securityPatch": true
+    },
+    {
+      "path": "scripts/safe-unzip.spec.ts",
+      "reason": "安全解压的路径穿越、绝对路径、symlink 忽略与 entry 拒绝测试",
+      "upstreamStatus": "pending",
+      "owner": "frondova-product",
+      "reviewBy": "2027-02-24",
+      "category": "defect",
+      "removalCondition": "上游采用等效实现及其测试后删除本文件",
+      "securityPatch": true
+    },
+    {
+      "path": "apps/desktop/scripts/prepare-runtime.ts",
+      "reason": "Electron 运行时解压改用 scripts/safe-unzip.ts；移除 extract-zip",
+      "upstreamStatus": "pending",
+      "owner": "frondova-product",
+      "reviewBy": "2027-02-24",
+      "category": "defect",
+      "removalCondition": "上游采用安全解压实现后删除本改动",
+      "securityPatch": true
+    },
+    {
+      "path": "scripts/primary-runtime/prepare.ts",
+      "reason": "Node/Wheel ZIP 解压改用 scripts/safe-unzip.ts；移除 extract-zip，保留 wheel .data 安装路径检查",
+      "upstreamStatus": "pending",
+      "owner": "frondova-product",
+      "reviewBy": "2027-02-24",
+      "category": "defect",
+      "removalCondition": "上游采用安全解压实现后删除本改动",
+      "securityPatch": true
+    },
+    {
+      "path": "apps/desktop/tests/runtime-preparation.spec.ts",
+      "reason": "运行时准备测试改为 mock scripts/safe-unzip.ts 的 extractZipArchive",
+      "upstreamStatus": "pending",
+      "owner": "frondova-product",
+      "reviewBy": "2027-02-24",
+      "category": "build",
+      "removalCondition": "上游采用安全解压实现并同步测试后删除本改动"
+    },
+    {
+      "path": "scripts/dependency-catalog/package-lock.json",
+      "reason": "依赖目录记录升级 hono/@hono/node-server/fast-uri/ip-address/MCP SDK 到公告修复版",
+      "upstreamStatus": "pending",
+      "owner": "frondova-product",
+      "reviewBy": "2027-02-24",
+      "category": "defect",
+      "removalCondition": "上游发布包含同等修复版本的 @deepseek-ai/dsh 后重新捕获目录并删除本改动",
+      "securityPatch": true
+    },
+    {
+      "path": "scripts/dependency-catalog/resolution.json",
+      "reason": "记录批次 2 目录锁重新解析的 npm/node/platform 环境",
+      "upstreamStatus": "pending",
+      "owner": "frondova-product",
+      "reviewBy": "2027-02-24",
+      "category": "build",
+      "removalCondition": "上游重新捕获并发布目录记录后删除本改动"
+    },
+    {
+      "path": "docs/dependency-catalog.json",
+      "reason": "由批次 2 修复后的依赖目录锁生成，版本与安装位置同步",
+      "upstreamStatus": "pending",
+      "owner": "frondova-product",
+      "reviewBy": "2027-02-24",
+      "category": "build",
+      "removalCondition": "上游重新捕获并发布目录后删除本改动"
+    },
+    {
+      "path": ".github/workflows/",
+      "reason": "公开主仓使用自有产品 CI；上游 CI workflow 不进入公开树（见 public-export-policy）",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "product",
+      "removalCondition": "上游提供等效公开 CI 或产品改用上游 workflow 后删除本改动"
+    },
+    {
+      "path": ".github/workflows/ci.yml",
+      "reason": "公开主仓基础 CI：安装、typecheck、safe-unzip 测试、Python SDK 测试、公开 gates",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "build",
+      "removalCondition": "上游提供等效公开 CI 后删除本改动"
+    },
+    {
+      "path": ".github/workflows/release.yml",
+      "reason": "公开主仓发布流水线：构建、门禁、签名、CNB 更新源、GitHub Release、postflight",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "build",
+      "removalCondition": "上游提供等效发布流水线后删除本改动"
+    },
+    {
+      "path": ".github/review-ownership/README.md",
+      "reason": "Python SDK 最低版本提升到 3.11（Pillow 13 要求）",
+      "upstreamStatus": "pending",
+      "owner": "frondova-product",
+      "reviewBy": "2027-02-24",
+      "category": "defect",
+      "removalCondition": "上游将 Python 最低版本提升到 >=3.11 后删除本改动",
+      "securityPatch": true
+    },
+    {
+      "path": "docs/user/guide/python-sdk.md",
+      "reason": "Python SDK 最低版本提升到 3.11（Pillow 13 要求）",
+      "upstreamStatus": "pending",
+      "owner": "frondova-product",
+      "reviewBy": "2027-02-24",
+      "category": "defect",
+      "removalCondition": "上游将 Python 最低版本提升到 >=3.11 后删除本改动",
+      "securityPatch": true
+    },
+    {
+      "path": "docs/user/guide/python-sdk.zh.md",
+      "reason": "Python SDK 最低版本提升到 3.11（Pillow 13 要求）",
+      "upstreamStatus": "pending",
+      "owner": "frondova-product",
+      "reviewBy": "2027-02-24",
+      "category": "defect",
+      "removalCondition": "上游将 Python 最低版本提升到 >=3.11 后删除本改动",
+      "securityPatch": true
+    },
+    {
+      "path": "python/development.md",
+      "reason": "Python 贡献者流程的最低版本同步到 3.11",
+      "upstreamStatus": "pending",
+      "owner": "frondova-product",
+      "reviewBy": "2027-02-24",
+      "category": "defect",
+      "removalCondition": "上游将 Python 最低版本提升到 >=3.11 后删除本改动",
+      "securityPatch": true
+    },
+    {
+      "path": "python/development.zh.md",
+      "reason": "Python 贡献者流程的最低版本同步到 3.11",
+      "upstreamStatus": "pending",
+      "owner": "frondova-product",
+      "reviewBy": "2027-02-24",
+      "category": "defect",
+      "removalCondition": "上游将 Python 最低版本提升到 >=3.11 后删除本改动",
+      "securityPatch": true
+    },
+    {
+      "path": "python/sdk/pyproject.toml",
+      "reason": "Python SDK 最低版本 3.11；Pillow 测试依赖升到 13.0.0（GHSA 修复版）",
+      "upstreamStatus": "pending",
+      "owner": "frondova-product",
+      "reviewBy": "2027-02-24",
+      "category": "defect",
+      "removalCondition": "上游将 Python 最低版本提升到 >=3.11 且 Pillow >=13.0.0 后删除本改动",
+      "securityPatch": true
+    },
+    {
+      "path": "python/sdk-runtime/pyproject.toml",
+      "reason": "Python SDK runtime 最低版本同步到 3.11",
+      "upstreamStatus": "pending",
+      "owner": "frondova-product",
+      "reviewBy": "2027-02-24",
+      "category": "defect",
+      "removalCondition": "上游将 Python 最低版本提升到 >=3.11 后删除本改动",
+      "securityPatch": true
+    },
+    {
+      "path": "python/sdk/uv.lock",
+      "reason": "Python SDK 锁重新解析：requires-python >=3.11、Pillow 13.0.0",
+      "upstreamStatus": "pending",
+      "owner": "frondova-product",
+      "reviewBy": "2027-02-24",
+      "category": "defect",
+      "removalCondition": "上游将 Python 最低版本提升到 >=3.11 且 Pillow >=13.0.0 后重新生成并删除本改动",
+      "securityPatch": true
+    },
+    {
+      "path": "scripts/primary-runtime/prepare.spec.ts",
+      "reason": "Python wheel .data 路径归一化与 payload digest format 9 测试",
+      "upstreamStatus": "pending",
+      "owner": "frondova-product",
+      "reviewBy": "2027-02-24",
+      "category": "defect",
+      "removalCondition": "上游采用安全解压/归一化实现并同步测试后删除本改动",
+      "securityPatch": true
+    },
+    {
+      "path": ".agents/notes/implemented/CLAUDE.md",
+      "reason": "公开导出保留上游 CLAUDE 入口链接（符号链接/相对链接）",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "build",
+      "removalCondition": "公开导出策略支持原生符号链接且无需回退后删除"
+    },
+    {
+      "path": ".claude/skills",
+      "reason": "公开导出保留上游 .claude 技能入口链接",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "build",
+      "removalCondition": "公开导出策略支持原生符号链接且无需回退后删除"
+    },
+    {
+      "path": ".frondova-public-export.json",
+      "reason": "公开导出确定性标记：format/manifest/policy schema",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "build",
+      "removalCondition": "公开导出流程改用等价外部元数据后删除"
+    },
+    {
+      "path": "CLAUDE.md",
+      "reason": "公开导出保留上游 CLAUDE 入口链接",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "build",
+      "removalCondition": "公开导出策略支持原生符号链接且无需回退后删除"
+    },
+    {
+      "path": "apps/cli/tests/profiles/acp/cordis.yml",
+      "reason": "公开树产品品牌/测试配置差异",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "product",
+      "removalCondition": "上游提供等效配置或产品改用上游 fixture 后删除"
+    },
+    {
+      "path": "packages/CLAUDE.md",
+      "reason": "公开导出保留上游 CLAUDE 入口链接",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "build",
+      "removalCondition": "公开导出策略支持原生符号链接且无需回退后删除"
+    },
+    {
+      "path": "snapshots/acp/escalation-approved/",
+      "reason": "公开树品牌化 snapshot 期望差异",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "product",
+      "removalCondition": "上游 snapshot 支持产品品牌注入后删除"
+    },
+    {
+      "path": "snapshots/acp/image-compaction/",
+      "reason": "公开树品牌化 snapshot 期望差异",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "product",
+      "removalCondition": "上游 snapshot 支持产品品牌注入后删除"
+    },
+    {
+      "path": "snapshots/sdk/account-provider-signout/",
+      "reason": "公开树品牌化 snapshot 期望差异",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "product",
+      "removalCondition": "上游 snapshot 支持产品品牌注入后删除"
+    },
+    {
+      "path": "snapshots/session/agent-instructions/",
+      "reason": "公开树品牌化 snapshot 期望差异",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "product",
+      "removalCondition": "上游 snapshot 支持产品品牌注入后删除"
+    },
+    {
+      "path": "vendor/CLAUDE.md",
+      "reason": "公开导出保留上游 CLAUDE 入口链接",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "build",
+      "removalCondition": "公开导出策略支持原生符号链接且无需回退后删除"
+    }
+  ]
+}

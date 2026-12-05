@@ -881,6 +881,28 @@ describe('real Loader composition', () => {
       + '<script>(globalThis.__DSH_BOOT_READY__ ??= Promise.withResolvers()).resolve()</script>')
   })
 
+  it('carries the response nonce on every injected script', () => {
+    const html = renderIndexInjections('<head></head><body></body>', [
+      { kind: 'global', name: '__G__', value: 1 },
+      { kind: 'script', placement: 'head', text: 'head' },
+      { kind: 'script-src', placement: 'head', src: '/plugins/a.js' },
+      { kind: 'script', placement: 'body', text: 'body' },
+    ], 'n0nce')
+    for (const tag of [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>/giu)].map(match => match[0])) {
+      expect(tag).toContain('nonce="n0nce"')
+    }
+    expect(html).toContain('<script src="/plugins/a.js" nonce="n0nce"></script>')
+  })
+
+  it('rejects a raw markup row whose script would be blocked by the policy', () => {
+    expect(() => renderIndexInjections('<head></head><body></body>', [
+      { kind: 'html', placement: 'head', html: '<script>blocked()</script>' },
+    ], 'n0nce')).toThrow(/unnonced script/u)
+    expect(() => renderIndexInjections('<head></head><body></body>', [
+      { kind: 'html', placement: 'head', html: '<script nonce="n0nce">ok()</script>' },
+    ], 'n0nce')).not.toThrow()
+  })
+
   it('serves HTTPS to a verifying client and reports the https protocol', { timeout: 60_000 }, async () => {
     const fixture = await tlsFixture()
     const tls = { certFile: fixture.certFile, keyFile: fixture.keyFile }

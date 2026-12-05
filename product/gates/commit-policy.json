@@ -1,0 +1,18 @@
+{
+  "enforceAfter": "fd259514dac7186ed3f3114c7da06f71cca4e7eb",
+  "note": "提交信息规范从公开上游基线合并提交 fd259514 之后开始强制。上游历史与既有产品历史不追溯、不改写；规则见 VERSIONING.md 与 product/gates/verify-commits.mjs。",
+  "types": [
+    "feat",
+    "fix",
+    "perf",
+    "refactor",
+    "docs",
+    "test",
+    "build",
+    "ci",
+    "chore",
+    "style",
+    "revert"
+  ],
+  "subjectMaxLength": 100
+}

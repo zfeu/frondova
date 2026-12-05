@@ -74,5 +74,10 @@ export async function defaultWorkspaceDirectory(
   }
   directory = validateDocumentsDirectory(directory, platform)
   signal.throwIfAborted()
-  return paths.join(directory, 'deepseek-harness', DEFAULT_WORKSPACE_DIRECTORY)
+  // Brand folder between Documents and the default workspace. The product chain
+  // injects DSH_WORKSPACE_BRAND_DIRECTORY (data-layer `frondova`, same layer as
+  // the data root); a bare engine without injection keeps the upstream name so
+  // un-injected environments stay upstream-exact.
+  const brandDirectory = process.env.DSH_WORKSPACE_BRAND_DIRECTORY
+  return paths.join(directory, brandDirectory !== undefined && brandDirectory !== '' ? brandDirectory : 'deepseek-harness', DEFAULT_WORKSPACE_DIRECTORY)
 }

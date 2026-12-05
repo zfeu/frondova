@@ -1,0 +1,40 @@
+name: public-gates
+
+# Public tree self-check. If the export marker is absent (for example a fork with
+# the workflow file but no public-tree marker), the workflow reports "skipped" and exits 0.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  public-gates:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Detect public snapshot
+        id: snapshot
+        shell: bash
+        run: |
+          if [ -f .frondova-public-export.json ]; then
+            echo "public=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "public=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Skip non-export checkout
+        if: steps.snapshot.outputs.public != 'true'
+        run: echo "Not a public export snapshot; public gates skipped (exit 0)."
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        if: steps.snapshot.outputs.public == 'true'
+        with:
+          node-version: 24
+      - name: Run public gates
+        if: steps.snapshot.outputs.public == 'true'
+        env:
+          FRONDOVA_CI_LOG_DIR: ${{ runner.temp }}/frondova-ci
+        run: node product/release/ci-local.mjs gates --public

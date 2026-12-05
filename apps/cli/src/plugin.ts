@@ -7,10 +7,11 @@ import { withFileLock } from '@deepseek-ai/dsh-atomic-write'
 import { existsSync } from 'node:fs'
 import { mkdir } from 'node:fs/promises'
 import { join } from 'node:path'
+import { productBrandName } from './brand.ts'
 
 function requireDesktopProfile(dir: string): void {
   if (!existsSync(join(dir, 'package.json'))) {
-    throw new Error('Open DeepSeek Harness Desktop once to initialize its profile, then fully quit it before running dsh plugin --profile desktop.')
+    throw new Error(`Open ${productBrandName} Desktop once to initialize its profile, then fully quit it before running dsh plugin --profile desktop.`)
   }
 }
 

@@ -17,6 +17,17 @@ it('omits development artifacts while preserving executable modules, assets and 
     'example/index.js.map', 'example/index.mjs.map', 'example/index.cjs.map',
     'example/style.css.map', 'example/index.d.ts.map', 'example/index.d.mts.map',
     'example/index.d.cts.map', 'example/tsconfig.tsbuildinfo',
+    'example/source.ts', 'example/src/entry.ts', 'example/README.md',
+    'example/test/runtime-fixture.json', 'example/tests/fixture.js',
+    'example/runtime.test.js', 'example/runtime.spec.mjs',
+    '@agentclientprotocol/sdk/dist/acp.test.js', 'minisearch/src/MiniSearch.test.js',
+    '@anthropic-ai/sdk/.github/logo.svg',
+    '@deepseek-ai/dsh/src/bin.ts',
+    '@deepseek-ai/dsh-session/src/index.ts',
+    '@deepseek-ai/dsh-session/tests/fixture.js',
+    '@deepseek-ai/dsh-client-ui-chat/src/client/Page.tsx',
+    '@deepseek-ai/dsh-experimental-inspector/src/index.ts',
+    'openai/src/resources/skills/index.ts',
     'fs-ext/build/Release/obj/fs_ext/native.obj', 'fs-ext/build/Release/fs_ext.pdb',
     'fs-ext/build/Release/fs_ext.lib', 'fs-ext/build/Release/fs_ext.exp',
     'fs-ext/build/Release/fs_ext.iobj', 'fs-ext/build/Release/fs_ext.ipdb',
@@ -25,19 +36,30 @@ it('omits development artifacts while preserving executable modules, assets and 
     'node-pty/prebuilds/win32-arm64/conpty.node',
     'node-pty/prebuilds/linux-x64/pty.node', 'node-pty/prebuilds/darwin-x64/pty.node',
     'node-pty/prebuilds/win32-x64/conpty.pdb',
+    'node-pty/third_party/conpty/1.25.260303002/win10-arm64/OpenConsole.exe',
     '@koromix/koffi-win32-x64/win32_x64/koffi.lib',
     '@mixmark-io/domino/test/entities.html',
     '@mixmark-io/domino/.yarn/plugins/@yarnpkg/plugin-version.cjs',
     '@mixmark-io/domino/.yarn/versions/release.yml',
     '@deepseek-ai/libreoffice-kit-wasm/assets/soffice.data',
     '@deepseek-ai/libreoffice-kit-darwin-arm64/bin/dsoffice',
+    '@deepseek-ai/libreoffice-kit/frame-forwarding/prebuilds/darwin-arm64/frame-forwarding.node',
+    '@deepseek-ai/libreoffice-kit/frame-forwarding/prebuilds/darwin-arm64/libdsh_frame_forwarding_sdk.a',
+    '@deepseek-ai/libreoffice-kit/frame-forwarding/prebuilds/darwin-arm64/manifest.json',
+    '@deepseek-ai/libreoffice-kit/frame-forwarding/prebuilds/darwin-x64/frame-forwarding.node',
+    '@deepseek-ai/libreoffice-kit/frame-forwarding/prebuilds/win32-arm64/frame-forwarding.node',
+    '@deepseek-ai/libreoffice-kit/frame-forwarding/prebuilds/win32-arm64/dsh_frame_forwarding_sdk.lib',
+    '@deepseek-ai/libreoffice-kit/frame-forwarding/prebuilds/win32-x64/dsh_frame_forwarding_sdk.lib',
+    '@deepseek-ai/dsh-agent-preset/skills/dsh-doc/SKILL.md',
+    '@deepseek-ai/dsh-agent-preset/skills/dsh-doc/references/packages.md',
+    'node-pty/third_party/conpty-notes/README.md',
+    'openai/README.md',
     '.modules.yaml', '.pnpm-workspace-state-v1.json', '.bin/tool', '.pnpm/cache',
   ]
   const retained = [
     'example/index.js', 'example/index.cjs', 'example/index.mjs', 'example/worker.js',
-    'example/source.ts', 'example/src/entry.ts', 'example/test/runtime-fixture.json',
     'example/locale.json', 'example/data.map', 'example/module.wasm',
-    'example/package.json', 'example/LICENSE', 'example/NOTICE', 'example/README.md',
+    'example/package.json', 'example/LICENSE', 'example/NOTICE',
     'example/native.lib', 'example/native.obj', 'example/symbols.pdb',
     'fs-ext/build/Release/fs_ext.node', 'fs-ext/build/Release/runtime.dll',
     'node-pty/prebuilds/win32-x64/conpty.node',
@@ -45,20 +67,29 @@ it('omits development artifacts while preserving executable modules, assets and 
     'node-pty/prebuilds/win32-x64/conpty/conpty.dll',
     'node-pty/prebuilds/win32-x64/conpty/OpenConsole.exe',
     'node-pty/third_party/conpty/win10-x64/OpenConsole.exe',
+    'node-pty/third_party/conpty/1.25.260303002/win10-x64/OpenConsole.exe',
     '@koromix/koffi-win32-x64/win32_x64/koffi.node',
     '@mixmark-io/domino/lib/HTMLParser.js', '@mixmark-io/domino/lib/EntityParser.js',
     '@mixmark-io/domino/LICENSE', '@mixmark-io/domino/package.json',
     'example/.yarn/runtime.cjs', '@mixmark-io/domino/.yarn-data.json',
     '@img/sharp-win32-x64/lib/libvips-42.dll',
+    '@deepseek-ai/libreoffice-kit/frame-forwarding/index.mjs',
+    '@deepseek-ai/libreoffice-kit/frame-forwarding/prebuilds/win32-x64/frame-forwarding.node',
+    '@deepseek-ai/libreoffice-kit/frame-forwarding/prebuilds/win32-x64/manifest.json',
     '@deepseek-ai/libreoffice-kit-win32-x64/bin/dsoffice.exe',
     '@deepseek-ai/libreoffice-kit-win32-x64/sources/core-source.json',
     '@deepseek-ai/libreoffice-kit-win32-x64/licenses/MPL-2.0.txt',
     '@deepseek-ai/dsh/lib/index.js', '@deepseek-ai/dsh/lib/bin.js',
-    '@deepseek-ai/dsh-session/lib/index.js',
-    '@deepseek-ai/dsh/src/bin.ts', '@deepseek-ai/dsh/docs/architecture.md',
+    '@deepseek-ai/dsh-agent-preset/lib/index.js',
+    '@deepseek-ai/dsh-agent-preset/skills/other-skill/SKILL.md',
+    '@deepseek-ai/dsh-creation-recommendations/skills/personalized-pages.md',
+    '@deepseek-ai/dsh-skill-office/assets/guide.md',
+    '@deepseek-ai/libreoffice-kit/licenses/MPL-2.0.md',
+    '@deepseek-ai/dsh/docs/architecture.md',
     '@deepseek-ai/dsh/docs/upgrade-guide/v0.2.0/example/guide.md',
-    '@deepseek-ai/dsh-session/src/index.ts',
-    '@deepseek-ai/dsh-client-ui-chat/src/client/Page.tsx',
+    '@deepseek-ai/dsh-experimental-forge-bundle/docs/DETAIL.md',
+    '@deepseek-ai/dsh-experimental-inspector/lib/devtools/panel/index.js',
+    '@deepseek-ai/dsh-session/lib/index.js',
   ]
   try {
     const runtime = runtimeFixture(source)
@@ -86,8 +117,17 @@ it('applies package-specific rules inside scoped and nested dependency container
   expect(desktopRuntimeFileExclusion('outer/node_modules/@mixmark-io/domino/.yarn/plugin.cjs', windows, 'win32-x64')).toBeDefined()
   expect(desktopRuntimeFileExclusion('@mixmark-io/domino/.yarn', windows, 'win32-x64')).toBeDefined()
   expect(desktopRuntimeFileExclusion('outer\\node_modules\\node-pty\\prebuilds\\win32-arm64\\conpty.node', windows, 'win32-x64')).toBeDefined()
-  expect(desktopRuntimeFileExclusion('outer/node_modules/unrelated/test/data.html', windows, 'win32-x64')).toBeUndefined()
+  expect(desktopRuntimeFileExclusion('@deepseek-ai/libreoffice-kit/frame-forwarding/prebuilds/win32-arm64/frame-forwarding.node', windows, 'win32-x64')).toBeDefined()
+  expect(desktopRuntimeFileExclusion('@deepseek-ai/libreoffice-kit/frame-forwarding/prebuilds/win32-x64/dsh_frame_forwarding_sdk.lib', windows, 'win32-x64')).toBeDefined()
+  expect(desktopRuntimeFileExclusion('outer\\node_modules\\@deepseek-ai\\libreoffice-kit\\frame-forwarding\\prebuilds\\darwin-x64\\frame-forwarding.node', windows, 'win32-x64')).toBeDefined()
+  expect(desktopRuntimeFileExclusion('@deepseek-ai/libreoffice-kit/frame-forwarding/prebuilds/win32-x64/frame-forwarding.node', windows, 'win32-x64')).toBeUndefined()
+  expect(desktopRuntimeFileExclusion('@deepseek-ai/libreoffice-kit/frame-forwarding/prebuilds/win32-x64/manifest.json', windows, 'win32-x64')).toBeUndefined()
+  expect(desktopRuntimeFileExclusion('outer/node_modules/unrelated/test/data.html', windows, 'win32-x64')).toBeDefined()
   expect(desktopRuntimeFileExclusion('outer/fs-ext/build/Release/fs_ext.lib', windows, 'win32-x64')).toBeUndefined()
+  expect(desktopRuntimeFileExclusion('@deepseek-ai/dsh-agent-preset/skills/dsh-doc/SKILL.md', windows, 'win32-x64')).toBeDefined()
+  expect(desktopRuntimeFileExclusion('outer\\node_modules\\@deepseek-ai\\dsh-agent-preset\\skills\\dsh-doc\\references\\packages.md', windows, 'win32-x64')).toBeDefined()
+  expect(desktopRuntimeFileExclusion('@deepseek-ai/dsh-agent-preset/skills/other-skill/SKILL.md', windows, 'win32-x64')).toBeUndefined()
+  expect(desktopRuntimeFileExclusion('@deepseek-ai/dsh-agent-preset/lib/index.js', windows, 'win32-x64')).toBeUndefined()
 })
 
 it('retains native prebuilds for the selected macOS architecture', () => {
@@ -95,13 +135,16 @@ it('retains native prebuilds for the selected macOS architecture', () => {
   expect(desktopRuntimeFileExclusion('node-pty/prebuilds/darwin-arm64/pty.node', mac, 'darwin-arm64')).toBeUndefined()
   expect(desktopRuntimeFileExclusion('node-pty/prebuilds/darwin-x64/pty.node', mac, 'darwin-arm64')).toBeDefined()
   expect(desktopRuntimeFileExclusion('node-pty/prebuilds/win32-x64/conpty.node', mac, 'darwin-arm64')).toBeDefined()
+  expect(desktopRuntimeFileExclusion('@deepseek-ai/libreoffice-kit/frame-forwarding/prebuilds/darwin-arm64/frame-forwarding.node', mac, 'darwin-arm64')).toBeUndefined()
+  expect(desktopRuntimeFileExclusion('@deepseek-ai/libreoffice-kit/frame-forwarding/prebuilds/darwin-arm64/libdsh_frame_forwarding_sdk.a', mac, 'darwin-arm64')).toBeDefined()
+  expect(desktopRuntimeFileExclusion('@deepseek-ai/libreoffice-kit/frame-forwarding/prebuilds/win32-arm64/frame-forwarding.node', mac, 'darwin-arm64')).toBeDefined()
 })
 
 it.each([
   ['darwin', 'arm64'], ['darwin', 'x64'],
   ['linux', 'arm64'], ['linux', 'x64'],
   ['win32', 'arm64'], ['win32', 'x64'],
-] as const)('copies ConPTY sources only for Windows targets (%s/%s)', (platform, arch) => {
+] as const)('copies only the selected architecture of ConPTY sources for Windows targets (%s/%s)', (platform, arch) => {
   const root = mkdtempSync(join(tmpdir(), 'desktop-conpty-policy-'))
   try {
     const source = join(root, 'source')
@@ -117,7 +160,7 @@ it.each([
       ...native.map(file => `node-pty/prebuilds/${platform}-${arch}/${file}`),
       ...native.map(file => `node-pty/build/Release/${file}`),
       'node-pty/lib/index.js', 'node-pty/LICENSE',
-      'node-pty/third_party/conpty-notes/README.md', 'node-pty/third_party/conpty.dll',
+      'node-pty/third_party/conpty.dll',
       'other/third_party/conpty/conpty.dll',
     ]
     for (const prefix of prefixes) {
@@ -136,12 +179,13 @@ it.each([
         ) === undefined
       },
     })
+    const expectedConpty = platform === 'win32' ? conpty.filter(path => path.includes(`win10-${arch}/`)) : []
     for (const prefix of prefixes) {
       expect(existsSync(join(output, prefix, 'node-pty/third_party/conpty'))).toBe(platform === 'win32')
       for (const path of conpty) {
-        expect(existsSync(join(output, prefix, path)), `${prefix}${path}`).toBe(platform === 'win32')
+        expect(existsSync(join(output, prefix, path)), `${prefix}${path}`).toBe(expectedConpty.includes(path))
       }
-      for (const path of [...retained, ...(platform === 'win32' ? conpty : [])]) {
+      for (const path of [...retained, ...expectedConpty]) {
         expect(readFileSync(join(output, prefix, path), 'utf8')).toBe(`payload:${prefix}${path}`)
       }
       for (const path of conpty) {

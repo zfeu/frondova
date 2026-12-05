@@ -1,0 +1,149 @@
+# 周期体检（云端，2026-12-01 起替代本地 Windows 计划任务——本机不定时开机，不适合承载定时任务）：
+#   每周日 10:00（北京）：根构建（全仓可编译性）→ ci-local checkup（钉死 + 全量门禁；
+#                       构建组合/闭包门禁依赖 lib 产物，全新检出必须先构建；产物类门禁无 win-unpacked 时跳过）
+#   每月 1 日 09:30（北京）：ci-local waivers（allowlist 到期 + 品牌策略/豁免到期复核）
+# 多 cron 用 github.event.schedule 区分（官方文档示例同法）；手动触发默认两项都跑。
+# 状态机：失败 → 开/更新 issue（含日志尾部与 run 链接）；恢复 → 自动关闭；工具故障才红。
+name: frondova-checkup
+
+on:
+  schedule:
+    # 周日 10:00 北京时间（官方 schedule 支持 IANA 时区）
+    - cron: '0 10 * * 0'
+      timezone: Asia/Shanghai
+    # 每月 1 日 09:30 北京时间
+    - cron: '30 9 1 * *'
+      timezone: Asia/Shanghai
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: '运行哪一项'
+        type: choice
+        options: [all, checkup, waivers]
+        default: all
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: frondova-checkup
+  cancel-in-progress: false
+
+jobs:
+  checkup:
+    # 周检：sync-verify --no-tests（钉死 + 全量门禁；产物类门禁无产物时跳过）
+    if: >-
+      (github.event_name == 'schedule' && github.event.schedule == '0 10 * * 0') ||
+      (github.event_name == 'workflow_dispatch' && (inputs.mode == 'all' || inputs.mode == 'checkup'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
+      - name: Enable corepack (pnpm from packageManager)
+        run: corepack enable
+      - name: Install dependencies (docsync 生成器需要)
+        run: pnpm install --frozen-lockfile
+      - name: Build root and product-layer artifacts (compile check for source-plane gates)
+        env:
+          FRONDOVA_RELEASE_PUBLIC_KEY: ${{ vars.FRONDOVA_RELEASE_PUBLIC_KEY }}
+        run: node product/release/build-product.mjs
+      - name: Run weekly checkup
+        id: run
+        # 0=通过 其它=体检失败（业务发现→issue）；脚本崩溃同样进 issue（附日志），不静默。
+        continue-on-error: true
+        run: |
+          set +e
+          node product/release/ci-local.mjs checkup 2>&1 | tee "$RUNNER_TEMP/out.log"
+          code=${PIPESTATUS[0]}
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          exit 0
+      - name: Act on checkup result
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          repo="${{ github.repository }}"
+          code='${{ steps.run.outputs.code }}'
+          existing=$(gh issue list --repo "$repo" --state open --search '周检失败 in:title' --json number --jq '.[0].number // empty')
+          if [ "$code" = "0" ]; then
+            if [ -n "$existing" ]; then gh issue close "$existing" --repo "$repo" --comment '周检已恢复通过，自动关闭。'; fi
+            exit 0
+          fi
+          if [ -z "$code" ]; then echo '体检步骤未执行（工具故障）'; exit 1; fi
+          body=$(printf '周期体检（checkup：钉死 + 全量门禁）失败，退出码 %s。\n\n```\n%s\n```\n\nRun: https://github.com/%s/actions/runs/%s\n\n处理见 product/docs/ci.md；恢复通过后本 issue 自动关闭。' "$code" "$(tail -n 60 "$RUNNER_TEMP/out.log")" "$repo" '${{ github.run_id }}')
+          if [ -n "$existing" ]; then gh issue edit "$existing" --repo "$repo" --body "$body"; else
+            gh issue create --repo "$repo" --title '周检失败（周期体检）' --body "$body" --label upstream-sync 2>/dev/null || \
+            gh issue create --repo "$repo" --title '周检失败（周期体检）' --body "$body"
+          fi
+      - name: Write summary
+        if: always()
+        run: |
+          {
+            echo '## frondova-checkup / 周检'
+            echo ''
+            echo "- trigger: ${{ github.event_name }} / ${{ github.event.schedule }}"
+            echo "- exit: ${{ steps.run.outputs.code }} (0=通过, 其它=issue)"
+            echo ''
+            echo '```'
+            tail -n 30 "$RUNNER_TEMP/out.log" 2>/dev/null || echo '(no output)'
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  waivers:
+    # 月度豁免复核：allowlist 到期 + 品牌策略/露出面通道（纯 node/git，无需安装依赖）
+    if: >-
+      (github.event_name == 'schedule' && github.event.schedule == '30 9 1 * *') ||
+      (github.event_name == 'workflow_dispatch' && (inputs.mode == 'all' || inputs.mode == 'waivers'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
+      - name: Run monthly waiver review
+        id: run
+        continue-on-error: true
+        run: |
+          set +e
+          node product/release/ci-local.mjs waivers 2>&1 | tee "$RUNNER_TEMP/out.log"
+          code=${PIPESTATUS[0]}
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          exit 0
+      - name: Act on waiver result
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          repo="${{ github.repository }}"
+          code='${{ steps.run.outputs.code }}'
+          existing=$(gh issue list --repo "$repo" --state open --search '豁免到期复核失败 in:title' --json number --jq '.[0].number // empty')
+          if [ "$code" = "0" ]; then
+            if [ -n "$existing" ]; then gh issue close "$existing" --repo "$repo" --comment '豁免复核已恢复通过，自动关闭。'; fi
+            exit 0
+          fi
+          if [ -z "$code" ]; then echo '复核步骤未执行（工具故障）'; exit 1; fi
+          body=$(printf '月度豁免复核（allowlist 到期 / 品牌策略与露出面通道）失败，退出码 %s。\n\n```\n%s\n```\n\nRun: https://github.com/%s/actions/runs/%s\n\n处理见 product/docs/ci.md；恢复通过后本 issue 自动关闭。' "$code" "$(tail -n 60 "$RUNNER_TEMP/out.log")" "$repo" '${{ github.run_id }}')
+          if [ -n "$existing" ]; then gh issue edit "$existing" --repo "$repo" --body "$body"; else
+            gh issue create --repo "$repo" --title '豁免到期复核失败' --body "$body" --label upstream-sync 2>/dev/null || \
+            gh issue create --repo "$repo" --title '豁免到期复核失败' --body "$body"
+          fi
+      - name: Write summary
+        if: always()
+        run: |
+          {
+            echo '## frondova-checkup / 月度豁免复核'
+            echo ''
+            echo "- trigger: ${{ github.event_name }} / ${{ github.event.schedule }}"
+            echo "- exit: ${{ steps.run.outputs.code }} (0=通过, 其它=issue)"
+            echo ''
+            echo '```'
+            tail -n 30 "$RUNNER_TEMP/out.log" 2>/dev/null || echo '(no output)'
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

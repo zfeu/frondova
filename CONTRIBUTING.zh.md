@@ -1,23 +1,31 @@
-# 贡献
+# 参与贡献
 
 [English](CONTRIBUTING.md) | 中文
 
-感谢你愿意为 DeepSeek Harness 作出贡献！
+元多叶（Frondova）是 DeepSeek Harness（DSH）的独立下游发行版。上游引擎仍是事实源；本仓库增加元多叶产品层。
 
-我们深信开源社区的力量，这份信念从项目最初就塑造着 DeepSeek Harness。
+## 在哪里报告
 
-DeepSeek Harness 仍处于早期阶段，并在积极开发中。很抱歉，我们目前无法接受外部 PR（Pull Request）。不过，贡献代码远非帮助本仓库建设的唯一途径。你还可以通过许多其他方式参与进来：
+- 元多叶产品层缺陷、打包问题、桌面行为、文档与发布验证：在本仓库开 issue。
+- 上游 DSH 引擎缺陷：只有在未修改的 DSH 中可复现时，才提交给[上游项目](https://github.com/deepseek-ai/deepseek-harness)。
+- 安全漏洞：使用 GitHub 私密漏洞报告，不要开公开 issue。见 [SECURITY.md](SECURITY.md)。
 
-- 在 GitHub Discussions 中发现并报告问题或 bug：
-  - 为你希望引起团队关注的讨论投票。我们的团队规模很小，可能无法回复每个帖子，但我们会持续关注，并在分配资源时将这些讨论纳入考虑。
-- 为生态系统作出贡献：
-  - 创建令你感兴趣的插件，并分享给其他人：
-    - 为你的 GitHub 项目添加 `dsh-plugin` 话题，让其他人更容易找到你的插件。
-  - 撰写有关 DeepSeek Harness 的博客文章和操作指南。
-  - 回答问题并帮助其他社区成员。
+不要在 issue、日志或截图中粘贴凭据、令牌、私有 feed、本机绝对路径或个人账号信息。
 
-DeepSeek Harness 的设计支持深度定制。我们并不认为官方仓库中的包天然就比社区开发的包更重要。你可以将本仓库看作一种理念、一份官方示例以及一处灵感来源，而不是我们要求社区遵循的方向。
+## Pull request
 
-我们已经看到社区中涌现出令人期待的项目，也希望生态系统继续沿着自己的方向发展。
+本项目围绕上游发布维护，是下游发行版。当前阶段不接受外部 pull request。你可以按 MIT 许可证 fork 并维护自己的下游。若想提出产品层改动，请先开 issue 讨论。
 
-探索未至之境。
+## 开发
+
+先读 [README](README.zh.md) 与 `docs/` 下的上游引擎文档。产品层改动放在 `product/` 或 `apps/desktop/`；提交改动前运行仓库中可用的检查。
+
+## 范围
+
+- 保持上游包与契约不变；产品改动放在 `product/`、`apps/desktop/` 或文档化的产品层。
+- 不要向 tracked 文件加入本机路径、个人标识、凭据或私有发布基础设施。
+- 第三方组件保留各自许可证；见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+
+## 许可证
+
+提交产品层代码即表示同意其按本仓库的 MIT 许可证提供。上游与第三方组件仍按各自原始许可证授权。

@@ -1,11 +1,11 @@
 {
-  "name": "DeepSeek Harness",
-  "short_name": "DSH",
+  "name": "元多叶",
+  "short_name": "元多叶",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#ffffff",
+  "background_color": "#F5F6F7",
+  "theme_color": "#16181C",
   "icons": [
     {
       "src": "icon-192.png",

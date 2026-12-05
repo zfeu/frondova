@@ -87,7 +87,7 @@ export const es = {
   'statusCount.interrupted': 'Interrumpido {count}',
   'member.empty': 'Nombre de miembro vacío',
   'member.open': 'Abrir {name}',
-  'status.running': 'corriendo',
+  'status.running': 'en ejecución',
   'status.completed': 'Completado',
   'status.failed': 'Fallido',
   'status.cancelled': 'Cancelado',

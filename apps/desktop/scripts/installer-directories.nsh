@@ -12,8 +12,11 @@ Var dshRestoreError
 Var dshDirectoryLogDirectory
 Var dshRecoveryStopped
 
-; MoveFileEx preserves the destination and exposes the Windows error before rollback changes it.
-; Open files inside a directory can make its rename return access denied (5).
+; MoveFileEx preserves the destination; success is judged by the API's boolean
+; return ($1), never by GetLastError - Win32 does not define last error on the
+; success path, so a stale lock error (5/32/33) from an earlier failed attempt
+; would otherwise turn a succeeded retry into a spurious rollback. Open files
+; inside a directory can make its rename return access denied (5).
 !macro dshDirectoryOperation SOURCE DESTINATION RESULT PHASE
   Push $0
   Push $1
@@ -26,15 +29,17 @@ Var dshRecoveryStopped
       System::Call 'kernel32::MoveFileExW(w "${SOURCE}", w "${DESTINATION}", i 0) i.r1 ?e'
     ${EndIf}
     Pop ${RESULT}
-    ${If} "${DESTINATION}" == ""
-      ${If} ${RESULT} == 2
-      ${OrIf} ${RESULT} == 3
-        StrCpy $1 1
-      ${EndIf}
-    ${EndIf}
+    ; The boolean return decides success; ?e is only meaningful when it failed.
     ${If} $1 != 0
       StrCpy ${RESULT} 0
       ${ExitDo}
+    ${EndIf}
+    ${If} "${DESTINATION}" == ""
+      ${If} ${RESULT} == 2
+      ${OrIf} ${RESULT} == 3
+        StrCpy ${RESULT} 0
+        ${ExitDo}
+      ${EndIf}
     ${EndIf}
     ClearErrors
     FileOpen $2 "$PLUGINSDIR\directory-operations.log" a

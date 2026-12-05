@@ -1,11 +1,14 @@
 /** Persist redacted packaging evidence and terminate the owned stage tree on fatal signing failures. */
 import { randomUUID } from 'node:crypto'
 import { spawn } from 'node:child_process'
-import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { StringDecoder } from 'node:string_decoder'
 
 const FATAL_NOTIFICATION = 'DSH_DESKTOP_PACKAGING_FATAL'
+
+/** Evidence beyond the newest runs is only kept while it may still belong to an active build. */
+const PACKAGING_RUN_KEEP = 40
 
 /**
  * Append one credential-free event before its corresponding operation starts.
@@ -63,9 +66,28 @@ export function packagingOutputRedactor(secrets, emit) {
  * @param {{parallel?: boolean, secrets?: readonly string[]}} settings Parallel stages are opt-in; secrets include credentials removed from child environments.
  * @returns {{directory: string, run: (stage: string, executable: string, args: readonly string[], options: {cwd: string, env: NodeJS.ProcessEnv, timeoutMs?: number}) => Promise<void>, finish: (success: boolean) => void}} Owned run supervisor; an optional stage deadline records timeout independently of exit status and awaits termination.
  */
+/**
+ * Retire run records past the retention window. Runs from the last day are
+ * never touched: a concurrent build may still be writing its journal there.
+ * @param {string} root Parent directory of timestamped run records.
+ * @returns {void}
+ */
+function prunePackagingRuns(root) {
+  let entries = []
+  try { entries = readdirSync(root, { withFileTypes: true }).filter(entry => entry.isDirectory()) } catch { /* nothing retained yet */ }
+  const cutoff = Date.now() - 24 * 60 * 60 * 1000
+  for (const entry of entries.sort((left, right) => right.name.localeCompare(left.name)).slice(PACKAGING_RUN_KEEP)) {
+    try {
+      const path = join(root, entry.name)
+      if (statSync(path).mtimeMs < cutoff) rmSync(path, { recursive: true, force: true, maxRetries: 3 })
+    } catch { /* a run owned by a concurrent build stays */ }
+  }
+}
+
 export function createPackagingRun(root, metadata, settings = {}) {
   const started = performance.now()
   mkdirSync(root, { recursive: true })
+  prunePackagingRuns(resolve(root))
   const directory = realpathSync(mkdtempSync(join(resolve(root), `${new Date().toISOString().replaceAll(':', '-')}-`)))
   for (const name of ['events.jsonl', 'stdout.log', 'stderr.log']) {
     writeFileSync(join(directory, name), '', { flag: 'wx', mode: 0o600 })

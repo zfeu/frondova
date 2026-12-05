@@ -43,8 +43,11 @@ console.log('desktop-node-script-ok')
 `)
     const environment = Object.fromEntries(Object.entries(process.env).filter(([name]) => /^(?:systemroot|windir|comspec|LD_LIBRARY_PATH)$/iu.test(name)))
     const systemBin = process.platform === 'win32' ? join(process.env.SystemRoot, 'System32') : '/usr/bin:/bin'
-    const run = args => execFileSync(process.execPath, ['--expose-internals', pnpm, ...args], {
-      cwd: scratch, encoding: 'utf8', timeout: 45_000, windowsHide: true,
+    // frondova: win32 junction workaround —— 与 scripts/prepare-dsh.ts 同理：pnpm 会在
+    // store 内创建指向项目目录的 junction，而 Windows 不允许在被进程作为 cwd 持有的目录
+    // 上创建指向它的 junction（EBUSY）。因此 cwd 取父目录，项目路径改由 --dir 传入。
+    const run = args => execFileSync(process.execPath, ['--expose-internals', pnpm, `--dir=${scratch}`, ...args], {
+      cwd: tmpdir(), encoding: 'utf8', timeout: 45_000, windowsHide: true,
       env: { ...environment, pnpm_config_verify_deps_before_run: 'false',
         ELECTRON_RUN_AS_NODE: '1', DSH_DESKTOP_NODE_EXECUTABLE: process.execPath,
         PATH: `${join(resourcesRuntime, 'bin')}${delimiter}${systemBin}`,

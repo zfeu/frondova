@@ -1,0 +1,246 @@
+{
+  "schema": "frondova-public-export-policy/2",
+  "note": "公开主仓策略。exclude 命中的路径不进入公开导出：内部交接/审计/发布手册、私有部署与推送工具、冻结工程笔记、私有/上游 CI 工作流与 self-hosted 模板。keep 显式保留公开主仓自有的发布/维护工作流与已脱敏文档，并优先于 exclude；同时保留原始 exclude 条目以记录排除条件，因此 keep 命中不等于放宽自检规则。required 强制关键文件存在。referenceScan 只检查读者面文档（.md）与入口清单（package.json/Makefile/lefthook.yml）是否引用被排除的具体文件或产品自有工作流文件名，防止公开树断链/失效命令；实现代码与内部 gate 台账不在该规则内。rules.placeholderUsers 只登记通用占位名，禁止登记真实用户名或凭据值。导出会写入确定性的 .frondova-public-export.json 标记，公开 profile 依赖该标记；manifest 使用 frondova-public-manifest/2（含每文件 SHA-256）。",
+  "exclude": [
+    {
+      "path": "product/docs/handoff.md",
+      "reason": "内部交接卡：含本机工作区书写约定与凭据文件位置"
+    },
+    {
+      "path": "product/docs/public-readiness.md",
+      "reason": "内部公开就绪审计：含私有仓安全设置现状与历史 PII 摘要"
+    },
+    {
+      "path": "product/docs/security-audit.md",
+      "reason": "内部安全审计：含私有仓设置、凭据位置与旧资产洁净度结论"
+    },
+    {
+      "path": "product/docs/release-runbook.md",
+      "reason": "内部发布/回滚手册：含凭据位置、unsigned stable 策略与版本保留策略"
+    },
+    {
+      "path": "product/docs/ci.md",
+      "reason": "内部 CI 运维指南：含私有 runner、令牌与周期任务细节"
+    },
+    {
+      "prefix": "product/docs/remote/",
+      "reason": "私有部署与远端 CI 指南（建私有库、推送、镜像备份），不面向公开"
+    },
+    {
+      "prefix": "product/notes/",
+      "reason": "冻结工程笔记：历史决策含本机路径与凭据名称，按纪律不改，默认不公开"
+    },
+    {
+      "prefix": "product/ci/",
+      "reason": "私有远端引导/推送/预检工具：含凭据位置与私有仓操作"
+    },
+    {
+      "path": "product/README.md",
+      "reason": "产品层说明仍含私有仓、保留期与外部看门狗等运维细节，待改写为公开说明后再纳入"
+    },
+    {
+      "prefix": ".github/workflows/",
+      "reason": "私有发布与上游 CI 工作流不进入公开源码快照；公开仓后续另建最小 CI"
+    },
+    {
+      "path": "product/release/generate-release-key.mjs",
+      "reason": "生成发布签名密钥的离线运维脚本，公开无用途"
+    },
+    {
+      "path": "product/release/upstream-sync.mjs",
+      "reason": "私有上游同步自动化：仓库 API、令牌与工作流调度"
+    },
+    {
+      "path": "product/release/sync-heartbeat.mjs",
+      "reason": "私有工作流运行心跳看守，属内部 CI 运维"
+    },
+    {
+      "path": "product/release/sync-rehearse.mjs",
+      "reason": "上游同步预演，与私有同步工作流联动"
+    },
+    {
+      "path": "product/release/upstream-watch.mjs",
+      "reason": "上游同步候选版本检测，服务于私有同步工作流"
+    },
+    {
+      "path": "product/docs/ci.yml.example",
+      "reason": "内部 self-hosted runner CI 模板，依赖私有库与运行器"
+    }
+  ],
+  "keep": [
+    {
+      "path": ".github/workflows/public-gates.yml",
+      "reason": "公开自检：运行公开 gates profile"
+    },
+    {
+      "path": ".github/workflows/ci.yml",
+      "reason": "公开主仓基础 CI：安装、typecheck、公开 gates"
+    },
+    {
+      "path": ".github/workflows/release.yml",
+      "reason": "公开主仓发布流水线：构建、门禁、签名、CNB 更新源、GitHub Release"
+    },
+    {
+      "path": ".github/workflows/promote.yml",
+      "reason": "公开主仓 stable 提升：满 7 天后复制同一份字节的元数据"
+    },
+    {
+      "path": ".github/workflows/frondova-gates.yml",
+      "reason": "公开主仓快速产品门禁：完整历史 + 12 项快速检查"
+    },
+    {
+      "path": ".github/workflows/frondova-upstream-sync.yml",
+      "reason": "公开主仓上游同步：官方来源校验、同步 PR、构建级验证、干净才自动合并"
+    },
+    {
+      "path": ".github/workflows/frondova-sync-watch.yml",
+      "reason": "公开主仓周期任务心跳看守：同步、巡检、周检、提升失联告警"
+    },
+    {
+      "path": ".github/workflows/frondova-audit-watch.yml",
+      "reason": "公开主仓每日供应链公告巡检"
+    },
+    {
+      "path": ".github/workflows/frondova-checkup.yml",
+      "reason": "公开主仓周检与月度豁免复核"
+    },
+    {
+      "path": "product/release/upstream-sync.mjs",
+      "reason": "公开上游同步来源校验（仅 GH_TOKEN/GITHUB_TOKEN，无本地凭据）"
+    },
+    {
+      "path": "product/release/upstream-watch.mjs",
+      "reason": "公开上游 rc/stable 候选版本检测"
+    },
+    {
+      "path": "product/release/sync-heartbeat.mjs",
+      "reason": "公开周期任务心跳判定"
+    },
+    {
+      "path": "product/release/sync-rehearse.mjs",
+      "reason": "公开上游同步预演"
+    },
+    {
+      "path": "product/docs/ci.md",
+      "reason": "公开 CI 与周期任务说明（无私有 runner/凭据）"
+    },
+    {
+      "path": "product/docs/handoff.md",
+      "reason": "公开维护交接卡（无本地路径/凭据/内部 notes）"
+    },
+    {
+      "path": "product/docs/upstream-sync.md",
+      "reason": "公开上游同步契约与基线"
+    },
+    {
+      "path": "product/docs/patch-inventory.md",
+      "reason": "公开补丁/安全偏离口径清单"
+    }
+  ],
+  "required": [
+    "LICENSE",
+    "THIRD_PARTY_NOTICES.md",
+    "README.md",
+    "SECURITY.md",
+    "package.json",
+    "pnpm-lock.yaml",
+    "pnpm-workspace.yaml",
+    "apps/desktop/package.json",
+    "product/version.json",
+    "product/docs/maintenance.md",
+    ".github/workflows/public-gates.yml",
+    ".github/workflows/ci.yml",
+    ".github/workflows/release.yml",
+    ".github/workflows/promote.yml"
+  ],
+  "rules": {
+    "placeholderUsers": [
+      "u",
+      "u2",
+      "user",
+      "USER",
+      "me",
+      "test",
+      "tester",
+      "fixture",
+      "mock",
+      "example",
+      "exampleuser",
+      "someone",
+      "runner",
+      "runneradmin",
+      "RUNNER~1",
+      "build",
+      "builder",
+      "ubuntu",
+      "shared",
+      "src",
+      "name",
+      "node",
+      "dev",
+      "x",
+      "a",
+      "other",
+      "octo",
+      "browser",
+      "terminal-user",
+      "private-name",
+      "from-ready",
+      "dsh",
+      ".dsh",
+      "agent",
+      "Jane",
+      "long-account-name",
+      "Public",
+      "Default",
+      "<user>",
+      "<name>",
+      "<redacted>",
+      "..."
+    ],
+    "docExtensions": [
+      ".md",
+      ".yml",
+      ".yaml",
+      ".json"
+    ],
+    "maxScanBytes": 8388608,
+    "skipDirectories": [
+      ".git",
+      "node_modules",
+      ".desktop-build",
+      "lib",
+      "dist",
+      "build"
+    ],
+    "printLimit": 50,
+    "binarySecretExtensions": [
+      ".pem",
+      ".key",
+      ".p12",
+      ".pfx",
+      ".keystore"
+    ],
+    "credentialEnvAllowPaths": [
+      ".github/workflows/release.yml",
+      ".github/workflows/promote.yml",
+      "product/docs/maintenance.md"
+    ],
+    "workflowReferenceNames": [
+      "ci.yml",
+      "public-gates.yml",
+      "promote.yml",
+      "release.yml"
+    ],
+    "referenceScan": {
+      "extensions": [
+        ".md"
+      ],
+      "names": [
+        "package.json",
+        "Makefile",
+        "lefthook.yml"
+      ]
+    }
+  }
+}

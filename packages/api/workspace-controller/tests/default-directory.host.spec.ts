@@ -21,6 +21,26 @@ describe('system Documents directory', () => {
     expect(run).not.toHaveBeenCalled()
   })
 
+  it('keeps the upstream brand directory when the injection is absent or empty', async () => {
+    const run = vi.fn<NativeCommandRunner>()
+    vi.stubEnv('DSH_WORKSPACE_BRAND_DIRECTORY', '')
+    try {
+      await expect(defaultWorkspaceDirectory('/documents', new AbortController().signal, { platform: 'linux', run }))
+        .resolves.toBe('/documents/deepseek-harness/default-workspace')
+    } finally { vi.unstubAllEnvs() }
+    expect(run).not.toHaveBeenCalled()
+  })
+
+  it('uses the injected product brand directory for the default workspace', async () => {
+    const run = vi.fn<NativeCommandRunner>()
+    vi.stubEnv('DSH_WORKSPACE_BRAND_DIRECTORY', 'frondova')
+    try {
+      await expect(defaultWorkspaceDirectory('/documents', new AbortController().signal, { platform: 'linux', run }))
+        .resolves.toBe('/documents/frondova/default-workspace')
+    } finally { vi.unstubAllEnvs() }
+    expect(run).not.toHaveBeenCalled()
+  })
+
   it.each(['', '\r\n', '/home/a\n'])('rejects an unavailable XDG directory %j', async (stdout) => {
     const run: NativeCommandRunner = async () => ({ stdout, stderr: '' })
     await expect(defaultWorkspaceDirectory(undefined, new AbortController().signal, { platform: 'linux', home: '/home/a', run }))

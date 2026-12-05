@@ -1,0 +1,59 @@
+{
+  "note": "标识符冻结 canary：上游包名、CLI 命令名、协议路由、配置文件名、引擎环境变量等属于「兼容契约」，禁止改名或自有化。本清单只断言锚点仍然存在，不做任何替换；上游合法变更时，更新锚点并在变更说明或决策记录中记录原因。品牌化只允许新增自有命名空间（@frondova/*、com.frondova.*、frondova 数据根），不得改写这里列出的标识符。",
+  "anchors": [
+    {
+      "id": "cli-package-name",
+      "file": "apps/cli/package.json",
+      "pattern": "\"name\"\\s*:\\s*\"@deepseek-ai/dsh\"",
+      "reason": "CLI 包名是脚本、文档与插件解析的稳定入口"
+    },
+    {
+      "id": "cli-bin-dsh",
+      "file": "apps/cli/package.json",
+      "pattern": "\"dsh\"\\s*:\\s*\"lib/bin\\.js\"",
+      "reason": "dsh 命令名是用户脚本、文档与插件调用的兼容契约"
+    },
+    {
+      "id": "desktop-package-name",
+      "file": "apps/desktop/package.json",
+      "pattern": "\"name\"\\s*:\\s*\"@deepseek-ai/dsh-desktop\"",
+      "reason": "桌面包名参与依赖解析与上游同步，改名即全仓偏离"
+    },
+    {
+      "id": "plugin-manager-package-name",
+      "file": "packages/boot/plugin-manager/package.json",
+      "pattern": "\"name\"\\s*:\\s*\"@deepseek-ai/dsh-plugin-manager\"",
+      "reason": "插件管理器包名是组合层与插件生态的加载入口"
+    },
+    {
+      "id": "cordis-vendor-package-name",
+      "file": "vendor/cordis/package.json",
+      "pattern": "\"name\"\\s*:\\s*\"@deepseek-ai/cordis\"",
+      "reason": "Cordis 内核包名是「万物皆插件」架构的稳定标识"
+    },
+    {
+      "id": "plugin-detail-route",
+      "file": "packages/boot/plugin-manager/src/index.ts",
+      "pattern": "DETAIL_FILE_PATH\\s*=\\s*'/api/plugin-manager/detail-file'",
+      "reason": "插件详情 HTTP 路由是客户端与服务端的协议契约"
+    },
+    {
+      "id": "official-bundles-import",
+      "file": "packages/boot/plugin-manager/src/index.ts",
+      "pattern": "from '@deepseek-ai/dsh-official-bundles'",
+      "reason": "官方包作用域是上游模块解析与 MIT 归因的一部分"
+    },
+    {
+      "id": "engine-home-env",
+      "file": "apps/desktop/src/paths.ts",
+      "pattern": "process\\.env\\.DSH_HOME",
+      "reason": "DSH_HOME 是引擎数据根环境变量，用户配置与迁移依赖它"
+    },
+    {
+      "id": "engine-config-filename",
+      "file": "packages/boot/app-boot/src/config-schema/collect.ts",
+      "pattern": "join\\(profile\\.dir, 'cordis\\.yml'\\)",
+      "reason": "cordis.yml 是引擎配置文件名，改名会破坏既有 profile 与文档"
+    }
+  ]
+}

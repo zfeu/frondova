@@ -1,13 +1,58 @@
 /** Local Web document and authenticated HTTP forwarding for the application window. */
 import { readFile } from 'node:fs/promises'
 import { extname, resolve, sep } from 'node:path'
+import { randomBytes } from 'node:crypto'
 
 const MIME: Readonly<Record<string, string>> = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.json': 'application/json',
   '.woff2': 'font/woff2', '.png': 'image/png', '.ico': 'image/x-icon',
 }
-const BOOT = '<script>globalThis.__DSH_BOOT_READY__ = Promise.withResolvers()</script>'
+
+/**
+ * CSP for the shell-owned application document.
+ *
+ * The Desktop shell serves its own index through the `dsh-app://` protocol
+ * handler, which never passes through the Host's webserver service, so it mints
+ * its own nonce here. Keep this policy byte-identical in shape to
+ * `packages/host/webserver/src/csp.ts`; `verify-build` asserts both sides carry
+ * a nonce and no unsafe-inline.
+ * @param nonce - per-document nonce.
+ * @returns the Content-Security-Policy header value.
+ */
+function contentSecurityPolicy(nonce: string): string {
+  return [
+    "default-src 'self'",
+    `script-src 'self' 'unsafe-eval' 'nonce-${nonce}'`,
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob: https:",
+    "media-src 'self' data: blob: https:",
+    "font-src 'self' data:",
+    "connect-src 'self' dsh-app: ws: wss: blob: data:",
+    "worker-src 'self' blob:",
+    "frame-src 'self' blob: data: about:",
+    "object-src 'none'",
+    "base-uri 'self'",
+  ].join('; ')
+}
+
+/**
+ * Mint one nonce for a shell-served document.
+ * @returns base64 nonce with 128 bits of randomness.
+ */
+function createCspNonce(): string {
+  return randomBytes(16).toString('base64')
+}
+
+/**
+ * Boot script for the application index: installs the launch nonce for later
+ * injected scripts and the readiness deferred the entry awaits.
+ * @param nonce - per-document CSP nonce.
+ * @returns inline script markup carrying that nonce.
+ */
+function bootScript(nonce: string): string {
+  return `<script nonce="${nonce}">globalThis.__DSH_CSP_NONCE__ = ${JSON.stringify(nonce)}; globalThis.__DSH_BOOT_READY__ = Promise.withResolvers()</script>`
+}
 
 /**
  * Read an application-owned static asset; the index waits for asynchronous Host injections.
@@ -28,11 +73,18 @@ export async function serveWebDocument(request: Request, root: string): Promise<
     if ((error as NodeJS.ErrnoException).code === 'ENOENT') return new Response(null, { status: 404 })
     throw error
   }
-  const content = pathname === '/' || pathname === '/index.html'
-    ? body.toString().replace('<head>', '<head>' + BOOT) : new Uint8Array(body)
-  return new Response(request.method === 'HEAD' ? null : content, {
-    headers: { 'content-type': MIME[extname(target)] ?? 'application/octet-stream' },
-  })
+  const isIndex = pathname === '/' || pathname === '/index.html'
+  const nonce = isIndex ? createCspNonce() : undefined
+  const content = nonce === undefined
+    ? new Uint8Array(body)
+    : body.toString().replace('<head>', '<head>' + bootScript(nonce))
+  const headers: Record<string, string> = {
+    // nosniff keeps the strict MIME allowlist authoritative: a mislabeled or
+    // crafted file must never be reinterpreted by the renderer.
+    'content-type': MIME[extname(target)] ?? 'application/octet-stream', 'x-content-type-options': 'nosniff',
+  }
+  if (nonce !== undefined) headers['content-security-policy'] = contentSecurityPolicy(nonce)
+  return new Response(request.method === 'HEAD' ? null : content, { headers })
 }
 
 /**

@@ -1,0 +1,5 @@
+# 元多叶品牌层：只挂载自有客户端插件，不覆盖上游任何行。
+# 行的 id 与 name 一一对应，插件自身的 exports["./client"] 提供浏览器半边。
+- insert:
+    - id: frondova-brand
+      name: '@frondova/dsh-brand'

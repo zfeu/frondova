@@ -1,0 +1,69 @@
+# 产品远端 CI（免费方案）：推送/PR 的快速门禁（白名单/完整性/文档一致性/标识符/版本/
+# 提交规范/产品闭包/卫生/钉死），由 ci-local.mjs gates 定义；全部只用 node + git，无需安装依赖。
+# 全量门禁与触碰套件由发布/体检承担。
+# 上游自带的 .github/workflows/*.yml 不进入公开树（见 product/gates/public-export-policy.json）。
+name: frondova-gates
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: frondova-gates-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  fast-gates:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          # verify-allowlist 需要与上游基线 tag 比对，必须带完整历史与标签。
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
+      - name: Resolve current branch tip
+        if: github.event_name == 'push'
+        id: tip
+        run: echo "sha=$(git rev-parse origin/main)" >> "$GITHUB_OUTPUT"
+      # 服务端分支保护之外，这里再检测 main 的非快进/强推，让历史改写立刻可见。
+      # 它不能替代服务端规则，但能让绕过的推送在门禁中变红。
+      - name: Reject non-fast-forward main push
+        if: github.event_name == 'push' && github.sha == steps.tip.outputs.sha
+        env:
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+        run: |
+          if [ -z "$BEFORE" ] || [ "$BEFORE" = "0000000000000000000000000000000000000000" ]; then exit 0; fi
+          if ! git merge-base --is-ancestor "$BEFORE" "$AFTER"; then
+            echo "::error::main was force-pushed (before=$BEFORE after=$AFTER); history must remain append-only"
+            exit 1
+          fi
+      # GitHub 偶发会把历史 push 事件重放（head 为旧 SHA）。旧提交的代码不代表当前状态，
+      # 为它报失败只会制造噪音（实测 2 次），因此 push 事件只对当前 tip 运行；PR 不受影响。
+      - name: Fast product gates
+        if: github.event_name != 'push' || github.sha == steps.tip.outputs.sha
+        run: |
+          set -o pipefail
+          node product/release/ci-local.mjs gates 2>&1 | tee "$RUNNER_TEMP/gates.log"
+      - name: Publish run summary
+        if: always()
+        run: |
+          {
+            echo '## frondova-gates'
+            echo ''
+            echo '- commit: `${{ github.sha }}`'
+            echo '- trigger: ${{ github.event_name }}'
+            echo '- result: ${{ job.status }}'
+            echo ''
+            echo '```'
+            tail -n 40 "$RUNNER_TEMP/gates.log" 2>/dev/null || echo '(no gate output)'
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

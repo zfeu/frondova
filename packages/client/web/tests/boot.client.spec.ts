@@ -65,9 +65,9 @@ describe('bootstrap failure rendering', () => {
     const failure = vi.fn()
     await entry.run(failure)
     expect(failure).toHaveBeenCalledWith(new Error('web boot: window.__ModuleLoader__ bootstrap facade is missing'))
-    expect(container.textContent).toContain('Loading plugins')
-    expect(container.textContent).not.toContain('Failed to load plugins')
-    expect(container.querySelector('[data-dsh-boot-spinner]')).not.toBeNull()
+    expect(container.textContent).toContain('元多叶')
+    expect(container.textContent).not.toContain('插件加载失败')
+    expect(container.querySelector('[data-dsh-boot-fern]')).not.toBeNull()
     await entry.dispose()
   })
 
@@ -92,11 +92,11 @@ describe('bootstrap failure rendering', () => {
       if (carrier) {
         expect(report).toHaveBeenCalledOnce()
         expect(String(report.mock.calls[0]![0])).toContain(`${REQUIRED_ID} (required): failed: Error: plugin activation failed`)
-        expect(container.querySelector('[data-dsh-boot-spinner]')).not.toBeNull()
-        expect(container.textContent).not.toContain('Failed to load plugins')
+        expect(container.querySelector('[data-dsh-boot-fern]')).not.toBeNull()
+        expect(container.textContent).not.toContain('插件加载失败')
       } else {
         expect(report).not.toHaveBeenCalled()
-        expect(container.textContent).toContain('Failed to load plugins')
+        expect(container.textContent).toContain('插件加载失败')
         expect(container.textContent).toContain(`${REQUIRED_ID} (required): failed: Error: plugin activation failed`)
       }
     } finally {
@@ -318,7 +318,7 @@ it('draws the shared boot page before Host injections and resumes without replac
   const boot = entry.run()
   try {
     const page = container.querySelector('[data-dsh-boot]')
-    const spinner = container.querySelector('[data-dsh-boot-spinner]')
+    const spinner = container.querySelector('[data-dsh-boot-fern]')
     expect(spinner).not.toBeNull()
     await Promise.resolve()
     expect(create).not.toHaveBeenCalled()

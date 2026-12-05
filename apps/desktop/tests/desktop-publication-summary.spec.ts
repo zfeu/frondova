@@ -4,6 +4,7 @@ import { desktopPublicationSummary } from '../scripts/desktop-publication-summar
 import type { DesktopRetainedSource } from '../scripts/desktop-release-store.ts'
 import type { DesktopUploadPlan } from '../scripts/desktop-upload-plan.ts'
 
+const environment = { DOWNLOAD_PROD_ORIGIN: 'https://download.example.com' }
 const source: DesktopRetainedSource = {
   repository: 'owner/repo', runId: '20', attempt: '3', commit: 'a'.repeat(40), workflowCommit: 'b'.repeat(40),
   sourceRef: 'dsh-v1.0.0', channel: 'stable', runnerName: 'windows-publisher', target: 'win-x64',
@@ -46,9 +47,9 @@ it('fails instead of rendering success when an upload file cannot be read', asyn
 })
 
 it('shows the fixed website replacement before production approval only when selected', async () => {
-  const summary = await desktopPublicationSummary(source, plan, 'c'.repeat(64), true)
+  const summary = await desktopPublicationSummary(source, plan, 'c'.repeat(64), true, environment)
   await expect(summary).toMatchFileSnapshot('./expected/publication-production-website.md')
-  expect(summary).toContain('download.deepseek.com/desktop/dsh-latest-windows-x64.exe')
+  expect(summary).toContain('download.example.com/desktop/dsh-latest-windows-x64.exe')
   expect(summary).toContain('无防降级保护')
   expect(await desktopPublicationSummary(source, plan, 'c'.repeat(64), false)).not.toContain('官网固定安装包')
   expect(await desktopPublicationSummary({ ...source, preset: 'test', testReleaseId: 'a'.repeat(32) },

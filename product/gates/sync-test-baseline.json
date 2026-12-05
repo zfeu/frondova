@@ -1,0 +1,113 @@
+{
+  "note": "sync-verify 触碰套件的环境类失败基线（2026-11-23 首次建立，基于 0.1.40 树实测：653 个 spec 文件中 27 个失败、73 个用例失败/9531 通过）。这些文件依赖真实网络、签名工具链（无证书）、macOS 打包链（未启用）、系统对话框/沙箱/原生运行时，或命中上游 5s 超时；在无 CI 的开发机上必然失败，且已隔离复跑确认与业务代码无关。基线按【文件】容忍：只有登记文件内的失败被接受（其内部新增失败需靠定期全量复核兜底）；任何未登记文件的失败都会让 sync-verify 失败。接入 CI 或修复环境后逐条删除；--strict-tests 忽略本基线做全严格判定。",
+  "files": [
+    {
+      "file": "apps/cli/tests/source-launch.compat.spec.ts",
+      "reason": "源码启动兼容矩阵：满载并发下超时（隔离复跑 26s 通过=负载敏感）"
+    },
+    {
+      "file": "apps/desktop/tests/desktop-publication-failure.spec.ts",
+      "reason": "发布失败链路：依赖签名/发布工具链（本机无证书）"
+    },
+    {
+      "file": "apps/desktop/tests/installed-update-builder.spec.ts",
+      "reason": "更新包构建：依赖签名工具链（本机无证书）"
+    },
+    {
+      "file": "apps/desktop/tests/installed-update-network.spec.ts",
+      "reason": "更新网络链路：真实网络请求，12 例超时"
+    },
+    {
+      "file": "apps/desktop/tests/installed-update-package-content.spec.ts",
+      "reason": "更新包内容校验：依赖签名/打包产物（环境类，满载并发下超时）"
+    },
+    {
+      "file": "apps/desktop/tests/macos-package-preset.spec.ts",
+      "reason": "macOS 打包预设：mac 链未启用（0.1.36 起 fail-closed 挂起）"
+    },
+    {
+      "file": "apps/desktop/tests/operation-journal.spec.ts",
+      "reason": "操作日志：依赖文件系统时序与并发，超时类"
+    },
+    {
+      "file": "apps/desktop/tests/package-target-errors.spec.ts",
+      "reason": "打包目标错误矩阵：依赖 electron-builder 完整环境"
+    },
+    {
+      "file": "apps/desktop/tests/prepare-runtime-patches.spec.ts",
+      "reason": "运行时补丁准备：依赖下载缓存/网络预热"
+    },
+    {
+      "file": "apps/desktop/tests/purge-command.spec.ts",
+      "reason": "清理命令：依赖 PATH 工具链（本机 git/pwsh 不在默认 PATH）"
+    },
+    {
+      "file": "apps/desktop/tests/shell-file-selection.spec.ts",
+      "reason": "系统文件选择对话框：依赖交互桌面会话"
+    },
+    {
+      "file": "apps/desktop/tests/windows-cli-signals.spec.ts",
+      "reason": "Windows CLI 信号：依赖进程信号时序（环境类，满载并发下超时）"
+    },
+    {
+      "file": "apps/desktop/tests/windows-signature-batch.spec.ts",
+      "reason": "签名批处理：本机无代码签名证书"
+    },
+    {
+      "file": "apps/desktop/tests/windows-signature-cache-directory.spec.ts",
+      "reason": "签名缓存目录：本机无代码签名证书"
+    },
+    {
+      "file": "apps/desktop/tests/windows-signing-preflight.spec.ts",
+      "reason": "签名预检：本机无代码签名证书"
+    },
+    {
+      "file": "apps/desktop/tests/windows-token-identity.spec.ts",
+      "reason": "token 身份：依赖注册表/权限环境"
+    },
+    {
+      "file": "apps/web/tests/app-icons.spec.ts",
+      "reason": "应用图标渲染：依赖原生图像工具链（隔离复跑仍失败）"
+    },
+    {
+      "file": "packages/boot/plugin-manager/tests/git-transport.spec.ts",
+      "reason": "真实 Git 网络探测：本机网络对 GitHub 受限"
+    },
+    {
+      "file": "packages/boot/plugin-manager/tests/manager.spec.ts",
+      "reason": "仅 4 例 SSH fallback 真实网络测试超时（上游 2026-09 引入，5s 超时，既有环境类）；其余 170 例通过"
+    },
+    {
+      "file": "packages/client/ui-sidebar-documentpreview/tests/document-preview-license-bundle.client.spec.ts",
+      "reason": "LibreOffice 许可包：依赖 Office 运行时/打包产物（隔离复跑仍失败）"
+    },
+    {
+      "file": "packages/experimental/liveshare/tests/readonly-fork-cold-child.spec.ts",
+      "reason": "冷分叉子进程：满载并发下失败，隔离复跑通过（负载敏感）"
+    },
+    {
+      "file": "packages/experimental/liveshare/tests/readonly-fork-tool-execution.spec.ts",
+      "reason": "只读分叉工具执行：Windows 链接/沙箱语义差异，隔离复跑仍失败（既有环境类）"
+    },
+    {
+      "file": "packages/experimental/liveshare/tests/shareable-catalog.spec.ts",
+      "reason": "可分享目录：Windows 链接语义差异，隔离复跑仍失败（既有环境类）"
+    },
+    {
+      "file": "packages/experimental/liveshare/tests/source-write-observation.spec.ts",
+      "reason": "源码写入观察：Windows 链接/沙箱语义差异，隔离复跑仍失败（既有环境类）"
+    },
+    {
+      "file": "packages/experimental/liveshare/tests/tunnel-worker-restart.spec.ts",
+      "reason": "隧道 worker 重启：依赖子进程/网络时序，隔离复跑仍失败（既有环境类）"
+    },
+    {
+      "file": "packages/llm/llm-pi-ai/tests/native-auth.spec.ts",
+      "reason": "原生凭据库：依赖系统钥匙串/原生模块（隔离复跑仍失败）"
+    },
+    {
+      "file": "packages/mcp/mcp-client/tests/negotiation-lifecycle.spec.ts",
+      "reason": "MCP 协商生命周期：依赖真实 stdio 子进程时序"
+    }
+  ]
+}

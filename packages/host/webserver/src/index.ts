@@ -22,8 +22,11 @@ import type { PeerScope } from '@deepseek-ai/dsh-typert-protocol'
 import compressionMiddleware from 'compression'
 import ipaddr from 'ipaddr.js'
 import Negotiator from 'negotiator'
+import { contentSecurityPolicy, createCspNonce } from './csp.ts'
 import { renderIndexInjections, type IndexInjection } from './injections.ts'
 
+// The CSP helpers stay internal: a plugin entry may export only what the Loader
+// consumes, so consumers reach them through the `webServer` service methods.
 export { renderIndexInjections } from './injections.ts'
 export type { IndexInjection, IndexInjectionPlacement } from './injections.ts'
 
@@ -733,10 +736,33 @@ export class WebServer extends Service {
    * first, then the raw `tapIndex` transforms over the result.
    * @param html - the raw index.html body.
    * @param peer - the Peer the page speaks for.
+   * @param nonce - per-response CSP nonce for inline scripts.
    * @returns the transformed body.
    */
-  renderIndex(html: string, peer: PeerScope): string {
-    return this.applyIndexTaps(renderIndexInjections(html, this.collectIndexInjections(peer)))
+  renderIndex(html: string, peer: PeerScope, nonce?: string): string {
+    return this.applyIndexTaps(renderIndexInjections(html, this.collectIndexInjections(peer), nonce))
+  }
+
+  /**
+   * Mint one unguessable nonce for an index response.
+   *
+   * Consumers (product plugins, the Desktop shell) call this through the
+   * `webServer` service instead of importing an internal module: a plugin entry
+   * may export only what the Loader consumes, and shipping `.ts` under
+   * `node_modules` breaks the packaged runtime.
+   * @returns base64 nonce with 128 bits of randomness.
+   */
+  createIndexNonce(): string {
+    return createCspNonce()
+  }
+
+  /**
+   * Build the CSP header value matching a nonce from {@link createIndexNonce}.
+   * @param nonce - the nonce carried by every inline boot script of that response.
+   * @returns the Content-Security-Policy header value.
+   */
+  contentSecurityPolicy(nonce: string): string {
+    return contentSecurityPolicy(nonce)
   }
 }
 

@@ -81,7 +81,7 @@ async function check(mode: 'valid' | 'plaintext' | 'blank' | 'missing' | 'upload
 }
 
 afterEach(async () => {
-  await Promise.all(roots.splice(0).map(async root => rm(root, { recursive: true, force: true })))
+  await Promise.all(roots.splice(0).map(async root => rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 })))
 })
 
 describe('credential launcher destination', () => {

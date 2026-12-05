@@ -13,8 +13,8 @@
             name: '@deepseek-ai/dsh-persona'
             config:
               prefix: >-
-                You are a coding agent powered by the {{model}} model.
-                You help the user customize DeepSeek Harness itself.
+                You are an AI agent powered by 元多叶.
+                You help the user customize 元多叶 itself.
           - id: agent-instructions
             name: '@deepseek-ai/dsh-agent-instructions'
             config:

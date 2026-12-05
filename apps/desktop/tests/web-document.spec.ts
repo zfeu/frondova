@@ -21,6 +21,12 @@ it('serves the Web entry and assets without starting or contacting a Host', asyn
   const response = await serveWebDocument(new Request('dsh-app://app/'), root)
   const html = await response.text()
   expect(html.indexOf('Promise.withResolvers()')).toBeLessThan(html.indexOf('assets/entry.js'))
+  const csp = response.headers.get('content-security-policy')
+  expect(csp).toContain("'nonce-")
+  const nonce = /<script nonce="([^"]+)"/u.exec(html)?.[1]
+  expect(nonce).toBeTruthy()
+  expect(csp).toContain(`'nonce-${nonce}'`)
+  expect(html).toContain('__DSH_CSP_NONCE__')
   expect(await (await serveWebDocument(new Request('dsh-app://app/assets/entry.js'), root)).text()).toContain('entryLoaded')
   expect(fetch).not.toHaveBeenCalled()
   expect((await serveWebDocument(new Request('dsh-app://app/%2e%2e%2fprivate'), root)).status).toBe(403)

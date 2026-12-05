@@ -51,7 +51,7 @@ int wmain(int argc, wchar_t** argv) {
     // A pinned directory cannot be renamed or replaced while the helper holds it.
     {
         uninstall_data::Handles pinned;
-        assert(uninstall_data::Pin(cache, pinned) == ERROR_SUCCESS);
+        assert(uninstall_data::Pin(cache, pinned, false) == ERROR_SUCCESS);
         assert(!MoveFileExW(cache.c_str(), (data + L"\\renamed").c_str(), 0));
         assert(GetLastError() == ERROR_SHARING_VIOLATION || GetLastError() == ERROR_ACCESS_DENIED);
     }

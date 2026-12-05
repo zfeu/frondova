@@ -1,0 +1,48 @@
+# 每日检查 nightly，满 7 天后把同一份字节提升到 stable feed。
+# stable 是成熟度通道，不是代码签名状态；二进制仍是 unsigned preview。
+# 首次提升在 nightly 发布满观察期后进行；不会由 release.yml 提前写入 stable。
+#
+# 需要的仓库 Secret：CNB_TOKEN、FRONDOVA_RELEASE_PRIVATE_KEY（写 stable 元数据并签名）。
+# 可选仓库变量：STABLE_PROMOTION_HOLD=1 时暂停自动提升。
+name: promote
+
+on:
+  schedule:
+    - cron: '0 12 * * *' # 每天 20:00 Asia/Shanghai
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: '只打印将提升的版本，不写 stable'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: promote
+  cancel-in-progress: false
+
+jobs:
+  promote:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      CNB_TOKEN: ${{ secrets.CNB_TOKEN }}
+      GH_TOKEN: ${{ github.token }}
+      GITHUB_TOKEN: ${{ github.token }}
+      FRONDOVA_RELEASE_PRIVATE_KEY: ${{ secrets.FRONDOVA_RELEASE_PRIVATE_KEY }}
+      STABLE_PROMOTION_HOLD: ${{ vars.STABLE_PROMOTION_HOLD }}
+      DRY_RUN: ${{ inputs.dry_run }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
+      - name: Promote mature nightly to stable
+        run: |
+          if [ "$DRY_RUN" = "true" ]; then
+            node product/release/promote-stable.mjs --dry-run
+          else
+            node product/release/promote-stable.mjs
+          fi

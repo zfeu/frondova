@@ -476,7 +476,7 @@ export const es = {
   'actions.unpin': 'Desfijar',
   'actions.newSession': 'Nueva sesión',
   'actions.newSession.aria': 'Nueva sesión en {name}',
-  'status.running': 'corriendo',
+  'status.running': 'en ejecución',
   'status.subagentsRunning.one': 'Subagente {n} ejecutándose',
   'status.subagentsRunning.other': 'Subagentes {n} ejecutándose',
   'status.idle': 'inactivo',

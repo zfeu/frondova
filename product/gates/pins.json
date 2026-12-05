@@ -1,0 +1,300 @@
+{
+  "note": "供应链与产品层的钉死清单（2026-11-23 新增）。上游同步的自动合并会静默把已升级的依赖覆盖回上游旧版（0.1.14 实战：subagent-oar 的 undici 8.12.2 被 merge 回 8.10.2），这类回退不会产生冲突、也不会被测试立刻发现，因此逐条钉死并每轮门禁校验。file 为仓库相对路径；path 为 JSON 键路径（数组，逐层读取后与 expect 严格比较）；pattern 为 YAML 等非 JSON 文件的行级正则（多行模式）。",
+  "pins": [
+    {
+      "file": "pnpm-workspace.yaml",
+      "pattern": "^\\s+- product/\\*\\s*$",
+      "reason": "自有产品层工作区成员（@frondova/dsh-brand 与 dsh-composition 的构建入口）"
+    },
+    {
+      "file": "pnpm-workspace.yaml",
+      "pattern": "^\\s+'undici@8\\.10\\.2': '8\\.12\\.2'\\s*$",
+      "reason": "GHSA 修复：范围化 selector 只命中 8.10.2 声明方，避免裸覆盖把 jsdom 的 undici@7 拉到 8.x（测试环境崩溃）"
+    },
+    {
+      "file": "pnpm-workspace.yaml",
+      "pattern": "^\\s+fflate: '0\\.8\\.3'\\s*$",
+      "reason": "GHSA 修复版 fflate 0.8.3（0.1.14 供应链轮）"
+    },
+    {
+      "file": "pnpm-workspace.yaml",
+      "pattern": "^\\s+'@modelcontextprotocol/sdk': '1\\.32\\.2'\\s*$",
+      "reason": "MCP SDK GHSA 修复版 1.32.2（0.1.14 供应链轮）"
+    },
+    {
+      "file": "packages/experimental/subagent-oar/package.json",
+      "path": [
+        "dependencies",
+        "undici"
+      ],
+      "expect": "8.12.2",
+      "reason": "undici GHSA 修复版；上游同步自动合并会静默回退到 8.10.2（0.1.14 实战教训）"
+    },
+    {
+      "file": "packages/experimental/liveshare/package.json",
+      "path": [
+        "dependencies",
+        "undici"
+      ],
+      "expect": "8.12.2",
+      "reason": "undici GHSA 修复版；上游同步自动合并会静默回退到 8.11.2"
+    },
+    {
+      "file": "packages/util/http-proxy/package.json",
+      "path": [
+        "dependencies",
+        "undici"
+      ],
+      "expect": "8.12.2",
+      "reason": "undici GHSA 修复版；上游同步自动合并会静默回退到 8.11.2"
+    },
+    {
+      "file": "packages/web/web-fetch-http/package.json",
+      "path": [
+        "dependencies",
+        "undici"
+      ],
+      "expect": "8.12.2",
+      "reason": "undici GHSA 修复版；上游同步自动合并会静默回退到 8.11.2"
+    },
+    {
+      "file": "packages/mcp/mcp-client/package.json",
+      "path": [
+        "dependencies",
+        "@modelcontextprotocol/client"
+      ],
+      "expect": "2.3.0",
+      "reason": "MCP 客户端 GHSA 修复版 2.3.0；上游同步自动合并会静默回退到 2.2.0"
+    },
+    {
+      "file": "packages/mcp/mcp-manager/package.json",
+      "path": [
+        "devDependencies",
+        "@modelcontextprotocol/client"
+      ],
+      "expect": "2.3.0",
+      "reason": "MCP 客户端 GHSA 修复版 2.3.0；上游同步自动合并会静默回退到 2.2.0"
+    },
+    {
+      "file": "pnpm-workspace.yaml",
+      "pattern": "^\\s+hono: '4\\.13\\.16'\\s*$",
+      "reason": "hono 4 条 GHSA 修复版 4.13.16（2026-11-30 供应链轮）"
+    },
+    {
+      "file": "pnpm-workspace.yaml",
+      "pattern": "^\\s+'@hono/node-server': '2\\.1\\.6'\\s*$",
+      "reason": "@hono/node-server 两条 GHSA 修复版 2.1.6（2026-11-30 供应链轮，跨大版本升级需门禁与构建复核）"
+    },
+    {
+      "file": "pnpm-workspace.yaml",
+      "pattern": "^\\s+'body-parser': '2\\.4\\.0'\\s*$",
+      "reason": "body-parser DoS GHSA 修复版 2.4.0（2026-11-30 供应链轮）"
+    },
+    {
+      "file": "pnpm-workspace.yaml",
+      "pattern": "^\\s+qs: '6\\.16\\.1'\\s*$",
+      "reason": "qs GHSA 修复版 6.16.1（2026-11-30 供应链轮）"
+    },
+    {
+      "file": "pnpm-workspace.yaml",
+      "pattern": "^\\s+'ip-address': '10\\.7\\.4'\\s*$",
+      "reason": "ip-address GHSA 修复版 10.7.4（2026-11-30 供应链轮）"
+    },
+    {
+      "file": "pnpm-workspace.yaml",
+      "pattern": "^\\s+'vite@6\\.4\\.3': '6\\.4\\.6'\\s*$",
+      "reason": "vite 6.x 公告修复版 6.4.6（应用侧；全局裸覆盖会破坏上游 Vite 6 类型，2026-11-30 实测）"
+    },
+    {
+      "file": "pnpm-workspace.yaml",
+      "pattern": "^\\s+'vite@8\\.2\\.2': '8\\.2\\.4'\\s*$",
+      "reason": "vite 8.2.x 公告修复版 8.2.4（根工具链精确钉）"
+    },
+    {
+      "file": "pnpm-workspace.yaml",
+      "pattern": "^\\s+'happy-dom': '21\\.0\\.4'\\s*$",
+      "reason": "happy-dom 3 条 GHSA 修复版 21.0.4（2026-11-30 供应链轮，跨大版本升级需构建复核）"
+    },
+    {
+      "file": "pnpm-workspace.yaml",
+      "pattern": "^\\s+'minimatch@9\\.0\\.9': '11\\.0\\.10'\\s*$",
+      "reason": "minimatch 9.x 公告修复版 11.0.10（范围化 selector，3.x/5.x 老调用方不受影响）"
+    },
+    {
+      "file": "pnpm-workspace.yaml",
+      "pattern": "^\\s+'minimatch@10\\.2\\.5': '11\\.0\\.10'\\s*$",
+      "reason": "minimatch 10.2.5 公告修复版 11.0.10（范围化 selector）"
+    },
+    {
+      "file": "pnpm-workspace.yaml",
+      "pattern": "^\\s+'minimatch@10\\.2\\.6': '11\\.0\\.10'\\s*$",
+      "reason": "minimatch 10.2.6 公告修复版 11.0.10（范围化 selector）"
+    },
+    {
+      "file": "pnpm-workspace.yaml",
+      "pattern": "^\\s+'ws@<8\\.23\\.0': '8\\.23\\.1'\\s*$",
+      "reason": "ws <8.23.0 自动 pong 无界内存耗尽 GHSA-37g9-w4hg-h9qr 修复版 8.23.1（直接依赖与传递依赖范围化）"
+    },
+    {
+      "file": "pnpm-workspace.yaml",
+      "pattern": "^\\s+'@vitest/mocker': '4\\.1\\.12'\\s*$",
+      "reason": "vitest mocker 两条 GHSA 修复版 4.1.12（2026-11-30 供应链轮）"
+    },
+    {
+      "file": "pnpm-workspace.yaml",
+      "pattern": "^\\s+'cross-spawn@7\\.0\\.6': '7\\.1\\.2'\\s*$",
+      "reason": "供应链修复：cross-spawn <7.1.0 Windows 批处理命令注入（GHSA-ghv9-86vm-4v8m）；范围化到 7.0.6 声明方，上游升级后复核删除"
+    },
+    {
+      "file": "pnpm-workspace.yaml",
+      "pattern": "^\\s+'tar@<8\\.0\\.5': '8\\.0\\.5'\\s*$",
+      "reason": "tar 16 条 GHSA 修复版 8.0.5（2026-12-02 供应链轮）；verify-overrides 要求版本覆盖有钉死"
+    },
+    {
+      "file": "package.json",
+      "path": ["devDependencies", "tar"],
+      "expect": "^8.0.5",
+      "reason": "根工具链 tar 声明改为公告修复版 8.0.5（Dependabot 第二批，2026-12-04）"
+    },
+    {
+      "file": "apps/plugin-market-generator/package.json",
+      "path": ["dependencies", "tar"],
+      "expect": "^8.0.5",
+      "reason": "插件市场生成器 tar 声明改为公告修复版 8.0.5（Dependabot 第二批，2026-12-04）"
+    },
+    {
+      "file": "package.json",
+      "path": ["devDependencies", "vite"],
+      "expect": "8.2.4",
+      "reason": "根工具链 Vite 前置声明精确到 8.2.4（修复版；Dependabot 第二批，2026-12-04）"
+    },
+    {
+      "file": "apps/desktop/package.json",
+      "path": ["devDependencies", "vite"],
+      "expect": "^6.4.6",
+      "reason": "桌面构建 Vite 声明升到当前 6.x 修复补丁（Dependabot 第二批，2026-12-04）"
+    },
+    {
+      "file": "website/package.json",
+      "path": ["devDependencies", "vite"],
+      "expect": "^6.4.6",
+      "reason": "文档站 Vite 声明升到 >=6.4.4 修复线，与 VitePress 1.6.4 构建组合已验证（Dependabot 第二批，2026-12-04）"
+    },
+    {
+      "file": "apps/desktop/package.json",
+      "path": ["devDependencies", "electron"],
+      "expect": "44.11.5",
+      "reason": "桌面 Electron 精确到公告修复版且被 node-addon loader 支持的 44.11.5（Dependabot 第二批；正式安装器证据由 clean-runner 提供）"
+    },
+    {
+      "file": "package.json",
+      "path": ["devDependencies", "yauzl"],
+      "expect": "^3.4.0",
+      "reason": "以 yauzl 3.4.0 替代无修复版的 extract-zip；安全解压路径/链接/权限由 scripts/safe-unzip.ts 统一约束"
+    },
+    {
+      "file": "apps/desktop/package.json",
+      "path": ["devDependencies", "yauzl"],
+      "expect": "^3.4.0",
+      "reason": "桌面运行时解压直接使用 yauzl 3.4.0；extract-zip 已移除"
+    },
+    {
+      "file": "packages/client/ui-sidebar-documentpreview/package.json",
+      "path": ["devDependencies", "dompurify"],
+      "expect": "^3.5.0",
+      "reason": "DOM 清理器声明升到 GHSA 修复版 3.5.0（Dependabot 第二批，2026-12-04）"
+    },
+    {
+      "file": "pnpm-workspace.yaml",
+      "pattern": "^\\s+'vite@5\\.4\\.21': '6\\.4\\.6'\\s*$",
+      "reason": "VitePress 1.6.4 内置的 Vite 5.4.21 无法在 5.x 修复；范围化抬到 6.4.6，website build 已验证"
+    },
+    {
+      "file": "pnpm-workspace.yaml",
+      "pattern": "^\\s+'dompurify@<3\\.5\\.0': '3\\.5\\.0'\\s*$",
+      "reason": "dompurify 仅抬升公告影响版本线到修复版 3.5.0（Dependabot 第二批，2026-12-04）"
+    },
+    {
+      "file": "pnpm-workspace.yaml",
+      "pattern": "^\\s+'katex@0\\.16\\.47': '0\\.18\\.7'\\s*$",
+      "reason": "katex 0.16.47 公告修复需 >=0.18.2；统一到仓库已锁定的 0.18.7（Dependabot 第二批）"
+    },
+    {
+      "file": "pnpm-workspace.yaml",
+      "pattern": "^\\s+'node-forge@1\\.4\\.0': '1\\.4\\.4'\\s*$",
+      "reason": "node-forge <=1.4.0 多条高/中危公告修复版 1.4.4（2026-12-04 Dependabot 第一批）"
+    },
+    {
+      "file": "pnpm-workspace.yaml",
+      "pattern": "^\\s+'follow-redirects@1\\.16\\.0': '1\\.16\\.2'\\s*$",
+      "reason": "follow-redirects 1.16.0/1.16.1 跨域凭据泄露公告修复版 1.16.2（2026-12-04 Dependabot 第一批）"
+    },
+    {
+      "file": "pnpm-workspace.yaml",
+      "pattern": "^\\s+'fast-xml-parser@5\\.11\\.1': '5\\.12\\.1'\\s*$",
+      "reason": "fast-xml-parser <=5.12.0 ReDoS 公告修复版 5.12.1（2026-12-04 Dependabot 第一批）"
+    },
+    {
+      "file": "pnpm-workspace.yaml",
+      "pattern": "^\\s+'@modelcontextprotocol/node@2\\.0\\.0': '2\\.1\\.0'\\s*$",
+      "reason": "MCP HTTP 请求体/批长度未限制公告（GHSA-f897-62hf-6gxq）修复版 2.1.0（2026-12-04 Dependabot 第一批）"
+    },
+    {
+      "file": "pnpm-workspace.yaml",
+      "pattern": "^\\s+'@modelcontextprotocol/server@2\\.2\\.0': '2\\.3\\.0'\\s*$",
+      "reason": "MCP 传输串消息/内存耗尽公告修复版 2.3.0（2026-12-04 Dependabot 第一批）"
+    },
+    {
+      "file": "pnpm-workspace.yaml",
+      "pattern": "^\\s+'uuid@8\\.3\\.2': '11\\.1\\.1'\\s*$",
+      "reason": "uuid <11.1.1 缓冲区边界公告修复版 11.1.1；v4 API 兼容，跨大版本由 typecheck/构建复核（2026-12-04 Dependabot 第一批）"
+    },
+    {
+      "file": "pnpm-workspace.yaml",
+      "pattern": "^\\s+'uuid@9\\.0\\.1': '11\\.1\\.1'\\s*$",
+      "reason": "uuid <11.1.1 缓冲区边界公告修复版 11.1.1；v4 API 兼容，跨大版本由 typecheck/构建复核（2026-12-04 Dependabot 第一批）"
+    },
+    {
+      "file": "pnpm-workspace.yaml",
+      "pattern": "^\\s+'esbuild@0\\.21\\.5': '0\\.25\\.0'\\s*$",
+      "reason": "esbuild 0.21.5 开发服务器文件读取公告的修复版 0.25.0；只命中 website/vitepress 的 Vite 5 旧线（2026-12-04 Dependabot 第一批）"
+    },
+    {
+      "file": "pnpm-workspace.yaml",
+      "pattern": "^\\s+'glob@13\\.0\\.6': '14\\.0\\.6'\\s*$",
+      "reason": "glob 13.0.6 命中 14.0.5 以下 ignore/braceExpand 公告；升级到 14.0.6（2026-12-04 Dependabot 第一批）"
+    },
+    {
+      "file": "packages/client/ui-sidebar-documentpreview/package.json",
+      "path": [
+        "devDependencies",
+        "fast-xml-parser"
+      ],
+      "expect": "5.12.1",
+      "reason": "fast-xml-parser 5.12.1 修复版直接声明；钉死防止上游同步回退到 5.11.1"
+    },
+    {
+      "file": "packages/mcp/mcp-client/package.json",
+      "path": [
+        "devDependencies",
+        "@modelcontextprotocol/node"
+      ],
+      "expect": "2.1.0",
+      "reason": "MCP node 2.1.0 修复版直接声明；钉死防止上游同步回退到 2.0.0"
+    },
+    {
+      "file": "packages/mcp/mcp-client/package.json",
+      "path": [
+        "devDependencies",
+        "@modelcontextprotocol/server"
+      ],
+      "expect": "2.3.0",
+      "reason": "MCP server 2.3.0 修复版直接声明；钉死防止上游同步回退到 2.2.0"
+    },
+    {
+      "file": ".github/dependabot.yml",
+      "pattern": "dependency-name:\\s*\"deepseek-harness/deepseek-harness-check\"",
+      "reason": "上游已停用 Policy workflow 引用的私有 action 不可达；Dependabot 必须忽略，否则动态更新任务以 git_dependencies_not_reachable 失败"
+    }
+  ]
+}

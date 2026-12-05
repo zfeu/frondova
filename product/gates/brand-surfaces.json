@@ -1,0 +1,117 @@
+{
+  "note": "产品露出面通道台账：去化不是一次性搜索替换，而是对每一个「用户能看到/读到/默认连得上」的通道登记扫描方式、责任人与复核日期。status=automated 的通道必须映射到现有门禁；manual 的通道在发布检查单中人工复核；pending 的通道在接入前不得对外宣称已完成。新增露出面（新窗口、新通知、新技能、新网络默认值）必须先在这里登记，否则视为治理缺口。",
+  "surfaces": [
+    {
+      "id": "packaged-text",
+      "description": "安装目录散装文本 + app.asar 内 node_modules 之外的文本（窗口标题、关于页、配置模板、错误页）",
+      "scan": "verify-product:tier1",
+      "owner": "frondova-product",
+      "status": "automated",
+      "reviewBy": "2027-05-24"
+    },
+    {
+      "id": "packaged-ui",
+      "description": "asar 内 UI 编译产物（client-ui-*/lib、web-app）与插件 locale 资源面——浏览器/渲染进程真正加载的可见字符串",
+      "scan": "verify-product:uiSurface",
+      "owner": "frondova-product",
+      "status": "automated",
+      "reviewBy": "2027-05-24"
+    },
+    {
+      "id": "network-defaults",
+      "description": "默认更新地址、占位标题、产物前缀等网络与命名默认值（禁用词表覆盖）",
+      "scan": "verify-product:forbid",
+      "owner": "frondova-product",
+      "status": "automated",
+      "reviewBy": "2027-05-24"
+    },
+    {
+      "id": "network-user-agent",
+      "description": "模型发起的 web_fetch 请求 User-Agent：不得携带上游品牌或仓库地址（第三方站点可见）",
+      "scan": "verify-build:network",
+      "owner": "frondova-product",
+      "status": "automated",
+      "reviewBy": "2027-05-24"
+    },
+    {
+      "id": "composition-policy",
+      "description": "出厂组合层：官方账号/官方模型/官方搜索/遥测/开发者上下文等厂商专属行必须关闭；系统提示词身份开场白由 system-prompt 行的公开配置项接管（产品闭包门禁校验靶行与字段仍在上游存在）",
+      "scan": "verify-runtime:composition",
+      "owner": "frondova-product",
+      "status": "automated",
+      "reviewBy": "2027-05-24"
+    },
+    {
+      "id": "cli-web",
+      "description": "随附 CLI 的 web 子命令：帮助描述、独立 Web profile 的产品组合/品牌插件与浏览器启动图",
+      "scan": "verify-runtime:cli-web",
+      "owner": "frondova-product",
+      "status": "automated",
+      "reviewBy": "2027-05-24"
+    },
+    {
+      "id": "skills-presets",
+      "description": "随 agent-preset 进入会话上下文的技能与预设：runtime-file-policy 负责载荷排除，发布前抽样复核技能描述与预设文案",
+      "scan": "manual:payload-review",
+      "owner": "frondova-product",
+      "status": "manual",
+      "reviewBy": "2027-05-24"
+    },
+    {
+      "id": "installer-shell",
+      "description": "安装器/卸载器界面、完成页保留提示、注册表身份、文件关联与快捷方式",
+      "scan": "smoke-windows-installer:brand",
+      "owner": "frondova-product",
+      "status": "automated",
+      "reviewBy": "2027-05-24"
+    },
+    {
+      "id": "runtime-status",
+      "description": "运行状态指示器、粒子/LOGO 动画、会话流自述与思考态文案",
+      "scan": "manual:runtime-cdp",
+      "owner": "frondova-product",
+      "status": "manual",
+      "reviewBy": "2027-05-24"
+    },
+    {
+      "id": "logs-errors-notifications",
+      "description": "主进程/渲染进程日志、错误对话框、桌面通知与崩溃提示",
+      "scan": "verify-runtime:logs",
+      "owner": "frondova-product",
+      "status": "automated",
+      "reviewBy": "2027-05-24"
+    },
+    {
+      "id": "docs-legal",
+      "description": "LICENSE/NOTICE/THIRD_PARTY_NOTICES/源码版权头：归因必须保留，不属于去化对象",
+      "scan": "manual:release-doc-review",
+      "owner": "frondova-product",
+      "status": "manual",
+      "reviewBy": "2027-05-24"
+    },
+    {
+      "id": "update-feed",
+      "description": "自动更新 feed 地址、通道元数据与生产更新源（已接入 CNB；unsigned 预览）",
+      "scan": "verify-update-feed:origin",
+      "owner": "frondova-product",
+      "status": "automated",
+      "reviewBy": "2027-05-24"
+    },
+    {
+      "id": "release-notes",
+      "description": "GitHub Release / CNB Release 标题与正文（发布说明、品牌验收摘要）",
+      "scan": "postflight:outward-brand",
+      "owner": "frondova-product",
+      "status": "automated",
+      "reviewBy": "2027-05-24"
+    },
+    {
+      "id": "repo-metadata",
+      "description": "GitHub 仓库简介与 topics 等对外元数据",
+      "scan": "postflight:repo-brand",
+      "owner": "frondova-product",
+      "status": "automated",
+      "reviewBy": "2027-05-24"
+    }
+  ]
+}

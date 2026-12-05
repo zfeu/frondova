@@ -4684,10 +4684,22 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         returns: 'rows in subscriber activation order.',
       },
       {
-        signature: 'renderIndex(html: string, peer: PeerScope): string',
+        signature: 'renderIndex(html: string, peer: PeerScope, nonce?: string): string',
         description: 'Render one index.html body for one Peer: the structured injection table first, then the raw `tapIndex` transforms over the result.',
-        parameters: [{ name: 'html', description: 'the raw index.html body.' }, { name: 'peer', description: 'the Peer the page speaks for.' }],
+        parameters: [{ name: 'html', description: 'the raw index.html body.' }, { name: 'peer', description: 'the Peer the page speaks for.' }, { name: 'nonce', description: 'per-response CSP nonce for inline scripts.' }],
         returns: 'the transformed body.',
+      },
+      {
+        signature: 'createIndexNonce(): string',
+        description: 'Mint one unguessable nonce for an index response.\n\nConsumers (product plugins, the Desktop shell) call this through the `webServer` service instead of importing an internal module: a plugin entry may export only what the Loader consumes, and shipping `.ts` under `node_modules` breaks the packaged runtime.',
+        parameters: [],
+        returns: 'base64 nonce with 128 bits of randomness.',
+      },
+      {
+        signature: 'contentSecurityPolicy(nonce: string): string',
+        description: 'Build the CSP header value matching a nonce from createIndexNonce.',
+        parameters: [{ name: 'nonce', description: 'the nonce carried by every inline boot script of that response.' }],
+        returns: 'the Content-Security-Policy header value.',
       },
     ],
   },
@@ -5794,7 +5806,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'ActionCardKind',
-    declaration: 'export interface ActionCardKind<Details> {\n    readonly action: string;\n    readonly skill: string;\n    readonly invitation: string;\n    readonly details: ZodType<Details>;\n    readonly verbs: Readonly<Record<string, ActionCardVerb>>;\n    readonly openPhases?: readonly string[];\n    readonly statusGuidance?: string;\n    readonly statusFields?: readonly string[];\n    dismissal?(proposal: ActionCardProposalOf<Details>, payload: ActionCardFields | undefined): ActionCardFields | undefined;\n    reconcile?(agent: Agent, proposal: ActionCardProposalOf<Details>): Promise<void>;\n    act(agent: Agent, proposal: ActionCardProposalOf<Details>, verb: string, payload: ActionCardFields | undefined): Promise<ActionCardResult>;\n}',
+    declaration: 'export interface ActionCardKind<Details> {\n    readonly action: string;\n    readonly skill: string;\n    readonly invitation: string;\n    readonly details: z.ZodType<Details>;\n    readonly verbs: Readonly<Record<string, ActionCardVerb>>;\n    readonly openPhases?: readonly string[];\n    readonly statusGuidance?: string;\n    readonly statusFields?: readonly string[];\n    dismissal?(proposal: ActionCardProposalOf<Details>, payload: ActionCardFields | undefined): ActionCardFields | undefined;\n    reconcile?(agent: Agent, proposal: ActionCardProposalOf<Details>): Promise<void>;\n    act(agent: Agent, proposal: ActionCardProposalOf<Details>, verb: string, payload: ActionCardFields | undefined): Promise<ActionCardResult>;\n}',
   },
   {
     name: 'ActionCardProposal',

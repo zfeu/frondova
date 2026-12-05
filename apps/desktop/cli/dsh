@@ -11,4 +11,15 @@ while [ -L "$launcher" ]; do
   esac
 done
 resources=$(CDPATH= cd -- "$(dirname -- "$launcher")/../../.." && pwd -P)
-ELECTRON_RUN_AS_NODE=1 exec "$resources/../MacOS/DeepSeek Harness" --expose-internals "$resources/app.asar/dsh/node_modules/@deepseek-ai/dsh-desktop-host/lib/cli.js" "$@"
+if [ -z "${DSH_HOME:-}" ] && [ "$(uname -s)" = "Darwin" ]; then
+  DSH_HOME="$HOME/Library/Application Support/frondova/home"
+  export DSH_HOME
+fi
+# 产品露出层：CLI 帮助与错误文案的品牌名来自 DSH_CLIENT_TITLE（apps/cli/src/brand.ts）。
+# 与 dsh.cmd 相同，这里传 ASCII 系统层名 Frondova，由 brand.ts 统一映射为「元多叶」，
+# 两条启动器路径的行为保持一致。
+DSH_CLIENT_TITLE="${DSH_CLIENT_TITLE:-Frondova}"
+export DSH_CLIENT_TITLE
+DSH_WORKSPACE_BRAND_DIRECTORY="${DSH_WORKSPACE_BRAND_DIRECTORY:-frondova}"
+export DSH_WORKSPACE_BRAND_DIRECTORY
+ELECTRON_RUN_AS_NODE=1 exec "$resources/../MacOS/Frondova" --expose-internals "$resources/app.asar/dsh/node_modules/@deepseek-ai/dsh-desktop-host/lib/cli.js" "$@"

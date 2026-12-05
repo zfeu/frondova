@@ -216,7 +216,7 @@
     "start:web": "node --import tsx/esm apps/cli/src/bin.ts web",
     "dev:web": "tsx scripts/dev-web.ts --poll",
     "dev:bundle-registry": "tsx scripts/dev-bundle-registry.ts",
-    "postinstall": "node scripts/install-lefthook.mjs",
+    "postinstall": "node scripts/install-lefthook.mjs && node product/release/install-push-guard.mjs",
     "gen-official-bundle-catalog": "tsx scripts/gen-official-bundle-catalog.ts",
     "verify-official-bundle-catalog": "tsx scripts/gen-official-bundle-catalog.ts --check",
     "gen-provider-data": "tsx packages/llm/llm-pi-ai/scripts/gen-provider-data.ts",
@@ -266,7 +266,6 @@
     "eslint-plugin-sonarjs": "^4.2.0",
     "execa": "^10.0.1",
     "zod": "4.6.6",
-    "extract-zip": "^2.0.1",
     "fast-check": "^4.9.0",
     "fflate": "^0.8.2",
     "istanbul-lib-report": "^3.0.1",
@@ -287,11 +286,11 @@
     "semver": "^7.8.5",
     "smol-toml": "^1.9.0",
     "spdx-expression-parse": "^5.0.0",
-    "tar": "^7.5.22",
+    "tar": "^8.0.5",
     "tsdown": "^0.22.2",
     "tsx": "^4.23.13",
     "typescript": "^6.0.3",
-    "vite": "8.2.2",
+    "vite": "8.2.4",
     "vite-tsconfig-paths": "^6.1.1",
     "vitest": "^4.1.11",
     "@deepseek-ai/dsh-skill-office": "workspace:*",
@@ -307,6 +306,8 @@
     "@deepseek-ai/dsh-experimental-forge": "workspace:*",
     "@deepseek-ai/dsh-experimental-forge-github": "workspace:*",
     "@deepseek-ai/dsh-experimental-forge-session": "workspace:*",
-    "@deepseek-ai/dsh-action-cards": "workspace:*"
+    "@deepseek-ai/dsh-action-cards": "workspace:*",
+    "@types/yauzl": "^2.10.3",
+    "yauzl": "^3.4.0"
   }
 }

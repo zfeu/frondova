@@ -341,3 +341,38 @@ body {
 .actions .welcome-loading { color: inherit; }
 
 .auth-waiting .copy-link:disabled { cursor: default; }
+
+/* ===== 首启动画「破土 · 展叶」——品牌标讲出产品名：茎起、展叶、落名、呼吸 =====
+   纪律：动画总长 1.2s 封顶（宿主就绪即切，绝不等待）；纯 CSS，零 JS 动画开销。
+   产品决策（2026-11-15，用户明示）：首启动画是品牌时刻，**始终播放**——不做
+   prefers-reduced-motion 降级（本机 Windows 客户区动画已关闭，降级会让品牌
+   时刻对所有用户失效）。功能性过渡（按钮等）仍尊重系统偏好。 */
+.welcome { grid-template-rows: auto minmax(0, 1fr) 104px; }
+
+.brand-block { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.brand-fern { display: block; width: 112px; height: auto; color: var(--dsw-alias-label-primary); }
+.brand-wordmark { display: inline-flex; align-items: baseline; gap: 8px; }
+.brand-wordmark-cn { font-size: 26px; font-weight: 600; letter-spacing: 1px; }
+.brand-wordmark-en { font-size: 11px; font-weight: 600; letter-spacing: 3.6px; opacity: 0.55; }
+
+.fdv-stem rect, .fdv-frond { transform-box: fill-box; }
+.fdv-stem rect { transform-origin: 50% 100%; }
+.fdv-frond { transform-origin: 50% 100%; }
+
+.fdv-stem rect { animation: fdv-stem-grow 0.3s cubic-bezier(0.33, 1, 0.68, 1) 0.1s both; }
+.fdv-frond { animation: fdv-frond-open 0.26s cubic-bezier(0.33, 1, 0.68, 1) both; }
+.fdv-frond.a1 { animation-delay: 0.38s; }
+.fdv-frond.a2 { animation-delay: 0.46s; }
+.fdv-frond.a3 { animation-delay: 0.54s; }
+.fdv-frond.a4 { animation-delay: 0.62s; }
+.fdv-frond.a5 { animation-delay: 0.7s; }
+.brand-fern { animation: fdv-breathe 2.4s ease-in-out 1.5s infinite; }
+.brand-wordmark, .tagline, .actions { animation: fdv-fade-rise 0.4s ease-out both; }
+.brand-wordmark { animation-delay: 0.8s; }
+.tagline { animation-delay: 0.9s; }
+.actions { animation-delay: 1s; }
+
+@keyframes fdv-stem-grow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes fdv-frond-open { from { transform: scale(0.1); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes fdv-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.025); } }
+@keyframes fdv-fade-rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }

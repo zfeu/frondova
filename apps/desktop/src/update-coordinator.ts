@@ -18,7 +18,10 @@ const { autoUpdater } = electronUpdater
 export class DesktopUpdateCoordinator {
   private current: DesktopUpdateState = { phase: 'idle' }
   private release: { kind: 'none' } | { kind: 'checked' | 'downloaded' | 'handed-off'; version: string } = { kind: 'none' }
-  private disposed = false
+  private disposed: boolean = false
+
+  /** Read after awaits so dispose() invoked during an operation is observed. */
+  private isDisposed(): boolean { return this.disposed }
   private generation = 0
   private switching = 0
   private downloadGeneration = 0
@@ -66,6 +69,8 @@ export class DesktopUpdateCoordinator {
     private readonly downloadResult?: (success: boolean, reason?: string) => void,
     private channel: DesktopUpdateChannel = 'nightly',
     private readonly discard: (updater: AppUpdater) => Promise<void> = discardDesktopUpdate,
+    // 可选：对已发布 feed/安装包做发布方验签；undefined 表示未启用（unsigned，行为不变）。
+    private readonly verifyFeed?: (info: UpdateInfo, channel: DesktopUpdateChannel) => Promise<boolean>,
   ) {
     if (updater === autoUpdater) {
       // electron-updater omits this internal transport property from its public declarations.
@@ -184,12 +189,12 @@ export class DesktopUpdateCoordinator {
       this.setState({ phase: 'downloading', version, percent: 0 })
       try {
         await this.updater.downloadUpdate(this.cancellation)
-        if (generation !== this.generation || this.disposed) return this.current
+        if (generation !== this.generation || this.isDisposed()) return this.current
         if (!this.downloaded) throw new Error('desktop update: platform preparation did not report readiness')
         this.downloadResult?.(true)
         return this.setState({ phase: 'ready', version })
       } catch (error) {
-        if (generation !== this.generation || this.disposed) return this.current
+        if (generation !== this.generation || this.isDisposed()) return this.current
         this.release = { kind: 'checked', version }
         this.downloadResult?.(false, error instanceof DesktopUpdatePreparationError ? error.kind : 'download_failed')
         return this.setState(this.failure(error, 'download'))
@@ -271,16 +276,23 @@ export class DesktopUpdateCoordinator {
       this.assertLive()
       if (!this.enabled()) throw new Error('desktop update: this application has no packaged update source')
       const result = await this.updater.checkForUpdates()
-      if (generation !== this.generation || this.disposed) return this.current
+      if (generation !== this.generation || this.isDisposed()) return this.current
       if (result === null) throw new Error('desktop update: no check result was returned')
       this.cancellation = result.cancellationToken
       const version = result.updateInfo.version
       if (valid(version) === null) throw new Error('desktop update: feed version is invalid')
-      this.release = result.isUpdateAvailable && gt(version, this.currentVersion())
-        ? { kind: 'checked', version } : { kind: 'none' }
+      const available = result.isUpdateAvailable && gt(version, this.currentVersion())
+      // 仅当确有可装更新且配置了验签时才校验；未配置（unsigned）保持原行为。
+      // 验签失败即 fail-closed：不置候选、不进入下载；以 signatureRejected 进入专属本地化失败态。
+      if (available && this.verifyFeed !== undefined) {
+        const trusted = await this.verifyFeed(result.updateInfo, this.channel)
+        if (generation !== this.generation || this.isDisposed()) return this.current
+        if (!trusted) return this.setState({ phase: 'error', failedOperation: 'check', signatureRejected: true })
+      }
+      this.release = available ? { kind: 'checked', version } : { kind: 'none' }
       return this.setState(this.candidate === undefined ? { phase: 'idle' } : { phase: 'available', version })
     } catch (error) {
-      if (generation !== this.generation || this.disposed) return this.current
+      if (generation !== this.generation || this.isDisposed()) return this.current
       return this.failure(error, 'check')
     }
   }

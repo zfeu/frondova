@@ -53,14 +53,29 @@ export function directoryInstallerExits(source) {
 }
 
 /** Install the build-only NSIS adapter without replacing electron-builder's signed bootstrap path. */
+
+/**
+ * Product-owned updater cache directory name under %LOCALAPPDATA%. Upstream derives it from the
+ * package name (`@deepseek-aidsh-desktop-updater`), which is a user-visible engine identity; the
+ * hard getter in app-builder-lib has no configuration override, so the prototype patch below
+ * replaces it the same way the NSIS adapter is patched. NsisTarget store files, app-update.yml,
+ * the macOS updater config and the NSIS defines all read this getter and follow in one place.
+ */
+export const PRODUCT_UPDATER_CACHE_DIR_NAME = 'frondova-updater'
+
 export function installWindowsDirectoryInstaller() {
   // The package entry initializes the platform classes before their mutually dependent leaves.
   require('app-builder-lib')
+  const { AppInfo } = require('app-builder-lib/out/appInfo.js')
   const { NsisTarget } = require('app-builder-lib/out/targets/nsis/NsisTarget.js')
   const { getPath7za } = require('app-builder-lib/out/toolsets/7zip.js')
   const prototype = NsisTarget.prototype
   if (prototype[patched]) return
   prototype[patched] = true
+  Object.defineProperty(AppInfo.prototype, 'updaterCacheDirName', {
+    get() { return PRODUCT_UPDATER_CACHE_DIR_NAME },
+    configurable: true,
+  })
   const compute = prototype.computeFinalScript
   prototype.computeFinalScript = async function (source, ...args) {
     const directory = join(this.outDir, '.nsis-directory-installer')
