@@ -50,6 +50,10 @@ overrides:
   # @modelcontextprotocol/server-filesystem 的 glob 13.0.6 命中 14.0.5 以下公告；
   # 该依赖只用于 glob 风格匹配，实际调用走 minimatch，跨大版本由门禁复核。
   'glob@13.0.6': '14.0.6'
+  # GHSA-c6wh-w8c3-cv3g：glob 7.2.3 仍有唯一 moderate open 告警。
+  # asar 3.4.1 与 rimraf 2.6.3 通过下方 patchedDependencies 适配 glob 14；
+  # 只替换 7.2.3 解析边，不升级 asar/rimraf/electron-builder。
+  'glob@7.2.3': '14.0.6'
   # 供应链漏洞修复（2026-11-30 第二轮，npm 公告库批量更新后 pnpm audit --prod 报 23 条）。
   # 全部升到公告给出的修复版本；跨大版本的 @hono/node-server 2.x / happy-dom 21.x /
   # minimatch 11.x 由全量门禁与真实构建复核（MCP 走 stdio、happy-dom 仅测试环境、
@@ -178,6 +182,7 @@ minimumReleaseAgeExclude:
 patchedDependencies:
   '@botiverse/oar@0.67.0': patches/@botiverse__oar@0.67.0.patch
   '@earendil-works/pi-ai@1.3.0': patches/@earendil-works__pi-ai@1.3.0.patch
+  '@electron/asar@3.4.1': patches/@electron__asar@3.4.1.patch
   '@electron/osx-sign@1.3.3': patches/@electron__osx-sign@1.3.3.patch
   '@fortune-sheet/core@1.0.4': patches/@fortune-sheet__core@1.0.4.patch
   '@fortune-sheet/react@1.0.4': patches/@fortune-sheet__react@1.0.4.patch
@@ -188,3 +193,4 @@ patchedDependencies:
   mdast-util-gfm-autolink-literal@2.0.1: patches/mdast-util-gfm-autolink-literal@2.0.1.patch
   micromark-extension-gfm-autolink-literal@2.1.0: patches/micromark-extension-gfm-autolink-literal@2.1.0.patch
   node-pty@1.2.0-beta.15: patches/node-pty@1.2.0-beta.15.patch
+  rimraf@2.6.3: patches/rimraf@2.6.3.patch

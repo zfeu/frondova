@@ -1,0 +1,56 @@
+diff --git a/rimraf.js b/rimraf.js
+index e80dd10693f8f6f9608eb9125d9cf41bdbb4bbd6..20c6c667d40e2b74c4de49f255684730ad0e53aa 100644
+--- a/rimraf.js
++++ b/rimraf.js
+@@ -4,7 +4,8 @@ rimraf.sync = rimrafSync
+ var assert = require("assert")
+ var path = require("path")
+ var fs = require("fs")
+-var glob = require("glob")
++var globModule = require("glob")
++var glob = globModule.glob
+ var _0666 = parseInt('666', 8)
+ 
+ var defaultGlobOpts = {
+@@ -12,6 +13,8 @@ var defaultGlobOpts = {
+   silent: true
+ }
+ 
++if (process.platform === 'win32') defaultGlobOpts.windowsPathsNoEscape = true
++
+ // for EMFILE handling
+ var timeout = 0
+ 
+@@ -59,14 +62,14 @@ function rimraf (p, options, cb) {
+   var errState = null
+   var n = 0
+ 
+-  if (options.disableGlob || !glob.hasMagic(p))
++  if (options.disableGlob || !globModule.hasMagic(p, options.glob))
+     return afterGlob(null, [p])
+ 
+   options.lstat(p, function (er, stat) {
+     if (!er)
+       return afterGlob(null, [p])
+ 
+-    glob(p, options.glob, afterGlob)
++    glob(p, options.glob).then(function (results) { afterGlob(null, results) }, afterGlob)
+   })
+ 
+   function next (er) {
+@@ -270,13 +273,13 @@ function rimrafSync (p, options) {
+ 
+   var results
+ 
+-  if (options.disableGlob || !glob.hasMagic(p)) {
++  if (options.disableGlob || !globModule.hasMagic(p, options.glob)) {
+     results = [p]
+   } else {
+     try {
+       options.lstatSync(p)
+       results = [p]
+     } catch (er) {
+-      results = glob.sync(p, options.glob)
++      results = globModule.globSync(p, options.glob)
+     }
+   }
