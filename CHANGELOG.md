@@ -3,6 +3,16 @@
 本文件由 `product/release/changelog.mjs` 在发布时自动维护：每个版本一节，
 按提交类型分组。版本号规则见 `VERSIONING.md`。
 
+## 0.1.83（2026-12-05）
+
+对比基数：`0.1.82（0668860）` → `v0.1.83`
+
+### 修复
+
+- **release**：unify release body and carry SBOM licenses
+- **desktop**：classify asar and rimraf patches as build-host only (#4)
+- **deps**：remove glob 7 from the dependency tree (#3)
+
 ## 0.1.82（2026-12-03）
 
 对比基数：`v0.1.81` → `v0.1.82`
