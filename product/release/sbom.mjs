@@ -100,6 +100,9 @@ function packageSetComponents(packageSetPath) {
       || typeof entry.name !== 'string' || typeof entry.version !== 'string') {
       throw new Error(`${basename(packageSetPath)} 包含无效包记录`)
     }
+    if (entry.license !== undefined && (typeof entry.license !== 'string' || entry.license.trim() === '')) {
+      throw new Error(`${basename(packageSetPath)} 的 ${entry.name} 包含非法 license 字段`)
+    }
     const component = {
       type: 'library',
       name: entry.name,
