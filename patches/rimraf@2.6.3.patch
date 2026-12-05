@@ -1,8 +1,8 @@
 diff --git a/rimraf.js b/rimraf.js
-index e80dd10693f8f6f9608eb9125d9cf41bdbb4bbd6..ebd1a55cec9aa00d5986d9c5a06f87ff470fc3e5 100644
+index e80dd10693f8f6f9608eb9125d9cf41bdbb4bbd6..20c6c667d40e2b74c4de49f255684730ad0e53aa 100644
 --- a/rimraf.js
 +++ b/rimraf.js
-@@ -4,12 +4,14 @@ rimraf.sync = rimrafSync
+@@ -4,7 +4,8 @@ rimraf.sync = rimrafSync
  var assert = require("assert")
  var path = require("path")
  var fs = require("fs")
@@ -12,23 +12,16 @@ index e80dd10693f8f6f9608eb9125d9cf41bdbb4bbd6..ebd1a55cec9aa00d5986d9c5a06f87ff
  var _0666 = parseInt('666', 8)
  
  var defaultGlobOpts = {
-   nosort: true,
--  silent: true
-+  silent: true,
-+  windowsPathsNoEscape: true
+@@ -12,6 +13,8 @@ var defaultGlobOpts = {
+   silent: true
  }
  
++if (process.platform === 'win32') defaultGlobOpts.windowsPathsNoEscape = true
++
  // for EMFILE handling
-@@ -38,7 +40,7 @@ function defaults (options) {
-     options.disableGlob = true
-   }
-   options.disableGlob = options.disableGlob || false
--  options.glob = options.glob || defaultGlobOpts
-+  options.glob = Object.assign({}, defaultGlobOpts, options.glob)
- }
+ var timeout = 0
  
- function rimraf (p, options, cb) {
-@@ -59,14 +61,14 @@ function rimraf (p, options, cb) {
+@@ -59,14 +62,14 @@ function rimraf (p, options, cb) {
    var errState = null
    var n = 0
  
@@ -45,7 +38,7 @@ index e80dd10693f8f6f9608eb9125d9cf41bdbb4bbd6..ebd1a55cec9aa00d5986d9c5a06f87ff
    })
  
    function next (er) {
-@@ -270,13 +272,13 @@ function rimrafSync (p, options) {
+@@ -270,13 +273,13 @@ function rimrafSync (p, options) {
  
    var results
  
