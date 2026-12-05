@@ -175,21 +175,12 @@ export function createPackagingRun(root, metadata, settings = {}) {
         failed = true
         const tail = name => {
           try {
-            const lines = readFileSync(join(directory, name), 'utf8').split('
-')
-            return lines.slice(-40).join('
-')
+            const text = readFileSync(join(directory, name), 'utf8')
+            return text.length > 4000 ? text.slice(-4000) : text
           } catch { return '' }
         }
-        throw new Error(`desktop package: ${stage} failed; evidence: ${directory}
---- stderr ---
-${tail('stderr.log')}
---- stdout ---
-${tail('stdout.log')}`)
---- stderr ---
-${tail('stderr.log')}
---- stdout ---
-${tail('stdout.log')}`)
+        const newline = String.fromCharCode(10)
+        throw new Error(`desktop package: ${stage} failed; evidence: ${directory}` + newline + '--- stderr ---' + newline + tail('stderr.log') + newline + '--- stdout ---' + newline + tail('stdout.log'))
       }
     } catch (error) {
       failed = true
