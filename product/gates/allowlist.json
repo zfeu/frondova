@@ -2426,6 +2426,25 @@
       "category": "defect",
       "removalCondition": "上游 rimraf 使用 glob >=14.0.6 或移除旧调用后删除本 patch",
       "securityPatch": true
+    },
+    {
+      "path": "apps/desktop/scripts/runtime-patch-policy.ts",
+      "reason": "glob 14 兼容补丁的 Desktop 分类：@electron/asar 与 rimraf 仅作为构建主机工具（打包与清理），标记 workspace-only 排除出运行时补丁清单",
+      "upstreamStatus": "pending",
+      "owner": "frondova-product",
+      "reviewBy": "2027-02-24",
+      "category": "defect",
+      "removalCondition": "上游 @electron/asar 与 rimraf 不再需要 glob 14 兼容产品补丁（改用 glob >=14.0.6 或移除旧调用）后，删除本改动",
+      "securityPatch": true
+    },
+    {
+      "path": "apps/desktop/tests/prepare-runtime-patches.spec.ts",
+      "reason": "默认补丁策略测试同步：workspace-only 条目增至 12，并断言 @electron/asar 与 rimraf 被归为构建主机工具",
+      "upstreamStatus": "pending",
+      "owner": "frondova-product",
+      "reviewBy": "2027-02-24",
+      "category": "build",
+      "removalCondition": "上游测试或默认策略不再需要产品补丁条目（asar/rimraf 使用 glob >=14.0.6）后，删除本改动"
     }
   ]
 }
