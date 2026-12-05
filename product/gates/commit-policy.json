@@ -1,6 +1,6 @@
 {
   "enforceAfter": "127f16c2ded11be0d34b87be600b48660e085f97",
-  "note": "提交信息规范从 clean-room 产品快照提交 127f16c 之后开始强制。上游历史与既有产品历史不追溯、不改写；规则见 VERSIONING.md 与 product/gates/verify-commits.mjs。",
+  "note": "提交信息规范从 clean-room 产品快照提交 127f16c 之后开始强制。上游历史与既有产品历史不追溯、不改写；规则见 VERSIONING.md 与 product/gates/verify-commits.mjs。`release` 类型用于版本号推进与发布流水线准备，不属于面向用户的变更，不进入发布说明分组。",
   "types": [
     "feat",
     "fix",
@@ -10,6 +10,7 @@
     "test",
     "build",
     "ci",
+    "release",
     "chore",
     "style",
     "revert"
