@@ -6,7 +6,8 @@
  * 只有一行"unsigned preview"模板、CNB body 只有"自动发布"，等于没有变更内容。
  *
  * 数据来源是本仓库的 conventional commits（`type(scope): subject`），按类型分组。
- * 上一版本取最近的 `v*` tag；没有 tag 时用全部历史。
+ * 上一版本取最近的 `v*` tag；尚无产品 tag 时使用 `changelog-base.json` 的
+ * clean-room 对比基数；缺少或非法基数直接失败，不读全历史，也不生成空说明。
  *
  * 用法：
  *   node product/release/changelog.mjs --version 0.1.43 --out notes.md [--changelog CHANGELOG.md]
@@ -21,6 +22,7 @@ import { resolveGit } from '../gates/git.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = resolve(HERE, '..', '..')
+const BASE_FILE = join(HERE, 'changelog-base.json')
 // 本机 git 常不在 PATH（MinGit 安装），统一走解析器，否则静默拿不到提交。
 const GIT = resolveGit()
 
@@ -51,6 +53,41 @@ function git(args) {
   return (result.stdout ?? '').trim()
 }
 
+/**
+ * Read the clean-room comparison base used only before the first product v* tag.
+ *
+ * The public repository has no v0.1.82 tag, so a tag-only generator would emit an
+ * empty first release. This fallback is explicit, validated, and confined to the
+ * no-tag case; once a v* tag exists, the tag range wins and this file is ignored.
+ * @returns {{version: string, commit: string}} Validated fallback base.
+ */
+function readFallbackBase() {
+  if (!existsSync(BASE_FILE)) {
+    throw new Error(`changelog: 没有更早的 v* 产品 tag，且缺少 ${BASE_FILE}`)
+  }
+  let value
+  try {
+    value = JSON.parse(readFileSync(BASE_FILE, 'utf8'))
+  } catch (error) {
+    throw new Error(`changelog: 无法解析 ${BASE_FILE}：${error instanceof Error ? error.message : String(error)}`)
+  }
+  if (value === null || typeof value !== 'object' || Array.isArray(value)
+    || value.schemaVersion !== 1
+    || typeof value.version !== 'string' || !/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/u.test(value.version)
+    || typeof value.commit !== 'string' || !/^[0-9a-f]{40}$/u.test(value.commit)) {
+    throw new Error(`changelog: ${BASE_FILE} 必须包含 schemaVersion=1、合法 version 与 40 位 commit`)
+  }
+  if (git(['rev-parse', '--verify', `${value.commit}^{commit}`]) === '') {
+    throw new Error(`changelog: 对比基数 commit ${value.commit} 不存在`)
+  }
+  if (GIT === undefined) throw new Error('changelog: 找不到 git（设置 GIT_EXE 或把 git 加入 PATH）')
+  const ancestor = spawnSync(GIT, ['merge-base', '--is-ancestor', value.commit, 'HEAD'], { cwd: REPO_ROOT })
+  if (ancestor.status !== 0) {
+    throw new Error(`changelog: 对比基数 ${value.commit} 不是 HEAD 的祖先`)
+  }
+  return { version: value.version, commit: value.commit }
+}
+
 const { values } = parseArgs({
   options: {
     version: { type: 'string' },
@@ -67,15 +104,28 @@ if (values.version === undefined || values.out === undefined) {
 const version = values.version
 const tag = `v${version}`
 
-// 上一版本：当前版本 tag 之前最近的一个 v* tag（按版本序），没有就取全部历史。
+// 上一版本：当前版本 tag 之前最近的一个 v* tag（按版本序）。没有产品 tag 时，
+// 只允许使用显式的 clean-room 对比基数；绝不退化为全历史或空文案。
 const tags = git(['tag', '--list', 'v*', '--sort=-v:refname']).split('\n').filter(Boolean)
 const previous = tags.find(name => name !== tag && compare(name.slice(1), version) < 0)
-const range = previous === undefined ? '' : `${previous}..HEAD`
-const logArgs = ['log', ...(range === '' ? [] : [range]), '--pretty=format:%s%x09%h%x09%b%x1e', '--no-merges']
-// 没有对比 tag 时不去读整个历史：本仓库含上万条上游提交，罗列它们毫无意义。
-const records = previous === undefined
-  ? []
-  : git(logArgs).split('\x1e').map(item => item.trim()).filter(Boolean)
+let comparisonLabel
+let records
+if (previous !== undefined) {
+  comparisonLabel = previous
+  const logArgs = ['log', `${previous}..HEAD`, '--pretty=format:%s%x09%h%x09%b%x1e', '--no-merges']
+  records = git(logArgs).split('\x1e').map(item => item.trim()).filter(Boolean)
+} else {
+  const base = readFallbackBase()
+  if (compare(base.version, version) >= 0) {
+    throw new Error(`changelog: ${BASE_FILE} 的版本 ${base.version} 不低于待生成版本 ${version}`)
+  }
+  comparisonLabel = `${base.version}（${base.commit.slice(0, 7)}）`
+  const logArgs = ['log', `${base.commit}..HEAD`, '--pretty=format:%s%x09%h%x09%b%x1e', '--no-merges']
+  records = git(logArgs).split('\x1e').map(item => item.trim()).filter(Boolean)
+  if (records.length === 0) {
+    throw new Error(`changelog: clean-room 对比区间 ${base.commit}..HEAD 没有提交，拒绝生成空发布说明`)
+  }
+}
 
 /**
  * 解析 revert 记录，得到"被撤回的提交"集合。
@@ -145,13 +195,7 @@ if (reverts.length > 0) {
 
 const date = new Date().toISOString().slice(0, 10)
 const sections = [`## ${version}（${date}）`, '']
-if (previous !== undefined) sections.push(`对比基数：\`${previous}\` → \`${tag}\``, '')
-if (previous === undefined) {
-  // 没有可用的上一版本 tag 时，不去罗列整个历史（本仓库含上万条上游提交），
-  // 只如实说明：这一版没有可自动计算的变更区间。
-  sections.push('早期版本：本文件自记录起点之后完整维护；此版之前没有可计算的对比 tag，',
-    '变更线索见 `CHANGELOG.md` 与 `git log`。', '')
-}
+sections.push(`对比基数：\`${comparisonLabel}\` → \`${tag}\``, '')
 let emitted = 0
 for (const group of GROUPS) {
   const entries = buckets.get(group.key)
@@ -161,14 +205,14 @@ for (const group of GROUPS) {
   sections.push('')
   emitted += entries.length
 }
-if (emitted === 0 && previous !== undefined) {
+if (emitted === 0) {
   sections.push('（本版无提交级变更记录：仅版本号推进。）', '')
 }
 
 const body = sections.join('\n')
 const outPath = resolve(values.out)
 writeFileSync(outPath, body, 'utf8')
-console.log(`changelog: 已生成 ${outPath}（${emitted} 条，基数 ${previous ?? '全历史'}）`)
+console.log(`changelog: 已生成 ${outPath}（${emitted} 条，基数 ${comparisonLabel}）`)
 
 if (values.changelog !== undefined) {
   const changelogPath = resolve(values.changelog)

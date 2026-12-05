@@ -2445,6 +2445,42 @@
       "reviewBy": "2027-02-24",
       "category": "build",
       "removalCondition": "上游测试或默认策略不再需要产品补丁条目（asar/rimraf 使用 glob >=14.0.6）后，删除本改动"
+    },
+    {
+      "path": "LICENSE",
+      "reason": "保留下游 Frondova contributors 版权声明，同时保留 DeepSeek 上游版权；MIT 文本不变",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "product",
+      "removalCondition": "上游提供下游版权归属机制或产品层不再需要单独声明时删除本改动"
+    },
+    {
+      "path": "apps/desktop/src/core-package-set.ts",
+      "reason": "桌面核心包集记录增加可选 license 字段并严格校验字符串，供 SBOM 输出许可",
+      "upstreamStatus": "pending",
+      "owner": "frondova-product",
+      "reviewBy": "2027-02-24",
+      "category": "defect",
+      "removalCondition": "上游桌面包集原生携带并校验包 license 后删除本改动"
+    },
+    {
+      "path": "apps/desktop/tests/core-package-set.spec.ts",
+      "reason": "桌面包集 license 保留与非法值拒绝测试",
+      "upstreamStatus": "pending",
+      "owner": "frondova-product",
+      "reviewBy": "2027-02-24",
+      "category": "build",
+      "removalCondition": "上游测试覆盖包集 license 字段后删除本改动"
+    },
+    {
+      "path": "apps/desktop/tests/sbom-license.spec.ts",
+      "reason": "SBOM SPDX id/name/UNKNOWN license 输出测试",
+      "upstreamStatus": "pending",
+      "owner": "frondova-product",
+      "reviewBy": "2027-02-24",
+      "category": "build",
+      "removalCondition": "上游提供等效 SBOM license 测试后删除本改动"
     }
   ]
 }

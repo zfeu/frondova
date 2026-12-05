@@ -56,7 +56,7 @@ Official builds run only on GitHub-hosted runners. A release is a Windows build 
    node product/release/version.mjs 0.1.83
    ```
 
-2. Generate the release notes and, when appropriate, append them to `CHANGELOG.md`:
+2. Generate the release notes and append them to `CHANGELOG.md`. Before the first product `v*` tag exists, the generator uses the recorded clean-room `0.1.82` baseline in `product/release/changelog-base.json`; after a tag exists, it uses the previous tag and ignores that file.
 
    ```sh
    node product/release/changelog.mjs --version 0.1.83 --out notes.md --changelog CHANGELOG.md
@@ -83,7 +83,7 @@ Official builds run only on GitHub-hosted runners. A release is a Windows build 
    node product/release/postflight-release.mjs --version 0.1.83
    ```
 
-7. A nightly release becomes eligible for the stable update channel after seven days. `.github/workflows/promote.yml` checks daily and copies the same bytes' metadata to `stable.yml`; it never rebuilds the installer. The first stable feed appears only after the first eligible promotion.
+7. The first release seeds `stable.yml` with the same bytes so the official channel exists. Later nightly releases become eligible for stable after seven days; `.github/workflows/promote.yml` checks daily and copies the same bytes' metadata to `stable.yml`, never rebuilding the installer.
 
 `workflow_dispatch` on `release.yml` is a dry run: it builds and checks but does not sign, upload, or create a Release.
 
@@ -133,7 +133,7 @@ The official upstream tag pinned in `product/version.json` is attached as a pare
 ## Known limits
 
 - The public check profile skips checks requiring installed dependencies, packaged artifacts, network advisory data, or upstream tags/history. CI runs `typecheck` after a full install; the release workflow adds artifact gates.
-- The stable channel is established by promotion after seven days, not by the first nightly release. Until the first promotion, choosing the stable channel in the application may report an unavailable feed.
+- The first release seeds the stable channel with the same bytes. Later stable updates are promoted after seven days; a promotion is metadata-only and does not rebuild or re-sign the installer binary.
 - The release workflow targets `windows-2022` and GitHub-hosted runners. No self-hosted runner is required or supported by this workflow.
 - Official release artifacts are unsigned Windows preview builds. Code-signing certificates are not configured.
 - Builds download pinned runtime archives; in a network-restricted environment, pre-populate the documented downloads cache rather than changing hash checks.

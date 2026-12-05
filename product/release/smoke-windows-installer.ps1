@@ -104,7 +104,7 @@ function Assert-ProductShell {
     # Silent installs on hosted runners can skip shell shortcut creation when the
     # profile has no Explorer shell; shortcut config itself is asserted by
     # verify-build, and the interactive installer smoke covers the visible UI.
-    Write-Warning 'no product shortcut was discoverable in the silent install profile'
+    Write-Output 'installer-smoke: SKIP shortcut discovery — silent install profile has no Explorer shell shortcut store; visible shortcuts are covered by the interactive installer smoke.'
   }
   foreach ($shortcut in $productShortcuts) { Assert-NoUpstreamBrand $shortcut.BaseName 'shortcut name' }
 }

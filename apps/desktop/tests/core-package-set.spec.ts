@@ -16,13 +16,14 @@ import {
 
 const roots: string[] = []
 
-function record(name: string, file: string, body: Buffer, version = '1.2.3'): DesktopCorePackageRecord {
+function record(name: string, file: string, body: Buffer, version = '1.2.3', license?: string): DesktopCorePackageRecord {
   return {
     name,
     version,
     file,
     bytes: body.byteLength,
     integrity: `sha512-${createHash('sha512').update(body).digest('base64')}`,
+    ...(license === undefined ? {} : { license }),
   }
 }
 
@@ -39,8 +40,8 @@ function packageSetProject(): {
   const dshBody = Buffer.from('dsh')
   const baseBody = Buffer.from('base')
   const hostBody = Buffer.from('host')
-  const dsh = record('@deepseek-ai/dsh', 'dsh.tgz', dshBody)
-  const base = record('@deepseek-ai/dsh-base', 'dsh-base.tgz', baseBody)
+  const dsh = record('@deepseek-ai/dsh', 'dsh.tgz', dshBody, '1.2.3', 'MIT')
+  const base = record('@deepseek-ai/dsh-base', 'dsh-base.tgz', baseBody, '1.2.3', 'Apache-2.0')
   const host = record('@deepseek-ai/dsh-desktop-host', 'dsh-desktop-host.tgz', hostBody)
   writeFileSync(join(packageDir, dsh.file), dshBody)
   writeFileSync(join(packageDir, base.file), baseBody)
@@ -60,12 +61,22 @@ describe('desktop core package set', () => {
   it('pins the direct dsh dependency and every internal package to local tarballs', () => {
     const { root } = packageSetProject()
     const packageSet = verifyDesktopCorePackageSet(root, '1.2.3')
+    expect(packageSet.packages.find(entry => entry.name === '@deepseek-ai/dsh')?.license).toBe('MIT')
+    expect(packageSet.packages.find(entry => entry.name === '@deepseek-ai/dsh-base')?.license).toBe('Apache-2.0')
     expect(desktopDshPackageSpec(packageSet)).toBe('file:./desktop-packages/dsh.tgz')
     expect(desktopCorePackageOverrides(packageSet)).toEqual({
       '@deepseek-ai/dsh': 'file:./desktop-packages/dsh.tgz',
       '@deepseek-ai/dsh-base': 'file:./desktop-packages/dsh-base.tgz',
       '@deepseek-ai/dsh-desktop-host': 'file:./desktop-packages/dsh-desktop-host.tgz',
     })
+  })
+
+  it('rejects non-string or empty license values', () => {
+    const { dsh, base, host } = packageSetProject()
+    expect(() => parseDesktopCorePackageSet({ schemaVersion: 1, packages: [{ ...dsh, license: 42 }, base, host] }))
+      .toThrow(/invalid license/u)
+    expect(() => parseDesktopCorePackageSet({ schemaVersion: 1, packages: [{ ...dsh, license: '  ' }, base, host] }))
+      .toThrow(/invalid license/u)
   })
 
   it('rejects version drift, descriptor disorder, corruption, and extra files', () => {

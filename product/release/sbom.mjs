@@ -3,8 +3,9 @@
  * 生成 CycloneDX 1.5 SBOM（依赖清单）。
  *
  * 从 pnpm-lock.yaml 的 packages 段提取 npm 依赖名与版本，生成随 Release 附带的
- * SBOM.cdx.json。不引入额外依赖：只解析锁文件的顶层包键，不解析 YAML 结构；
- * 版本、来源与完整性仍以 pnpm-lock.yaml 为准。
+ * SBOM.cdx.json。只解析锁文件的顶层包键，不解析 YAML 结构；版本、来源与完整性
+ * 仍以 pnpm-lock.yaml 为准。包集模式会携带并输出包 manifest 的 license，SPDX
+ * 简单 id 写成 CycloneDX license.id，其余（含缺失）写成可审计的 license.name。
  *
  * 用法：node product/release/sbom.mjs [--out <file>] [--package-set <desktop-packages.json>]
  * 时间戳可用 SOURCE_DATE_EPOCH 固定，便于可复现构建。
@@ -17,6 +18,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import spdxExpressionParse from 'spdx-expression-parse'
 
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = resolve(SCRIPT_DIR, '..', '..')
@@ -33,6 +35,23 @@ const packageSetArg = flagValue('--package-set')
 function npmPurl(name, versionText) {
   const purlName = name.startsWith('@') ? `%40${name.slice(1)}` : name
   return `pkg:npm/${purlName}@${versionText}`
+}
+
+/**
+ * Convert one manifest license string into a CycloneDX license choice.
+ * @param value - Package license field, when present.
+ * @returns A single SPDX id when the expression is a simple id, otherwise a name.
+ */
+function licenseChoice(value) {
+  const text = typeof value === 'string' ? value.trim() : ''
+  if (text === '') return { license: { name: 'UNKNOWN' } }
+  try {
+    const parsed = spdxExpressionParse(text)
+    if (typeof parsed.license === 'string') return { license: { id: parsed.license } }
+  } catch {
+    // Non-SPDX strings remain auditable as names rather than disappearing.
+  }
+  return { license: { name: text } }
 }
 
 function lockfileComponents() {
@@ -65,6 +84,7 @@ function lockfileComponents() {
       name,
       version: versionText,
       purl: npmPurl(name, versionText),
+      licenses: [licenseChoice(undefined)],
     })
   }
   return [...components.values()]
@@ -85,6 +105,7 @@ function packageSetComponents(packageSetPath) {
       name: entry.name,
       version: entry.version,
       purl: npmPurl(entry.name, entry.version),
+      licenses: [licenseChoice(entry.license)],
     }
     if (typeof entry.integrity === 'string' && entry.integrity.startsWith('sha512-')) {
       const content = Buffer.from(entry.integrity.slice('sha512-'.length), 'base64').toString('hex')

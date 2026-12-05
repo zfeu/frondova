@@ -29,7 +29,7 @@ The profile runs the export self-check (excluded paths, required files, personal
 
 ## Upstream history boundary
 
-The official upstream tag is recorded in `product/version.json` and is attached as an additional parent of the public history. Synchronization uses `.github/workflows/frondova-upstream-sync.yml`; see [upstream-sync.md](upstream-sync.md) and [ci.md](ci.md). Private history is never imported.
+The official upstream tag is recorded in `product/version.json` and is attached as an additional parent of the public history. Synchronization uses `.github/workflows/frondova-upstream-sync.yml`; see [upstream-sync.md](upstream-sync.md) and [ci.md](ci.md). Private history is never imported. Because the imported history has no earlier product `v*` tag, the first release notes use the recorded clean-room baseline in `product/release/changelog-base.json`; later releases use the previous product tag.
 
 ## Release and signature limits
 
