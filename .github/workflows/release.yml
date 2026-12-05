@@ -157,6 +157,18 @@ jobs:
           $version = (Get-Content 'product/version.json' -Raw | ConvertFrom-Json).version
           pwsh -NoProfile -ExecutionPolicy Bypass -File 'product/release/smoke-windows-installer.ps1' -Installer $artifact.FullName -Version $version
 
+      - name: Upload dry-run installer artifact
+        if: steps.params.outputs.dry_run == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: frondova-preview-${{ steps.params.outputs.version }}-win-x64
+          path: |
+            apps/desktop/.desktop-build/targets/win-x64/unsigned-artifacts/Frondova-*.exe
+            apps/desktop/.desktop-build/targets/win-x64/unsigned-artifacts/Frondova-*.exe.blockmap
+            apps/desktop/.desktop-build/targets/win-x64/unsigned-artifacts/*.yml
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Run public checks and artifact gates
         shell: pwsh
         run: |
