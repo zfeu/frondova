@@ -9,6 +9,7 @@
 
 ### 修复
 
+- **release**：reject invalid SBOM license input
 - **release**：unify release body and carry SBOM licenses
 - **desktop**：classify asar and rimraf patches as build-host only (#4)
 - **deps**：remove glob 7 from the dependency tree (#3)
