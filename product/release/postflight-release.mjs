@@ -88,8 +88,37 @@ function assertOutwardBrand(text, label) {
 
 const REQUIRED_ASSETS = [
   '.exe', '.exe.blockmap', 'nightly.yml', 'nightly.yml.sig', 'SBOM.cdx.json',
-  'BUILD-INFO.json', 'BUILD-INFO.json.sig', 'SHA256SUMS.txt', 'SHA256SUMS.txt.sig', 'versions.json',
+  'BUILD-INFO.json', 'BUILD-INFO.json.sig', 'SHA256SUMS.txt', 'SHA256SUMS.txt.sig', 'versions.json', 'versions.json.sig',
 ]
+
+/**
+ * Verify one anonymously served release metadata asset and its detached signature.
+ * @param name - Flat CNB feed asset name.
+ * @param publicKey - Ed25519 public key PEM.
+ * @returns Nothing; failures are appended to the postflight failure list.
+ */
+async function verifyPublishedSignature(name, publicKey) {
+  try {
+    const [bodyResponse, signatureResponse] = await Promise.all([
+      fetch(`${feedBase}/${name}`, { signal: AbortSignal.timeout(25000), redirect: 'follow' }),
+      fetch(`${feedBase}/${name}.sig`, { signal: AbortSignal.timeout(25000), redirect: 'follow' }),
+    ])
+    if (bodyResponse.status !== 200) {
+      failures.push(`CNB ${name} 不可读（HTTP ${String(bodyResponse.status)}）`)
+      return
+    }
+    if (signatureResponse.status !== 200) {
+      failures.push(`CNB ${name}.sig 不可读（HTTP ${String(signatureResponse.status)}）`)
+      return
+    }
+    const bytes = Buffer.from(await bodyResponse.arrayBuffer())
+    const signature = (await signatureResponse.text()).trim()
+    if (!verifyBytes(bytes, signature, publicKey)) failures.push(`${name} 签名校验失败（内容被改或公钥不匹配）`)
+    else notes.push(`${name} 签名：有效`)
+  } catch (error) {
+    failures.push(`CNB ${name} 或签名读取失败（${error instanceof Error ? error.message : String(error)}）`)
+  }
+}
 
 // 1-2. GitHub Release
 const ghToken = readGitHubToken()
@@ -148,6 +177,14 @@ if (ghToken === undefined) {
           const signature = (await sigResponse.text()).trim()
           if (!verifyBytes(feedBytes, signature, releasePublicKey)) failures.push('nightly.yml 签名校验失败（内容被改或公钥不匹配）')
           else notes.push('nightly.yml 签名：有效')
+        }
+      }
+
+      // 3c. 其余恒定命名发布资产也必须 fail-closed 验签：SHA256SUMS、BUILD-INFO、versions。
+      // nightly.yml 已在 3b 单独验证，这里不重复。
+      if (releasePublicKey !== undefined) {
+        for (const name of ['SHA256SUMS.txt', 'BUILD-INFO.json', 'versions.json']) {
+          await verifyPublishedSignature(name, releasePublicKey)
         }
       }
 
