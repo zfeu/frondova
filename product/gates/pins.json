@@ -292,6 +292,21 @@
       "reason": "MCP server 2.3.0 修复版直接声明；钉死防止上游同步回退到 2.2.0"
     },
     {
+      "file": "pnpm-workspace.yaml",
+      "pattern": "^\\s+'glob@7\\.2\\.3': '14\\.0\\.6'\\s*$",
+      "reason": "GHSA-c6wh-w8c3-cv3g：glob 7.2.3 唯一 moderate open；精确 selector 只替换 7.2.3 解析边"
+    },
+    {
+      "file": "pnpm-workspace.yaml",
+      "pattern": "^\\s+'@electron/asar@3\\.4\\.1': patches/@electron__asar@3\\.4\\.1\\.patch\\s*$",
+      "reason": "asar 3.4.1 适配 glob 14 的 Promise API；保留 asar 3 与 NSIS stream 路径"
+    },
+    {
+      "file": "pnpm-workspace.yaml",
+      "pattern": "^\\s+rimraf@2\\.6\\.3: patches/rimraf@2\\.6\\.3\\.patch\\s*$",
+      "reason": "rimraf 2.6.3 适配 glob 14 的 hasMagic/glob/globSync 命名空间；保留 temp callback/sync 行为"
+    },
+    {
       "file": ".github/dependabot.yml",
       "pattern": "dependency-name:\\s*\"deepseek-harness/deepseek-harness-check\"",
       "reason": "上游已停用 Policy workflow 引用的私有 action 不可达；Dependabot 必须忽略，否则动态更新任务以 git_dependencies_not_reachable 失败"
