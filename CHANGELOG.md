@@ -9,6 +9,7 @@
 
 ### 修复
 
+- **release**：verify all published metadata signatures
 - **release**：reject invalid SBOM license input
 - **release**：unify release body and carry SBOM licenses
 - **desktop**：classify asar and rimraf patches as build-host only (#4)
