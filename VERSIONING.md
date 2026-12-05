@@ -57,7 +57,8 @@ git 提交（conventional commits）
 ```
 
 提交类型映射：`feat` 新增、`fix` 修复、`perf` 性能、`refactor` 重构、`docs` 文档、
-`test` 测试、`build` 构建、`ci` CI、`chore` 杂项；未识别的归入「其他」。
+`test` 测试、`build` 构建、`ci` CI、`release` 发布准备（版本号推进与发布流水线，不进入
+面向用户的变更分组）、`chore` 杂项；未识别的归入「其他」。
 
 ### 回滚纪律
 
