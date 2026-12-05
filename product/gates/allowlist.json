@@ -2406,6 +2406,26 @@
       "reviewBy": "2027-05-24",
       "category": "build",
       "removalCondition": "公开导出策略支持原生符号链接且无需回退后删除"
+    },
+    {
+      "path": "patches/@electron__asar@3.4.1.patch",
+      "reason": "GHSA-c6wh-w8c3-cv3g：asar 3.4.1 适配 glob 14 的 Promise API，保留 asar 3 与 NSIS stream 路径",
+      "upstreamStatus": "pending",
+      "owner": "frondova-product",
+      "reviewBy": "2027-02-24",
+      "category": "defect",
+      "removalCondition": "上游 asar 使用 glob >=14.0.6 或移除旧调用后删除本 patch",
+      "securityPatch": true
+    },
+    {
+      "path": "patches/rimraf@2.6.3.patch",
+      "reason": "GHSA-c6wh-w8c3-cv3g：rimraf 2.6.3 适配 glob 14 的 hasMagic/glob/globSync，保留 callback/sync 行为",
+      "upstreamStatus": "pending",
+      "owner": "frondova-product",
+      "reviewBy": "2027-02-24",
+      "category": "defect",
+      "removalCondition": "上游 rimraf 使用 glob >=14.0.6 或移除旧调用后删除本 patch",
+      "securityPatch": true
     }
   ]
 }
