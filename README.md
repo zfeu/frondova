@@ -32,7 +32,7 @@ pnpm run typecheck
 
 ## Releases and updates
 
-Official release artifacts are built by the GitHub-hosted pipeline in `.github/workflows/release.yml`. A `v*` tag that matches `product/version.json` starts a build, installer smoke test, public and artifact gates, update-metadata signing, upload to the CNB update source, GitHub Release creation, and postflight verification. The pipeline never moves or recreates a published tag; fix forward with a new PATCH version.
+Official release artifacts are built by the GitHub-hosted pipeline in `.github/workflows/release.yml`. A `v*` tag that matches `product/version.json` starts a build, installer smoke test, public and artifact gates, update-metadata signing, upload to the CNB update source, GitHub Release creation, and postflight verification. The pipeline never moves or recreates a published tag; fix forward with a new PATCH version. The first release after the clean-room import uses the recorded 0.1.82 baseline for release notes because no earlier product tag exists; later releases use the previous product tag.
 
 The application update feed is served from the public CNB release repository `frondova/desktop-releases`. The GitHub Release mirrors the same artifacts for human download; the updater does not read GitHub Releases. Update metadata is signed with Ed25519 and verified before use. The first release seeds `stable.yml` with the same bytes so the official channel exists; later nightly releases become eligible for stable only after seven days, and `.github/workflows/promote.yml` copies the same bytes' metadata without rebuilding. Current Windows binaries are unsigned developer previews and do not carry an Authenticode publisher identity.
 
