@@ -106,7 +106,7 @@ describe('DesktopUpdateRecovery', () => {
     })
     expect(await recovery.rollback()).toEqual({ ok: true })
     expect(spawns).toHaveLength(1)
-    expect(spawns[0]!.args).toEqual(['/S', '/D=C:\\Apps\\Frondova'])
+    expect(spawns[0]!.args).toEqual(['/S', '--updated', '--force-run', '/D=C:\\Apps\\Frondova'])
     expect(readFileSync(spawns[0]!.file).equals(installer)).toBe(true)
     await new Promise(resolve => setTimeout(resolve, 600))
     expect(quits).toHaveLength(1)

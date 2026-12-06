@@ -358,9 +358,11 @@ export class DesktopUpdateRecovery {
         return { ok: false, reason: 'snapshot-failed' }
       }
       const installer = downloaded.installer
+      // --updated 让旧版安装器等当前应用退出并跳过交互页；--force-run 由安装器在成功后重开应用。
+      // /D 必须是 NSIS 命令行最后一个参数。
       const spawn = this.options.spawn ?? ((file, args) => nodeSpawn(file, [...args], { detached: true, stdio: 'ignore' }))
       try {
-        const child = spawn(installer, ['/S', `/D=${this.options.installerDirectory}`])
+        const child = spawn(installer, ['/S', '--updated', '--force-run', `/D=${this.options.installerDirectory}`])
         child?.unref?.()
       } catch {
         return { ok: false, reason: 'launch-failed' }
