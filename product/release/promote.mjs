@@ -71,6 +71,15 @@ function readPrivateKey() {
   return fromEnv.includes('-----BEGIN') ? fromEnv : readFileSync(resolve(fromEnv), 'utf8')
 }
 
+/** 取得用于验签的公钥：优先从私钥派生，其次使用显式变量。 */
+function readPublicKey() {
+  const privateKey = readPrivateKey()
+  if (privateKey !== undefined) return createPublicKey(privateKey).export({ type: 'spki', format: 'pem' }).toString()
+  const fromEnv = process.env.FRONDOVA_RELEASE_PUBLIC_KEY?.trim()
+  if (fromEnv === undefined || fromEnv === '') return undefined
+  return fromEnv.includes('-----BEGIN') ? fromEnv : readFileSync(resolve(fromEnv), 'utf8')
+}
+
 /**
  * 取得该版本的 feed 内容。三种来源，按可靠性排序：
  *   1. `--from <交付目录>`：本地就有该版本的交付目录（最可靠）；
@@ -101,7 +110,28 @@ async function loadFeed() {
     if (response.status !== 200) throw new Error(`下载 ${artifact} 失败 HTTP ${String(response.status)}`)
     const bytes = Buffer.from(await response.arrayBuffer())
     const { createHash } = await import('node:crypto')
+    const sha256 = createHash('sha256').update(bytes).digest('hex')
     const sha512 = createHash('sha512').update(bytes).digest('base64')
+    const manifestResponse = await fetch(`${feedBase}/versions.json`, { signal: AbortSignal.timeout(30000) })
+    if (manifestResponse.status !== 200) throw new Error(`读取 versions.json 失败 HTTP ${String(manifestResponse.status)}`)
+    const manifestBytes = Buffer.from(await manifestResponse.arrayBuffer())
+    const sigResponse = await fetch(`${feedBase}/versions.json.sig`, { signal: AbortSignal.timeout(30000) })
+    if (sigResponse.status !== 200) throw new Error(`读取 versions.json.sig 失败 HTTP ${String(sigResponse.status)}`)
+    const publicKey = readPublicKey()
+    if (publicKey === undefined) throw new Error('--recompute 需要发布公钥或私钥以校验 versions.json')
+    if (!verifyBytes(manifestBytes, (await sigResponse.text()).trim(), publicKey)) {
+      throw new Error('versions.json 签名校验失败；拒绝使用未认证的安装包')
+    }
+    const manifest = JSON.parse(manifestBytes.toString('utf8'))
+    const entry = Array.isArray(manifest?.versions)
+      ? manifest.versions.find(value => value?.version === version)
+      : undefined
+    if (entry === undefined || entry.fileName !== artifact || entry.sha256 !== sha256) {
+      throw new Error(`安装包 ${artifact} 与签名的 versions.json 条目不一致；拒绝重算`)
+    }
+    if (typeof entry.releasedAt !== 'string' || Number.isNaN(Date.parse(entry.releasedAt))) {
+      throw new Error(`versions.json 的 ${version} releasedAt 非法；拒绝重算`)
+    }
     return [
       `version: ${version}`,
       'files:',
@@ -110,7 +140,7 @@ async function loadFeed() {
       `    size: ${bytes.length}`,
       `path: ${artifact}`,
       `sha512: ${sha512}`,
-      `releaseDate: '${new Date().toISOString()}'`,
+      `releaseDate: '${entry.releasedAt}'`,
       '',
     ].join('\n')
   }
