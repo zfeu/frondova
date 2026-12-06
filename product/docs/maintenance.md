@@ -53,26 +53,26 @@ Official builds run only on GitHub-hosted runners. A release is a Windows build 
 1. Update the single version source and commit it:
 
    ```sh
-   node product/release/version.mjs 0.1.85
+   node product/release/version.mjs 0.1.86
    ```
 
 2. Generate the release notes and append them to `CHANGELOG.md`. Before the first product `v*` tag exists, the generator uses the recorded clean-room `0.1.82` baseline in `product/release/changelog-base.json`; after a tag exists, it uses the previous tag and ignores that file. Review and polish the version section; the release workflow publishes that confirmed section (`--from-changelog`) rather than re-deriving raw PR titles.
 
    ```sh
-   node product/release/changelog.mjs --version 0.1.85 --out notes.md --changelog CHANGELOG.md
+   node product/release/changelog.mjs --version 0.1.86 --out notes.md --changelog CHANGELOG.md
    ```
 
 3. Run the preflight check. `GH_TOKEN` or `GITHUB_TOKEN` enables the remote duplicate checks; without a token those checks are reported as skipped.
 
    ```sh
-   node product/release/preflight-release.mjs --version 0.1.85
+   node product/release/preflight-release.mjs --version 0.1.86
    ```
 
 4. Push the tag. The tag must match `product/version.json`:
 
    ```sh
-   git tag v0.1.85
-   git push origin main v0.1.85
+   git tag v0.1.86
+   git push origin main v0.1.86
    ```
 
 5. The workflow builds the installer, runs the installer smoke test, runs public and artifact gates, signs the update metadata, uploads the update feed to CNB, creates a GitHub Release, and runs postflight. A failed step stops the pipeline. Published tags are immutable: fix forward with a new PATCH version instead of moving or recreating a tag.
@@ -80,14 +80,14 @@ Official builds run only on GitHub-hosted runners. A release is a Windows build 
 6. After the workflow, an operator can rerun postflight with `GH_TOKEN`, `CNB_TOKEN`, and `FRONDOVA_RELEASE_PUBLIC_KEY` in the environment:
 
    ```sh
-   node product/release/postflight-release.mjs --version 0.1.85
+   node product/release/postflight-release.mjs --version 0.1.86
    ```
 
 7. The first release seeds `stable.yml` with the same bytes so the official channel exists. Later nightly releases become eligible for stable after seven days; `.github/workflows/promote.yml` checks daily and copies the same bytes' metadata to `stable.yml`, never rebuilding the installer. A run is skipped while any open issue carries the `upstream-sync` operational-blocker label; the informational "上游同步完成（待发版决策）" notice carries `release-decision` instead and does not block promotion. The workflow still succeeds and promotion resumes on the next scheduled run after blockers are closed; a missing label or failed issue query fails the job closed.
 
 Before a manual stable rollback, set the `STABLE_PROMOTION_HOLD` repository variable to `1`. Otherwise the next daily `promote` run will re-promote the bad release after the rollback, because the stable pointer is again lower than the mature nightly. Clear the hold only after the fixed release is published and verified.
 
-`promote-stable.mjs` also holds `0.1.83` in code because its published shell has the rollback no-op. The hold is checked before candidate selection; `0.1.85` is the fixed PATCH and becomes eligible after seven days.
+`promote-stable.mjs` also holds `0.1.83` in code because its published shell has the rollback no-op. The hold is checked before candidate selection; `0.1.86` is the fixed PATCH and becomes eligible after seven days.
 
 `workflow_dispatch` on `release.yml` is a dry run: it builds and checks but does not sign, upload, or create a Release.
 
