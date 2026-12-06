@@ -93,16 +93,33 @@ const { values } = parseArgs({
     version: { type: 'string' },
     out: { type: 'string' },
     changelog: { type: 'string' },
+    'from-changelog': { type: 'boolean', default: false },
   },
 })
 
 if (values.version === undefined || values.out === undefined) {
-  console.error('用法: node product/release/changelog.mjs --version <版本> --out <文件> [--changelog <CHANGELOG.md>]')
+  console.error('用法: node product/release/changelog.mjs --version <版本> --out <文件> [--changelog <CHANGELOG.md>] [--from-changelog]')
   process.exit(1)
 }
 
 const version = values.version
 const tag = `v${version}`
+
+// 发布正文优先使用发布准备时人工确认过的 CHANGELOG 小节，而不是再次从
+// PR 标题生成，避免正式产物出现未经润色的内部提交标题。
+if (values['from-changelog'] === true) {
+  if (values.changelog === undefined) throw new Error('changelog: --from-changelog 需要 --changelog <CHANGELOG.md>')
+  const changelogPath = resolve(values.changelog)
+  const changelog = existsSync(changelogPath) ? readFileSync(changelogPath, 'utf8') : ''
+  const start = changelog.indexOf(`## ${version}（`)
+  if (start < 0) throw new Error(`changelog: ${changelogPath} 缺少 ${version} 小节`)
+  const next = changelog.indexOf('\n## ', start + 3)
+  const section = changelog.slice(start, next < 0 ? undefined : next).trimEnd()
+  const outPath = resolve(values.out)
+  writeFileSync(outPath, `${section}\n`, 'utf8')
+  console.log(`changelog: 使用已确认的 ${version} CHANGELOG 小节 → ${outPath}`)
+  process.exit(0)
+}
 
 // 上一版本：当前版本 tag 之前最近的一个 v* tag（按版本序）。没有产品 tag 时，
 // 只允许使用显式的 clean-room 对比基数；绝不退化为全历史或空文案。

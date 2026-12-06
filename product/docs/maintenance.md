@@ -56,7 +56,7 @@ Official builds run only on GitHub-hosted runners. A release is a Windows build 
    node product/release/version.mjs 0.1.84
    ```
 
-2. Generate the release notes and append them to `CHANGELOG.md`. Before the first product `v*` tag exists, the generator uses the recorded clean-room `0.1.82` baseline in `product/release/changelog-base.json`; after a tag exists, it uses the previous tag and ignores that file.
+2. Generate the release notes and append them to `CHANGELOG.md`. Before the first product `v*` tag exists, the generator uses the recorded clean-room `0.1.82` baseline in `product/release/changelog-base.json`; after a tag exists, it uses the previous tag and ignores that file. Review and polish the version section; the release workflow publishes that confirmed section (`--from-changelog`) rather than re-deriving raw PR titles.
 
    ```sh
    node product/release/changelog.mjs --version 0.1.84 --out notes.md --changelog CHANGELOG.md
