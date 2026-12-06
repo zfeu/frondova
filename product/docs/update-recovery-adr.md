@@ -95,3 +95,4 @@
 3. **anti-loop 边界**：回退到 0.1.82 后，旧版 0.1.82 仍会把 0.1.83 显示为可更新（仅显示，不自动下载/安装）；旧二进制无法追溯修补。anti-loop 只对包含该修复且作为回退目标的壳层生效；当前发布链需要下一版 PATCH 才能携带。
 4. **StartupRecovery**：连续启动失败达到阈值后原生对话框出现；UIAutomation 选择“继续尝试”后 journal 记录 `startup-recovery-continue` 并回到 `startup-ready`。
 5. **快照恢复**：上一轮真实回退已验证 `snapshot-restored`；本轮无新快照消费。快照创建已移到 Host 停止后，避免活跃 SQLite/WAL 的撕裂副本。
+6. **防御性收口**：缓存安装包改为流式 SHA-256，不再把约 300MB 整文件读入内存；feed 验签使用精确 `version:` 解析，不再用子串包含判断。

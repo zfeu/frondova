@@ -10,7 +10,7 @@
 import { spawn as nodeSpawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { once } from 'node:events'
-import { cpSync, createWriteStream, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { cpSync, createReadStream, createWriteStream, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { Readable } from 'node:stream'
 import { verifyReleaseSignature } from './updates/release-signature.ts'
@@ -289,8 +289,11 @@ export class DesktopUpdateRecovery {
     const destination = join(directory, entry.fileName)
     const partial = `${destination}.part`
     if (existsSync(destination)) {
-      const existing = createHash('sha256').update(readFileSync(destination)).digest('hex')
-      if (existing === entry.sha256) return { installer: destination }
+      try {
+        const hash = createHash('sha256')
+        for await (const chunk of createReadStream(destination)) hash.update(chunk)
+        if (hash.digest('hex') === entry.sha256) return { installer: destination }
+      } catch { /* unreadable cache is replaced */ }
       rmSync(destination, { force: true })
     }
     const request = this.options.fetch ?? fetch

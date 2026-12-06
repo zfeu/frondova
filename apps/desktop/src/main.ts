@@ -773,7 +773,9 @@ async function main(): Promise<void> {
         const feedResponse = await fetch(feedUrl, { signal: AbortSignal.timeout(30_000) })
         if (!feedResponse.ok) return false
         const feedBytes = Buffer.from(await feedResponse.arrayBuffer())
-        if (!feedBytes.toString('utf8').includes(`version: ${info.version}`)) return false
+        const feedText = feedBytes.toString('utf8')
+        const feedVersion = /^version:\s*(.+)$/mu.exec(feedText)?.[1]?.trim()
+        if (feedVersion !== info.version) return false
         const sigResponse = await fetch(`${feedUrl}.sig`, { signal: AbortSignal.timeout(30_000) })
         if (!sigResponse.ok) return false
         return verifyReleaseSignature(feedBytes, (await sigResponse.text()).trim(), releasePublicKey)
