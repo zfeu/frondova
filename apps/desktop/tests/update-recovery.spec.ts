@@ -57,6 +57,17 @@ describe('DesktopUpdateRecovery', () => {
     expect(recovery.status()).toEqual({ available: true, targetVersion: '0.1.57' })
   })
 
+  it('holds the version it was rolled back from so updates cannot reinstall it', () => {
+    const stateDirectory = workspace()
+    new DesktopUpdateRecovery({ stateDirectory, currentVersion: '0.1.83', installerDirectory: 'C:\\Apps\\Frondova' }).recordStartup()
+    const rolledBack = new DesktopUpdateRecovery({ stateDirectory, currentVersion: '0.1.82', installerDirectory: 'C:\\Apps\\Frondova' })
+    rolledBack.recordStartup()
+    expect(rolledBack.avoidVersion()).toBe('0.1.83')
+    new DesktopUpdateRecovery({ stateDirectory, currentVersion: '0.1.84', installerDirectory: 'C:\\Apps\\Frondova' }).recordStartup()
+    const upgraded = new DesktopUpdateRecovery({ stateDirectory, currentVersion: '0.1.84', installerDirectory: 'C:\\Apps\\Frondova' })
+    expect(upgraded.avoidVersion()).toBeUndefined()
+  })
+
   it('reports unavailable without a target or trusted feed', () => {
     const stateDirectory = workspace()
     const recovery = new DesktopUpdateRecovery({ stateDirectory, currentVersion: '0.1.58', installerDirectory: 'C:\\Apps' })

@@ -71,6 +71,8 @@ export class DesktopUpdateCoordinator {
     private readonly discard: (updater: AppUpdater) => Promise<void> = discardDesktopUpdate,
     // 可选：对已发布 feed/安装包做发布方验签；undefined 表示未启用（unsigned，行为不变）。
     private readonly verifyFeed?: (info: UpdateInfo, channel: DesktopUpdateChannel) => Promise<boolean>,
+    // 可选：刚刚回退掉的版本；自动检查不得再次提供它，否则会立即重装故障版本。
+    private readonly avoidVersion: () => string | undefined = () => undefined,
   ) {
     if (updater === autoUpdater) {
       // electron-updater omits this internal transport property from its public declarations.
@@ -281,7 +283,11 @@ export class DesktopUpdateCoordinator {
       this.cancellation = result.cancellationToken
       const version = result.updateInfo.version
       if (valid(version) === null) throw new Error('desktop update: feed version is invalid')
-      const available = result.isUpdateAvailable && gt(version, this.currentVersion())
+      const avoided = this.avoidVersion()
+      if (avoided !== undefined && version === avoided) {
+        console.log(`desktop update: ${version} was rolled back; holding automatic updates until a newer version`)
+      }
+      const available = result.isUpdateAvailable && gt(version, this.currentVersion()) && version !== avoided
       // 仅当确有可装更新且配置了验签时才校验；未配置（unsigned）保持原行为。
       // 验签失败即 fail-closed：不置候选、不进入下载；以 signatureRejected 进入专属本地化失败态。
       if (available && this.verifyFeed !== undefined) {
