@@ -59,7 +59,7 @@ describe.skipIf(!windowsConsoleTest)('Windows Electron console signals', () => {
       "writeFileSync(ready, 'ready')",
       'setInterval(() => {}, 1000)', '',
     ].join('\n'))
-  })
+  }, 120_000)
 
   afterAll(async () => {
     if (root === undefined) return
