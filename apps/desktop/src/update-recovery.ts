@@ -10,7 +10,7 @@
 import { spawn as nodeSpawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { once } from 'node:events'
-import { cpSync, createReadStream, createWriteStream, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { cpSync, createReadStream, createWriteStream, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { Readable } from 'node:stream'
 import { verifyReleaseSignature } from './updates/release-signature.ts'
@@ -57,31 +57,63 @@ interface HistoryEntry {
   readonly releasedAt: string
 }
 
+export interface SnapshotFile {
+  readonly path: string
+  readonly size: number
+  readonly sha256: string
+}
+
 export interface SnapshotManifest {
   readonly schemaVersion: 1
   readonly version: string
   readonly createdAt: string
   readonly fileCount: number
   readonly totalBytes: number
+  /** 新快照的逐文件内容校验；旧快照没有此字段。 */
+  readonly files?: readonly SnapshotFile[]
 }
 
-function measureDirectory(directory: string): { fileCount: number; totalBytes: number } {
+function measureDirectory(directory: string, prefix = ''): { fileCount: number; totalBytes: number; files: SnapshotFile[] } {
   let fileCount = 0
   let totalBytes = 0
+  const files: SnapshotFile[] = []
   for (const entry of readdirSync(directory, { withFileTypes: true })) {
     const path = join(directory, entry.name)
+    const relative = prefix === '' ? entry.name : `${prefix}/${entry.name}`
     if (entry.isDirectory()) {
-      const nested = measureDirectory(path)
+      const nested = measureDirectory(path, relative)
       fileCount += nested.fileCount
       totalBytes += nested.totalBytes
+      files.push(...nested.files)
       continue
     }
+    if (!entry.isFile()) continue
     try {
+      const bytes = readFileSync(path)
       fileCount += 1
-      totalBytes += statSync(path).size
-    } catch { /* files can disappear between listing and stat */ }
+      totalBytes += bytes.length
+      files.push({ path: relative.replaceAll('\\', '/'), size: bytes.length, sha256: createHash('sha256').update(bytes).digest('hex') })
+    } catch { /* files can disappear between listing and read */ }
   }
-  return { fileCount, totalBytes }
+  return { fileCount, totalBytes, files }
+}
+
+/** 校验快照内容与清单一致；拒绝路径逃逸、缺失/篡改文件。 */
+function verifySnapshotFiles(directory: string, files: readonly SnapshotFile[]): boolean {
+  for (const file of files) {
+    const normalized = file.path.replaceAll('\\', '/')
+    if (normalized.startsWith('/') || normalized.split('/').includes('..') || file.sha256.length !== 64) return false
+    const path = join(directory, ...normalized.split('/'))
+    try {
+      if (!lstatSync(path).isFile()) return false
+      const bytes = readFileSync(path)
+      if (bytes.length !== file.size) return false
+      if (createHash('sha256').update(bytes).digest('hex') !== file.sha256) return false
+    } catch {
+      return false
+    }
+  }
+  return true
 }
 
 function moveDirectory(source: string, destination: string): void {
@@ -111,6 +143,13 @@ export function restoreUpdateSnapshot(stateDirectory: string, dataDirectory: str
       || !('targetVersion' in parsed) || typeof parsed.targetVersion !== 'string') return 'failed'
     // 只有程序确实已回退到目标旧版时才恢复数据；否则“仅恢复数据”会和当前程序错配。
     if (parsed.targetVersion !== currentVersion) return 'none'
+    const manifestData: unknown = JSON.parse(readFileSync(manifest, 'utf8'))
+    if (typeof manifestData !== 'object' || manifestData === null
+      || !('schemaVersion' in manifestData) || manifestData.schemaVersion !== 1) return 'failed'
+    if ('files' in manifestData) {
+      if (!Array.isArray(manifestData.files)) return 'failed'
+      if (!verifySnapshotFiles(snapshot, manifestData.files as SnapshotFile[])) return 'failed'
+    }
   } catch {
     return 'failed'
   }

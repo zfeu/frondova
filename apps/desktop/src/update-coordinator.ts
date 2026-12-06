@@ -286,8 +286,10 @@ export class DesktopUpdateCoordinator {
       const avoided = this.avoidVersion()
       if (avoided !== undefined && version === avoided) {
         console.log(`desktop update: ${version} was rolled back; holding automatic updates until a newer version`)
+        this.release = { kind: 'none' }
+        return this.setState({ phase: 'idle', heldVersion: version })
       }
-      const available = result.isUpdateAvailable && gt(version, this.currentVersion()) && version !== avoided
+      const available = result.isUpdateAvailable && gt(version, this.currentVersion())
       // 仅当确有可装更新且配置了验签时才校验；未配置（unsigned）保持原行为。
       // 验签失败即 fail-closed：不置候选、不进入下载；以 signatureRejected 进入专属本地化失败态。
       if (available && this.verifyFeed !== undefined) {

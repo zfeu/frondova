@@ -1,5 +1,5 @@
 import { createHash, generateKeyPairSync, sign as cryptoSign } from 'node:crypto'
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -227,6 +227,20 @@ describe('data snapshot and restore', () => {
     const recoveryFiles = readdirSync(join(stateDirectory, 'update-recovery'))
     expect(recoveryFiles.some((name: string) => name.startsWith('data.pre-restore-'))).toBe(true)
     expect(recoveryFiles.includes('restore-pending.json')).toBe(false)
+  })
+
+  it('refuses a tampered snapshot and keeps the restore marker', () => {
+    const stateDirectory = workspace()
+    const dataDirectory = join(workspace(), 'home')
+    mkdirSync(dataDirectory, { recursive: true })
+    writeFileSync(join(dataDirectory, 'settings.json'), 'old-data')
+    const recovery = new DesktopUpdateRecovery({ stateDirectory, currentVersion: '0.1.59', installerDirectory: 'C:\Apps' })
+    expect(recovery.createSnapshot(dataDirectory).ok).toBe(true)
+    writeFileSync(join(stateDirectory, 'update-recovery', 'snapshot-v1', 'settings.json'), 'tampered')
+    expect(recovery.requestRestore('0.1.59')).toBe(true)
+    expect(restoreUpdateSnapshot(stateDirectory, dataDirectory, '0.1.59')).toBe('failed')
+    expect(readFileSync(join(stateDirectory, 'update-recovery', 'restore-pending.json'), 'utf8')).toContain('0.1.59')
+    expect(existsSync(join(stateDirectory, 'update-recovery', 'snapshot-v1'))).toBe(true)
   })
 
   it('refuses to restore without a snapshot and keeps the marker', () => {

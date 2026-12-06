@@ -96,3 +96,5 @@
 4. **StartupRecovery**：连续启动失败达到阈值后原生对话框出现；UIAutomation 选择“继续尝试”后 journal 记录 `startup-recovery-continue` 并回到 `startup-ready`。
 5. **快照恢复**：上一轮真实回退已验证 `snapshot-restored`；本轮无新快照消费。快照创建已移到 Host 停止后，避免活跃 SQLite/WAL 的撕裂副本。
 6. **防御性收口**：缓存安装包改为流式 SHA-256，不再把约 300MB 整文件读入内存；feed 验签使用精确 `version:` 解析，不再用子串包含判断。
+7. **快照内容校验**：新快照清单记录每个文件的 `path/size/sha256`，恢复前逐文件校验；被篡改或缺失时 fail-closed，保留 marker 与快照。
+8. **hold 可见性**：更新状态带 `heldVersion`，品牌客户端以可关闭、自动消失的提示条说明“已回退，暂不自动更新到该版本”，不再只写控制台。
