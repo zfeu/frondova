@@ -62,6 +62,14 @@ function readCnbToken() {
   return token === undefined || token === '' ? undefined : token
 }
 
+/** 读取发布私钥；未配置返回 undefined。 */
+function readPrivateKey() {
+  if (values.key !== undefined) return readFileSync(resolve(values.key), 'utf8')
+  const fromEnv = process.env.FRONDOVA_RELEASE_PRIVATE_KEY?.trim()
+  if (fromEnv === undefined || fromEnv === '') return undefined
+  return fromEnv.includes('-----BEGIN') ? fromEnv : readFileSync(resolve(fromEnv), 'utf8')
+}
+
 /**
  * 取得该版本的 feed 内容。三种来源，按可靠性排序：
  *   1. `--from <交付目录>`：本地就有该版本的交付目录（最可靠）；
@@ -140,9 +148,29 @@ try {
 } catch (error) {
   throw error instanceof Error ? error : new Error(String(error))
 }
+let repairPayload
 if (stableVersion === version) {
-  console.log(`promote: stable 已指向 ${version}，无需提升`)
-  process.exit(0)
+  if (dryRun) {
+    console.log(`promote: stable 已指向 ${version}，dry-run 无需提升`)
+    process.exit(0)
+  }
+  const key = readPrivateKey()
+  if (key === undefined) throw new Error('promote: stable 指向本版但需要私钥校验/修复签名；拒绝跳过')
+  const publicKey = createPublicKey(key).export({ type: 'spki', format: 'pem' }).toString()
+  let stableBytes
+  let stableSignature
+  try {
+    const stable = await fetch(`${feedBase}/stable.yml`, { signal: AbortSignal.timeout(30000) })
+    if (stable.status === 200) stableBytes = Buffer.from(await stable.arrayBuffer())
+    const sig = await fetch(`${feedBase}/stable.yml.sig`, { signal: AbortSignal.timeout(30000) })
+    if (sig.status === 200) stableSignature = (await sig.text()).trim()
+  } catch { /* repair below */ }
+  if (stableBytes !== undefined && stableSignature !== undefined && verifyBytes(stableBytes, stableSignature, publicKey)) {
+    console.log(`promote: stable 已指向 ${version}，签名有效，无需提升`)
+    process.exit(0)
+  }
+  console.log(`promote: stable 指向 ${version} 但签名缺失或不匹配；按回读字节重签修复`)
+  repairPayload = stableBytes ?? Buffer.from(feed, 'utf8')
 }
 const isRollback = stableVersion !== undefined && compareProductVersions(version, stableVersion) < 0
 
@@ -153,21 +181,25 @@ const minAgeDays = Number(values['min-age-days'])
 if (!Number.isFinite(minAgeDays) || minAgeDays < 0) {
   throw new Error(`--min-age-days 必须是非负数字（实际 ${String(values['min-age-days'])}）`)
 }
-const feedReleaseDate = /^releaseDate:\s*'?([^'\n]+)'?$/mu.exec(feed)?.[1]?.trim()
-const releaseDate = values['release-date'] ?? feedReleaseDate
-if (releaseDate === undefined || Number.isNaN(Date.parse(releaseDate))) {
-  throw new Error('promote: feed 缺 releaseDate；用 --release-date <ISO> 提供该版本发布时间（--recompute 生成的 feed 用当前时间，不能证明历史版本已满 7 天）')
-}
-const ageDays = (Date.now() - Date.parse(releaseDate)) / 86_400_000
-if (isRollback) {
-  console.log(`promote: 回滚到更旧的 ${version}（当前 stable ${String(stableVersion)}），跳过 7 天门槛`)
-} else if (ageDays < minAgeDays) {
-  if (values['allow-immature'] !== true) {
-    throw new Error(`promote: ${version} 发布仅 ${ageDays.toFixed(1)} 天，未满 ${String(minAgeDays)} 天门槛；例外需显式 --allow-immature 并在 CHANGELOG 记录`)
+if (repairPayload !== undefined) {
+  console.log('promote: 修复 stable 签名，跳过年龄门槛')
+} else {
+  const feedReleaseDate = /^releaseDate:\s*'?([^'\n]+)'?$/mu.exec(feed)?.[1]?.trim()
+  const releaseDate = values['release-date'] ?? feedReleaseDate
+  if (releaseDate === undefined || Number.isNaN(Date.parse(releaseDate))) {
+    throw new Error('promote: feed 缺 releaseDate；用 --release-date <ISO> 提供该版本发布时间（--recompute 生成的 feed 用当前时间，不能证明历史版本已满 7 天）')
   }
-  console.warn(`promote: 警告——--allow-immature 绕过 ${String(minAgeDays)} 天门槛；必须在 CHANGELOG 记录`)
+  const ageDays = (Date.now() - Date.parse(releaseDate)) / 86_400_000
+  if (isRollback) {
+    console.log(`promote: 回滚到更旧的 ${version}（当前 stable ${String(stableVersion)}），跳过 7 天门槛`)
+  } else if (ageDays < minAgeDays) {
+    if (values['allow-immature'] !== true) {
+      throw new Error(`promote: ${version} 发布仅 ${ageDays.toFixed(1)} 天，未满 ${String(minAgeDays)} 天门槛；例外需显式 --allow-immature 并在 CHANGELOG 记录`)
+    }
+    console.warn(`promote: 警告——--allow-immature 绕过 ${String(minAgeDays)} 天门槛；必须在 CHANGELOG 记录`)
+  }
+  console.log(`promote: 发布 ${ageDays.toFixed(1)} 天（门槛 ${String(minAgeDays)} 天）；准备把 ${version}（${String(artifactPath)}）提升到 stable 渠道`)
 }
-console.log(`promote: 发布 ${ageDays.toFixed(1)} 天（门槛 ${String(minAgeDays)} 天）；准备把 ${version}（${String(artifactPath)}）提升到 stable 渠道`)
 
 if (dryRun) {
   console.log('promote: dry-run 完成，未写入')
@@ -178,12 +210,7 @@ if (dryRun) {
 // 无密钥即拒绝提升。这里签名的是 stable.yml，不改变安装包本身的签名状态：
 // 提升复用 nightly 的同一份字节，二进制仍是 unsigned preview。
 // 密钥经 --key <路径> 或 $FRONDOVA_RELEASE_PRIVATE_KEY（PEM 文本或路径）注入。
-const privateKeyPem = (() => {
-  if (values.key !== undefined) return readFileSync(resolve(values.key), 'utf8')
-  const fromEnv = process.env.FRONDOVA_RELEASE_PRIVATE_KEY?.trim()
-  if (fromEnv === undefined || fromEnv === '') return undefined
-  return fromEnv.includes('-----BEGIN') ? fromEnv : readFileSync(resolve(fromEnv), 'utf8')
-})()
+const privateKeyPem = readPrivateKey()
 if (privateKeyPem === undefined) {
   throw new Error('promote: stable 提升需签名私钥（--key 或 FRONDOVA_RELEASE_PRIVATE_KEY）；拒绝写出未签名的 stable 元数据')
 }
@@ -202,7 +229,7 @@ if (latest.status !== 200) throw new Error(`查询 latest Release 失败 HTTP ${
 const releaseId = String((await latest.json()).id)
 
 // 2. 申请 stable.yml 上传地址
-const payload = Buffer.from(feed, 'utf8')
+const payload = repairPayload ?? Buffer.from(feed, 'utf8')
 // 先签名：密钥/格式错误必须在任何远端写入前失败，避免 stable.yml 已更新但 sig 缺失。
 const signature = signBytes(payload, privateKeyPem)
 const sigPayload = Buffer.from(`${signature}\n`, 'utf8')

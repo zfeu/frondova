@@ -108,7 +108,7 @@ if (values['dry-run'] === true) {
 }
 
 const promote = join(import.meta.dirname, 'promote.mjs')
-const args = [promote, '--version', candidate.version]
+const args = [promote, '--version', candidate.version, '--min-age-days', values['min-age-days']]
 if (candidate.source === 'github-release' && candidate.version !== nightlyVersion) args.push('--recompute', '--release-date', candidate.releaseDate)
 const result = spawnSync(process.execPath, args, { encoding: 'utf8' })
 if (result.stdout) process.stdout.write(result.stdout)

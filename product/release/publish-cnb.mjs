@@ -270,10 +270,10 @@ async function bootstrapStable(token, repo, releaseId, baseUrl, feedText, privat
   let exists = false
   try {
     const probe = await fetch(`${baseUrl}/stable.yml`, { signal: AbortSignal.timeout(20000) })
-    exists = probe.status === 200
-  } catch {
-    console.log('publish-cnb: 无法确认 stable.yml 状态，跳过引导（本次不创建）')
-    return
+    if (probe.status === 200) exists = true
+    else if (probe.status !== 404) throw new Error(`publish-cnb: 无法确认 stable.yml 状态 HTTP ${String(probe.status)}`)
+  } catch (error) {
+    throw error instanceof Error ? error : new Error(String(error))
   }
   if (exists) return
 
