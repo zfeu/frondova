@@ -77,7 +77,10 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           echo "verifyFail=false" >> "$GITHUB_OUTPUT"
-          latest=$(git -C upstream.git tag --list 'dsh-v*' | node product/release/upstream-watch.mjs 2>/dev/null || true)
+          if ! latest=$(git -C upstream.git tag --list 'dsh-v*' | node product/release/upstream-watch.mjs); then
+            echo "::error::上游检测失败；状态未知，不清理告警，不同步"
+            exit 1
+          fi
           echo "latest=$latest" >> "$GITHUB_OUTPUT"
           if [ -z "$latest" ]; then echo "skip=true" >> "$GITHUB_OUTPUT"; echo "无更新 rc/stable"; exit 0; fi
           if ! verify=$(node product/release/upstream-sync.mjs --tag "$latest" --mirror upstream.git 2>&1); then

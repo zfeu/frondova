@@ -68,6 +68,15 @@ describe('DesktopUpdateRecovery', () => {
     expect(upgraded.avoidVersion()).toBeUndefined()
   })
 
+  it('backs up a corrupt recovery state and rewrites a valid one', () => {
+    const stateDirectory = workspace()
+    writeFileSync(join(stateDirectory, 'update-recovery.json'), '{not-json')
+    const recovery = new DesktopUpdateRecovery({ stateDirectory, currentVersion: '0.1.58', installerDirectory: 'C:\\Apps' })
+    recovery.recordStartup()
+    expect(JSON.parse(readFileSync(join(stateDirectory, 'update-recovery.json'), 'utf8'))).toMatchObject({ schemaVersion: 1, lastRunVersion: '0.1.58' })
+    expect(readdirSync(stateDirectory).some(name => name.startsWith('update-recovery.json.corrupt-'))).toBe(true)
+  })
+
   it('reports unavailable without a target or trusted feed', () => {
     const stateDirectory = workspace()
     const recovery = new DesktopUpdateRecovery({ stateDirectory, currentVersion: '0.1.58', installerDirectory: 'C:\\Apps' })
