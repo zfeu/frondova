@@ -23,7 +23,8 @@ import { existsSync, readFileSync } from 'node:fs'
 import { Readable } from 'node:stream'
 import { resolve } from 'node:path'
 import { parseArgs } from 'node:util'
-import { signBytes } from './release-signature.mjs'
+import { createPublicKey } from 'node:crypto'
+import { signBytes, verifyBytes } from './release-signature.mjs'
 
 const { values } = parseArgs({
   options: {
@@ -186,6 +187,8 @@ const privateKeyPem = (() => {
 if (privateKeyPem === undefined) {
   throw new Error('promote: stable 提升需签名私钥（--key 或 FRONDOVA_RELEASE_PRIVATE_KEY）；拒绝写出未签名的 stable 元数据')
 }
+// 构建期校验密钥可用，并派生公钥用于最终回读验签。
+const publicKeyPem = createPublicKey(privateKeyPem).export({ type: 'spki', format: 'pem' }).toString()
 
 const token = readCnbToken()
 if (token === undefined) throw new Error('缺少 CNB 令牌（设置 CNB_TOKEN）')
@@ -248,6 +251,14 @@ if (!sigPut.ok) throw new Error(`上传 stable.yml.sig 失败 HTTP ${String(sigP
 const sigVerified = await fetch(sigVerifyUrl, { method: 'POST', headers: jsonHeaders, signal: AbortSignal.timeout(60000) })
 if (sigVerified.status !== 200) throw new Error(`确认 stable.yml.sig 失败 HTTP ${String(sigVerified.status)}`)
 console.log('promote: 已签名 stable.yml 并上传 stable.yml.sig')
+
+const sigReadback = await fetch(`${feedBase}/stable.yml.sig`, { signal: AbortSignal.timeout(30000) })
+if (sigReadback.status !== 200) throw new Error(`回读 stable.yml.sig 失败 HTTP ${String(sigReadback.status)}`)
+const sigReadbackText = (await sigReadback.text()).trim()
+if (!verifyBytes(payload, sigReadbackText, publicKeyPem)) {
+  throw new Error('stable.yml.sig 回读验签失败：stable 元数据与签名不匹配')
+}
+console.log('promote: stable.yml.sig 回读验签通过')
 
 console.log(`promote: 完成——stable 渠道现在指向 ${version}（安装包 ${String(artifactPath)}，未重新构建）`)
 console.log(`promote: 回滚方式：对上一个版本重跑本命令即可`)

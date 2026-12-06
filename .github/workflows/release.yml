@@ -210,7 +210,7 @@ jobs:
           RELEASE_VERSION: ${{ steps.params.outputs.version }}
         run: |
           $notesPath = Join-Path $env:RUNNER_TEMP 'release-notes.md'
-          node product/release/changelog.mjs --version $env:RELEASE_VERSION --out $notesPath
+          node product/release/changelog.mjs --version $env:RELEASE_VERSION --out $notesPath --from-changelog --changelog CHANGELOG.md
           if (-not (Test-Path $notesPath)) { throw 'release notes 生成失败' }
           $brandPath = Join-Path $env:RUNNER_TEMP 'brand-report.md'
           if (-not (Test-Path $brandPath)) { throw 'brand report 缺失：拒绝生成不完整的发布正文' }
