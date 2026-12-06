@@ -3,6 +3,25 @@
 本文件由 `product/release/changelog.mjs` 在发布时自动维护：每个版本一节，
 按提交类型分组。版本号规则见 `VERSIONING.md`。
 
+## 0.1.84（2026-12-06）
+
+对比基数：`v0.1.83` → `v0.1.84`
+
+### 修复
+
+- **desktop**：回退安装器改带 `--updated --force-run`，修复“日志成功但版本未落地”的静默空转，并在安装成功后自动重开应用。
+- **desktop**：等待安装器子进程的 spawn/error；异步启动失败返回 `launch-failed`，不再退出到无安装器状态。
+- **desktop**：数据快照改为 Host 停止后创建，避免活跃 SQLite/WAL 的撕裂副本；损坏的恢复状态自动备份并重写。
+- **release**：stable 提升改为失败闭合：blocker 标签或查询缺失即失败；只有 404 视为 stable 未初始化；先签名再写 stable 元数据；首次 seed 同时写 `.sig`；postflight 校验 stable 签名。
+- **release**：stable 手动触发默认 dry-run；同步完成通知与阻塞标签分离；手动 stable 回滚必须设置 `STABLE_PROMOTION_HOLD`。
+- **ops**：上游检测工具错误不再被当成“无更新”，避免误关同步/来源告警。
+- **docs**：重录 README 翻译配对。
+
+### 已知边界
+
+- 已发布的 0.1.83/0.1.82 二进制无法追溯修改；anti-loop 只对包含该修复的回退目标生效。
+- 0.1.83 的 stable 晋升当前被 `STABLE_PROMOTION_HOLD` 暂停；0.1.84 发布后仍需按 7 天门槛和真机回退验收再决定 stable。
+
 ## 0.1.83（2026-12-05）
 
 对比基数：`0.1.82（0668860）` → `v0.1.83`
