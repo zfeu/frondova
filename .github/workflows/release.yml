@@ -279,6 +279,7 @@ jobs:
           CNB_TOKEN: ${{ secrets.CNB_TOKEN }}
           RELEASE_VERSION: ${{ steps.params.outputs.version }}
           FRONDOVA_RELEASE_PUBLIC_KEY: ${{ vars.FRONDOVA_RELEASE_PUBLIC_KEY }}
+          FRONDOVA_RELEASE_PRIVATE_KEY: ${{ secrets.FRONDOVA_RELEASE_PRIVATE_KEY }}
         run: |
           $dir = Join-Path (Split-Path $env:GITHUB_WORKSPACE -Parent) "frondova-release\preview\$env:RELEASE_VERSION"
           $notes = Join-Path $env:RUNNER_TEMP 'release-body.md'

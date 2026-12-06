@@ -25,7 +25,7 @@ import { join, resolve } from 'node:path'
 import { Readable } from 'node:stream'
 import { createHash } from 'node:crypto'
 import { parseArgs } from 'node:util'
-import { verifyFile } from './release-signature.mjs'
+import { verifyFile, signBytes } from './release-signature.mjs'
 
 const DEFAULT_REPO = 'frondova/desktop-releases'
 const TAG = 'latest'
@@ -263,9 +263,10 @@ async function guardVersion(baseUrl, feedName, version, installerPath) {
  * @param {string} releaseId Release id。
  * @param {string} baseUrl 平铺 feed 基址。
  * @param {string} feedText 本次 feed 文本。
+ * @param {string | undefined} privateKey 发布私钥；首次引导 stable 时必须提供并签名。
  * @returns {Promise<void>}
  */
-async function bootstrapStable(token, repo, releaseId, baseUrl, feedText) {
+async function bootstrapStable(token, repo, releaseId, baseUrl, feedText, privateKey) {
   let exists = false
   try {
     const probe = await fetch(`${baseUrl}/stable.yml`, { signal: AbortSignal.timeout(20000) })
@@ -276,14 +277,19 @@ async function bootstrapStable(token, repo, releaseId, baseUrl, feedText) {
   }
   if (exists) return
 
+  if (privateKey === undefined) {
+    throw new Error('publish-cnb: 首次引导 stable.yml 需要 FRONDOVA_RELEASE_PRIVATE_KEY；拒绝创建未签名的正式版渠道')
+  }
   const payload = Buffer.from(feedText, 'utf8')
+  // 先签名：密钥/格式错误必须在任何远端写入前失败。
+  const signature = signBytes(payload, privateKey)
+  const sigPayload = Buffer.from(`${signature}\n`, 'utf8')
   const target = await api(token, `/${repo}/-/releases/${releaseId}/asset-upload-url`, {
     method: 'POST',
     body: { asset_name: 'stable.yml', size: payload.length, overwrite: true },
   })
   if (target.status !== 201 || typeof target.json?.upload_url !== 'string') {
-    console.log(`publish-cnb: 引导 stable.yml 失败（申请地址 ${target.status}），正式版渠道仍不可用`)
-    return
+    throw new Error(`publish-cnb: 引导 stable.yml 失败（申请地址 ${target.status}）`)
   }
   const put = await fetch(target.json.upload_url, {
     method: 'PUT',
@@ -292,11 +298,28 @@ async function bootstrapStable(token, repo, releaseId, baseUrl, feedText) {
     duplex: 'half',
     signal: AbortSignal.timeout(60000),
   })
-  if (!put.ok) { console.log(`publish-cnb: 引导 stable.yml 失败（上传 ${put.status}）`); return }
+  if (!put.ok) throw new Error(`publish-cnb: 引导 stable.yml 失败（上传 ${put.status}）`)
   const verified = await api(token, new URL(target.json.verify_url).pathname, { method: 'POST' })
-  console.log(verified.status === 200
-    ? 'publish-cnb: 已引导 stable.yml（正式版渠道首次可用，此后由 promote.mjs 维护）'
-    : `publish-cnb: stable.yml 确认失败（${verified.status}）`)
+  if (verified.status !== 200) throw new Error(`publish-cnb: stable.yml 确认失败（${verified.status}）`)
+
+  const sigTarget = await api(token, `/${repo}/-/releases/${releaseId}/asset-upload-url`, {
+    method: 'POST',
+    body: { asset_name: 'stable.yml.sig', size: sigPayload.length, overwrite: true },
+  })
+  if (sigTarget.status !== 201 || typeof sigTarget.json?.upload_url !== 'string') {
+    throw new Error(`publish-cnb: 引导 stable.yml.sig 失败（申请地址 ${sigTarget.status}）`)
+  }
+  const sigPut = await fetch(sigTarget.json.upload_url, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/octet-stream', 'Content-Length': String(sigPayload.length) },
+    body: Readable.toWeb(Readable.from(sigPayload)),
+    duplex: 'half',
+    signal: AbortSignal.timeout(60000),
+  })
+  if (!sigPut.ok) throw new Error(`publish-cnb: 引导 stable.yml.sig 失败（上传 ${sigPut.status}）`)
+  const sigVerified = await api(token, new URL(sigTarget.json.verify_url).pathname, { method: 'POST' })
+  if (sigVerified.status !== 200) throw new Error(`publish-cnb: stable.yml.sig 确认失败（${sigVerified.status}）`)
+  console.log('publish-cnb: 已引导 stable.yml 与 stable.yml.sig（正式版渠道首次可用，此后由 promote.mjs 维护）')
 }
 
 /**
@@ -460,7 +483,11 @@ if (dryRun) {
   console.log(`publish-cnb: 已交付到 ${baseUrl}/`)
   // stable 更新通道必须始终可用：应用内「正式版」切换读取 stable.yml，缺失会报错。
   // 这里只在 stable.yml **不存在时** seed 当前 feed；已有 stable 永不被 nightly 覆盖，
-  // 后续提升由 promote.mjs（默认 7 天门槛）维护。
-  await bootstrapStable(token, repo, releaseId, baseUrl, readFileSync(join(directory, feedName), 'utf8'))
+  // 后续提升由 promote.mjs（默认 7 天门槛）维护。首次 seed 必须同时写签名。
+  const privateKeyValue = process.env.FRONDOVA_RELEASE_PRIVATE_KEY?.trim()
+  const privateKey = privateKeyValue === undefined || privateKeyValue === ''
+    ? undefined
+    : privateKeyValue.includes('-----BEGIN') ? privateKeyValue : readFileSync(resolve(privateKeyValue), 'utf8')
+  await bootstrapStable(token, repo, releaseId, baseUrl, readFileSync(join(directory, feedName), 'utf8'), privateKey)
   if (values['no-prune'] !== true) await pruneOldVersions(token, repo, releaseId, keep)
 }
