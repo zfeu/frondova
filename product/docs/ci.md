@@ -20,6 +20,8 @@ Frondova uses GitHub-hosted checks; no local scheduled task is registered. The l
 
 `promote` lists open issues labeled `upstream-sync` before each run. While any such issue remains open — a sync conflict or source-verification failure, a failed build-level sync verification, a supply-chain advisory, a failed checkup, or a heartbeat failure — the promotion step is skipped and the workflow succeeds; promotion resumes on the next scheduled run after the issue is closed. A missing `upstream-sync` label or a failed issue query fails the job closed instead of promoting. The informational "上游同步完成（待发版决策）" notice uses the separate `release-decision` label and does not block promotion. Manual dispatch defaults to a dry run.
 
+`promote-stable.mjs` also carries a small code-level hold set. `0.1.83` is held because its published shell has the rollback no-op; `0.1.84` is the fixed PATCH and becomes eligible after its seven-day threshold. The hold set is checked before candidate selection, so the auto job can resume without re-promoting the bad release.
+
 ## L1 的快速门禁（`verify-allowlist.mjs` / `verify-integrity.mjs` / `verify-docs.mjs` / `verify-identifiers.mjs` / `verify-version.mjs` / `verify-commits.mjs` / `verify-closure.mjs` / `verify-hygiene.mjs` / `verify-pins.mjs` / `verify-overrides.mjs` / `verify-secrets.mjs` / `verify-electron-config.mjs`）
 
 `node product/release/ci-local.mjs gates` runs these checks. They do not require a built artifact.
