@@ -34,7 +34,7 @@ pnpm run typecheck
 
 官方发布物由 `.github/workflows/release.yml` 在 GitHub 托管的 Windows runner 上构建。与 `product/version.json` 一致的 `v*` tag 会触发构建、安装器 smoke、公开与产物门禁、更新元数据签名、上传 CNB 更新源、创建 GitHub Release 以及 postflight 核验。已发布的 tag 不会被移动或重建；失败时请提升 PATCH 版本后重新发布。clean-room 导入后的首个版本因没有更早的产品 tag，发布说明使用记录的 0.1.82 对比基数；后续版本使用上一个产品 tag。
 
-应用内更新源由公开的 CNB 仓库 `frondova/desktop-releases` 提供。GitHub Release 是同一批产物面向人工下载的镜像；更新器不读取 GitHub Release。更新元数据使用 Ed25519 签名并在使用前验签。首次发布会用同一份字节初始化 `stable.yml`，让正式版渠道可用；之后 nightly 发布满 7 天才具备进入 stable 的资格，`.github/workflows/promote.yml` 复制同一份字节的元数据，不重新构建。当前 Windows 二进制是未签名的开发者预览，不具备 Authenticode 发布者身份。
+应用内更新源由公开的 CNB 仓库 `frondova/desktop-releases` 提供。GitHub Release 是同一批产物面向人工下载的镜像；更新器不读取 GitHub Release。更新元数据使用 Ed25519 签名并在使用前验签。首次发布会用同一份字节初始化 `stable.yml`，让正式版渠道可用；之后 nightly 发布满 7 天才具备进入 stable 的资格，`.github/workflows/promote.yml` 每日运行，复制同一份字节的元数据到 `stable.yml`，不重新构建。存在带 `upstream-sync` 标签的开放 issue 时会暂停提升，直至该 issue 关闭。当前 Windows 二进制是未签名的开发者预览，不具备 Authenticode 发布者身份。
 
 本地检查、发布手册、Secret/变量名称、上游同步边界与已知限制见 [product/docs/maintenance.md](product/docs/maintenance.md)。
 
