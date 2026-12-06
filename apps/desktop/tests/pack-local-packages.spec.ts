@@ -52,7 +52,7 @@ async function pack(root: string, release = false, extra: string[] = []) {
       command: process.execPath,
       args: [pnpmEntry, '--dir', root, 'exec', process.execPath, '--import', tsxHook, script,
         ...(release ? ['--family', 'dsh'] : []), '--out', 'packed', '--concurrency', '2', ...extra],
-      env: { npm_execpath: pnpmEntry, DSH_CLIENT_COMMIT_HASH: metadata.DSH_CLIENT_COMMIT_HASH },
+      env: { npm_execpath: pnpmEntry, PNPM_EXECPATH: pnpmEntry, DSH_CLIENT_COMMIT_HASH: metadata.DSH_CLIENT_COMMIT_HASH },
     }, controller.signal)
     activeRuns.set(controller, pending)
     const result = await pending

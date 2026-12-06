@@ -44,6 +44,22 @@ jobs:
           FRONDOVA_CI_LOG_DIR: ${{ runner.temp }}/frondova-ci
         run: node product/release/ci-local.mjs gates --public
 
+  windows-platform:
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
+      - name: Enable corepack
+        run: corepack enable
+      - name: Install dependencies
+        run: corepack pnpm install --frozen-lockfile
+      - name: Windows console and pack tests
+        shell: pwsh
+        run: corepack pnpm exec vitest run apps/desktop/tests/windows-cli-signals.spec.ts apps/desktop/tests/pack-local-packages.spec.ts --maxWorkers=1
+
   python:
     runs-on: ubuntu-24.04
     timeout-minutes: 30

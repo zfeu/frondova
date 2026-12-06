@@ -18,7 +18,10 @@ let probe: string
 let electron: string
 let entry: string
 
-describe.skipIf(process.platform !== 'win32')('Windows Electron console signals', () => {
+const windowsConsoleTest = process.platform === 'win32' && process.env.CI === 'true'
+if (process.platform === 'win32' && process.env.CI !== 'true') console.warn('windows-cli-signals: platform test runs in the dedicated Windows CI job; skipping locally')
+
+describe.skipIf(!windowsConsoleTest)('Windows Electron console signals', () => {
   beforeAll(async () => {
     root = await mkdtemp(join(tmpdir(), 'dsh-cli-console-'))
     electron = require('electron') as string

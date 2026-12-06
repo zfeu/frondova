@@ -2490,6 +2490,42 @@
       "reviewBy": "2027-05-24",
       "category": "product",
       "removalCondition": "当发布链支持签名式 per-version stable hold 后，改为数据驱动并删除本文件"
+    },
+    {
+      "path": "scripts/pnpm-invocation.ts",
+      "reason": "测试与打包脚本显式 pnpm 入口：嵌套 pnpm exec 会把 npm_execpath 覆盖为 npm，必须允许 PNPM_EXECPATH 保持确定性",
+      "upstreamStatus": "pending",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "product",
+      "removalCondition": "上游提供不依赖 npm_execpath 的包管理器调用约定后删除"
+    },
+    {
+      "path": "apps/desktop/tests/pack-local-packages.spec.ts",
+      "reason": "本地打包测试固定 pnpm 入口，避免系统 npm/pnpm 差异导致假失败",
+      "upstreamStatus": "pending",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "product",
+      "removalCondition": "上游测试本身固定包管理器入口后删除"
+    },
+    {
+      "path": "apps/desktop/tests/windows-cli-signals.spec.ts",
+      "reason": "Windows 控制台信号用例只在专用 Windows CI 运行；普通本地无控制台探针能力时明确跳过",
+      "upstreamStatus": "pending",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "product",
+      "removalCondition": "上游提供跨环境可移植的控制台测试夹具后删除"
+    },
+    {
+      "path": "apps/desktop/tests/desktop-publish-local-preflight.spec.ts",
+      "reason": "公开下游不包含私有 Desktop publish 工作流；缺少该工作流时明确跳过一个上游私有流程断言",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "product",
+      "removalCondition": "公开发布流程重新引入等价工作流后删除跳过"
     }
   ]
 }
