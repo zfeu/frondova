@@ -12,13 +12,13 @@ Frondova uses GitHub-hosted checks; no local scheduled task is registered. The l
 | `frondova-sync-watch` | daily 12:10 Asia/Shanghai / manual | Heartbeat for sync and periodic workflows; stale runs open an issue |
 | `frondova-audit-watch` | daily 10:30 Asia/Shanghai / manual | Production dependency advisory audit |
 | `frondova-checkup` | Sunday 10:00 Asia/Shanghai / monthly 1st 09:30 / manual | Full checkup and waiver review |
-| `promote` | daily 20:00 Asia/Shanghai / manual | Promote a nightly after the seven-day threshold; skipped while an open `upstream-sync` issue exists |
+| `promote` | daily 20:00 Asia/Shanghai / manual | Promote a nightly after the seven-day threshold; skipped while an open operational-blocker issue labeled `upstream-sync` exists |
 | `release` | `v*` tag / manual dry-run | Build, installer smoke, full gates, CNB feed, GitHub Release, postflight |
 | `ci` | push main / pull request | Install, typecheck, safe-unzip tests, Python SDK tests, public gates |
 
 `frondova-sync-watch` uses 26h / 50h / 192h windows so one delayed or dropped scheduled run does not page. A real heartbeat failure opens or updates an issue; recovery closes it automatically. Only tool failures make the job fail.
 
-`promote` lists open issues labeled `upstream-sync` before each run. While any such issue remains open — a pending sync or release decision, a supply-chain advisory, or a failed checkup — the promotion step is skipped and the workflow succeeds; promotion resumes on the next scheduled run after the issue is closed.
+`promote` lists open issues labeled `upstream-sync` before each run. While any such issue remains open — a sync conflict or source-verification failure, a failed build-level sync verification, a supply-chain advisory, a failed checkup, or a heartbeat failure — the promotion step is skipped and the workflow succeeds; promotion resumes on the next scheduled run after the issue is closed. The informational "上游同步完成（待发版决策）" notice uses the separate `release-decision` label and does not block promotion.
 
 ## L1 的快速门禁（`verify-allowlist.mjs` / `verify-integrity.mjs` / `verify-docs.mjs` / `verify-identifiers.mjs` / `verify-version.mjs` / `verify-commits.mjs` / `verify-closure.mjs` / `verify-hygiene.mjs` / `verify-pins.mjs` / `verify-overrides.mjs` / `verify-secrets.mjs` / `verify-electron-config.mjs`）
 
