@@ -62,6 +62,21 @@ const compare = (left, right) => {
 }
 const isMature = releaseDate => (Date.now() - Date.parse(releaseDate)) / 86_400_000 >= minAgeDays
 
+// 稳定指针已等于 nightly 时仍要校验/修复 stable.yml.sig；否则签名半写会永久卡住。
+if (stableVersion === nightlyVersion) {
+  if (values['dry-run'] === true) {
+    console.log(`promote-stable: stable 已指向 ${nightlyVersion}，dry-run 跳过`)
+    process.exit(0)
+  }
+  const promote = join(import.meta.dirname, 'promote.mjs')
+  const result = spawnSync(process.execPath, [promote, '--version', nightlyVersion, '--min-age-days', values['min-age-days']], { encoding: 'utf8' })
+  if (result.stdout) process.stdout.write(result.stdout)
+  if (result.stderr) process.stderr.write(result.stderr)
+  if (result.status !== 0) throw new Error(`promote-stable: stable 指针校验/修复失败，退出码 ${String(result.status)}`)
+  console.log(`promote-stable: stable 指针与签名已校验（${nightlyVersion}）`)
+  process.exit(0)
+}
+
 // 优先从 GitHub Releases 历史选候选：nightly 更新快于 7 天时，单纯看当前
 // nightly 会永远等不到成熟版本。没有 GitHub 令牌时退回当前 nightly（本地预演）。
 let candidate = { version: nightlyVersion, releaseDate: nightlyReleaseDate, source: 'nightly' }
