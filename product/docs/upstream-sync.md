@@ -6,7 +6,7 @@ Frondova is a downstream distribution of [DeepSeek Harness](https://github.com/d
 
 - Upstream tag: `dsh-v0.2.2-rc.5`
 - Upstream commit: `9c2670d3bce5275e0d1610272958121af87787bb`
-- Product version: `0.1.83`
+- Product version: `0.1.84`
 - The baseline is recorded in `product/version.json`.
 
 ## Public history
