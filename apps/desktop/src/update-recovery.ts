@@ -211,6 +211,16 @@ export class DesktopUpdateRecovery {
     return target === undefined ? { available: false, reason: 'no-target' } : { available: true, targetVersion: target }
   }
 
+  /**
+   * 启动版本低于上次记录时，说明用户刚从该版本回退；自动更新不得再次提供它，
+   * 否则故障版本会在回退后立刻被重新安装，形成更新循环。
+   */
+  avoidVersion(): string | undefined {
+    const previous = this.state.previousVersion
+    if (previous === undefined || !VERSION.test(previous)) return undefined
+    return compareVersions(previous, this.options.currentVersion) > 0 ? previous : undefined
+  }
+
   private target(): string | undefined {
     const target = this.state.previousVersion
     if (target === undefined || !VERSION.test(target)) return undefined

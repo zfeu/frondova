@@ -887,6 +887,7 @@ async function main(): Promise<void> {
     updateChannel,
     undefined,
     verifyFeed,
+    () => updateRecovery.avoidVersion(),
   )
 
   if (initialChannel.kind === 'error') updates.suspendConfiguration(initialChannel.error.path)
