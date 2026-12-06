@@ -25,6 +25,7 @@ import { resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { createPublicKey } from 'node:crypto'
 import { signBytes, verifyBytes } from './release-signature.mjs'
+import { STABLE_HOLD } from './stable-hold.mjs'
 
 const { values } = parseArgs({
   options: {
@@ -46,7 +47,7 @@ if (values.version === undefined) {
   process.exit(1)
 }
 const version = values.version
-if (new Set(['0.1.83']).has(version) && values['allow-held'] !== true) {
+if (STABLE_HOLD.has(version) && values['allow-held'] !== true) {
   throw new Error(`promote: ${version} 在 stable hold 清单中（已发布二进制无法修复回退缺陷）；确需覆盖请显式 --allow-held`)
 }
 const cnbRepo = values.repo
