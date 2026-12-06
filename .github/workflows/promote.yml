@@ -14,7 +14,7 @@ on:
       dry_run:
         description: '只打印将提升的版本，不写 stable'
         type: boolean
-        default: false
+        default: true
 
 permissions:
   contents: read
@@ -46,7 +46,18 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          count=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --label upstream-sync --json number --jq 'length')
+          if ! gh label view upstream-sync --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "::error::missing required label upstream-sync; refusing to promote without a working blocker gate"
+            exit 1
+          fi
+          count=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --label upstream-sync --limit 100 --json number --jq 'length') || {
+            echo "::error::failed to query upstream-sync issues; refusing to promote"
+            exit 1
+          }
+          if ! [[ "$count" =~ ^[0-9]+$ ]]; then
+            echo "::error::invalid upstream-sync issue count: $count"
+            exit 1
+          fi
           echo "count=$count" >> "$GITHUB_OUTPUT"
           if [ "$count" -gt 0 ]; then
             echo "Stable promotion skipped: $count open issue(s) labeled upstream-sync."

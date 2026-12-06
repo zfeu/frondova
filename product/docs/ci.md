@@ -18,7 +18,7 @@ Frondova uses GitHub-hosted checks; no local scheduled task is registered. The l
 
 `frondova-sync-watch` uses 26h / 50h / 192h windows so one delayed or dropped scheduled run does not page. A real heartbeat failure opens or updates an issue; recovery closes it automatically. Only tool failures make the job fail.
 
-`promote` lists open issues labeled `upstream-sync` before each run. While any such issue remains open — a sync conflict or source-verification failure, a failed build-level sync verification, a supply-chain advisory, a failed checkup, or a heartbeat failure — the promotion step is skipped and the workflow succeeds; promotion resumes on the next scheduled run after the issue is closed. The informational "上游同步完成（待发版决策）" notice uses the separate `release-decision` label and does not block promotion.
+`promote` lists open issues labeled `upstream-sync` before each run. While any such issue remains open — a sync conflict or source-verification failure, a failed build-level sync verification, a supply-chain advisory, a failed checkup, or a heartbeat failure — the promotion step is skipped and the workflow succeeds; promotion resumes on the next scheduled run after the issue is closed. A missing `upstream-sync` label or a failed issue query fails the job closed instead of promoting. The informational "上游同步完成（待发版决策）" notice uses the separate `release-decision` label and does not block promotion. Manual dispatch defaults to a dry run.
 
 ## L1 的快速门禁（`verify-allowlist.mjs` / `verify-integrity.mjs` / `verify-docs.mjs` / `verify-identifiers.mjs` / `verify-version.mjs` / `verify-commits.mjs` / `verify-closure.mjs` / `verify-hygiene.mjs` / `verify-pins.mjs` / `verify-overrides.mjs` / `verify-secrets.mjs` / `verify-electron-config.mjs`）
 

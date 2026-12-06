@@ -134,6 +134,12 @@ export function restoreUpdateSnapshot(stateDirectory: string, dataDirectory: str
   }
 }
 
+/** 安装器子进程的最小表面：默认 spawn 提供 unref/事件，测试替身可只提供 unref。 */
+interface SpawnedInstaller {
+  unref?: () => void
+  once?: (event: string, listener: (...args: unknown[]) => void) => unknown
+}
+
 export interface UpdateRecoveryOptions {
   readonly stateDirectory: string
   readonly currentVersion: string
@@ -141,7 +147,7 @@ export interface UpdateRecoveryOptions {
   readonly publicKey?: string | undefined
   readonly installerDirectory: string
   readonly fetch?: typeof fetch | undefined
-  readonly spawn?: ((file: string, args: readonly string[]) => { unref?: () => void } | undefined) | undefined
+  readonly spawn?: ((file: string, args: readonly string[]) => SpawnedInstaller | undefined) | undefined
   readonly quit?: (() => void) | undefined
 }
 
@@ -156,6 +162,22 @@ export function compareVersions(left: string, right: string): number {
     if (leftPart !== rightPart) return leftPart < rightPart ? -1 : 1
   }
   return 0
+}
+
+/** 等待 spawn 事件或异步 error；不支持事件的测试替身视为已启动。 */
+async function waitForSpawn(child: SpawnedInstaller | undefined): Promise<boolean> {
+  if (child === undefined || child.once === undefined) return true
+  return await new Promise<boolean>((resolve) => {
+    let settled = false
+    const done = (ok: boolean): void => {
+      if (settled) return
+      settled = true
+      resolve(ok)
+    }
+    child.once?.('spawn', () => { done(true) })
+    child.once?.('error', () => { done(false) })
+    setTimeout(() => { done(true) }, 2_000)
+  })
 }
 
 export class DesktopUpdateRecovery {
@@ -358,9 +380,12 @@ export class DesktopUpdateRecovery {
         return { ok: false, reason: 'snapshot-failed' }
       }
       const installer = downloaded.installer
+      // --updated 让旧版安装器等当前应用退出并跳过交互页；--force-run 由安装器在成功后重开应用。
+      // /D 必须是 NSIS 命令行最后一个参数。
       const spawn = this.options.spawn ?? ((file, args) => nodeSpawn(file, [...args], { detached: true, stdio: 'ignore' }))
       try {
-        const child = spawn(installer, ['/S', `/D=${this.options.installerDirectory}`])
+        const child = spawn(installer, ['/S', '--updated', '--force-run', `/D=${this.options.installerDirectory}`])
+        if (!await waitForSpawn(child)) return { ok: false, reason: 'launch-failed' }
         child?.unref?.()
       } catch {
         return { ok: false, reason: 'launch-failed' }

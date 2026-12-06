@@ -854,10 +854,6 @@ async function main(): Promise<void> {
         const rollout = await rolloutGate.decide(updates.state.version ?? '', updateChannel)
         recoveryJournal.append(rollout.allowed ? 'rollout-allowed' : 'rollout-blocked', { version: updates.state.version, reason: rollout.reason })
         if (!rollout.allowed) throw new Error(`desktop update: rollout gate blocked (${rollout.reason ?? 'unknown'})`)
-        // 安装前快照数据目录：回退时“程序+数据”一起恢复；失败则中止安装（fail-closed）。
-        const snapshot = updateRecovery.createSnapshot(process.env.DSH_HOME ?? '')
-        recoveryJournal.append(snapshot.ok ? 'snapshot-created' : 'snapshot-failed', { version: updates.state.version })
-        if (!snapshot.ok) throw new Error('desktop update: data snapshot failed; installation aborted')
         mandatoryUI?.preparingRestart(stillActive)
         // The embedded Platform document holds credentials issued by the Host that is about to stop.
         await platformView.closeAndWait()
@@ -869,6 +865,10 @@ async function main(): Promise<void> {
         // The backend's async cleanup callback can assign this after the reset above.
         const stopFailure = updateStopFailure as DesktopHostUncleanExitError | undefined
         if (stopFailure !== undefined) throw new DesktopUpdatePreparationError('stop-failed', locale.messages.updateStopFailed, stopFailure.message)
+        // 快照必须在 Host 停止后创建；活数据目录（SQLite/WAL）边写边复制可能得到撕裂快照。
+        const snapshot = updateRecovery.createSnapshot(process.env.DSH_HOME ?? '')
+        recoveryJournal.append(snapshot.ok ? 'snapshot-created' : 'snapshot-failed', { version: updates.state.version })
+        if (!snapshot.ok) throw new Error('desktop update: data snapshot failed; installation aborted')
         await operationJournal?.drain(500)
         updateJournal?.action('install-confirmed')
         shellInstallerOwnsQuit = true

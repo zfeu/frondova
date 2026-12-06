@@ -126,13 +126,14 @@ function compareProductVersions(left, right) {
   return 0
 }
 
-/** 当前 stable feed 的版本；不存在或读取失败时为 undefined。 */
+/** 当前 stable feed 的版本；只有 404 视为尚未初始化，其余错误 fail-closed。 */
 let stableVersion
 try {
   const response = await fetch(`${feedBase}/stable.yml`, { signal: AbortSignal.timeout(30000) })
   if (response.status === 200) stableVersion = /^version:\s*(.+)$/mu.exec(await response.text())?.[1]?.trim()
-} catch {
-  // 读不到 stable 时按向前提升处理；网络故障会在后面的上传阶段再次暴露。
+  else if (response.status !== 404) throw new Error(`读取 stable.yml 失败 HTTP ${String(response.status)}`)
+} catch (error) {
+  throw error instanceof Error ? error : new Error(String(error))
 }
 if (stableVersion === version) {
   console.log(`promote: stable 已指向 ${version}，无需提升`)
@@ -195,6 +196,9 @@ const releaseId = String((await latest.json()).id)
 
 // 2. 申请 stable.yml 上传地址
 const payload = Buffer.from(feed, 'utf8')
+// 先签名：密钥/格式错误必须在任何远端写入前失败，避免 stable.yml 已更新但 sig 缺失。
+const signature = signBytes(payload, privateKeyPem)
+const sigPayload = Buffer.from(`${signature}\n`, 'utf8')
 const target = await fetch(`https://api.cnb.cool/${cnbRepo}/-/releases/${releaseId}/asset-upload-url`, {
   method: 'POST', headers: jsonHeaders,
   body: JSON.stringify({ asset_name: 'stable.yml', size: payload.length, overwrite: true }),
@@ -221,27 +225,25 @@ if (readback.status !== 200) throw new Error(`回读 stable.yml 失败 HTTP ${St
 const readbackVersion = /^version:\s*(.+)$/mu.exec(await readback.text())?.[1]?.trim()
 if (readbackVersion !== version) throw new Error(`回读的 stable.yml 版本 ${String(readbackVersion)} ≠ ${version}`)
 
-// 5. stable 签名：对与 stable.yml 同一份 payload 字节签名并上传 stable.yml.sig（密钥已在上方强制校验）。
-  const signature = signBytes(payload, privateKeyPem)
-  const sigPayload = Buffer.from(`${signature}\n`, 'utf8')
-  const sigTarget = await fetch(`https://api.cnb.cool/${cnbRepo}/-/releases/${releaseId}/asset-upload-url`, {
+// 5. stable 签名：使用第 2 步预先生成的同一份 payload 签名并上传 stable.yml.sig。
+const sigTarget = await fetch(`https://api.cnb.cool/${cnbRepo}/-/releases/${releaseId}/asset-upload-url`, {
     method: 'POST', headers: jsonHeaders,
     body: JSON.stringify({ asset_name: 'stable.yml.sig', size: sigPayload.length, overwrite: true }),
     signal: AbortSignal.timeout(25000),
   })
-  if (sigTarget.status !== 201) throw new Error(`申请 stable.yml.sig 上传地址失败 HTTP ${String(sigTarget.status)}`)
-  const { upload_url: sigUploadUrl, verify_url: sigVerifyUrl } = await sigTarget.json()
-  const sigPut = await fetch(sigUploadUrl, {
+if (sigTarget.status !== 201) throw new Error(`申请 stable.yml.sig 上传地址失败 HTTP ${String(sigTarget.status)}`)
+const { upload_url: sigUploadUrl, verify_url: sigVerifyUrl } = await sigTarget.json()
+const sigPut = await fetch(sigUploadUrl, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/octet-stream', 'Content-Length': String(sigPayload.length) },
     body: Readable.toWeb(Readable.from(sigPayload)),
     duplex: 'half',
     signal: AbortSignal.timeout(60000),
   })
-  if (!sigPut.ok) throw new Error(`上传 stable.yml.sig 失败 HTTP ${String(sigPut.status)}`)
-  const sigVerified = await fetch(sigVerifyUrl, { method: 'POST', headers: jsonHeaders, signal: AbortSignal.timeout(60000) })
-  if (sigVerified.status !== 200) throw new Error(`确认 stable.yml.sig 失败 HTTP ${String(sigVerified.status)}`)
-  console.log('promote: 已签名 stable.yml 并上传 stable.yml.sig')
+if (!sigPut.ok) throw new Error(`上传 stable.yml.sig 失败 HTTP ${String(sigPut.status)}`)
+const sigVerified = await fetch(sigVerifyUrl, { method: 'POST', headers: jsonHeaders, signal: AbortSignal.timeout(60000) })
+if (sigVerified.status !== 200) throw new Error(`确认 stable.yml.sig 失败 HTTP ${String(sigVerified.status)}`)
+console.log('promote: 已签名 stable.yml 并上传 stable.yml.sig')
 
 console.log(`promote: 完成——stable 渠道现在指向 ${version}（安装包 ${String(artifactPath)}，未重新构建）`)
 console.log(`promote: 回滚方式：对上一个版本重跑本命令即可`)

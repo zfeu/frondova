@@ -288,7 +288,7 @@ jobs:
           body=$(printf '上游 `%s` 已自动同步并合并到 main（构建级验证全绿：完整构建 + 安装器 smoke + 21 项全量门禁 + 基线推进）。\n\n**下一步（人闸）：决定是否发版**——bump 产品版本 + 打 tag，CI 会完成构建/签名/双端发布（见 release-runbook）。\n\nRun: https://github.com/%s/actions/runs/%s\n\n发版后可手动关闭本条；下次同步成功会更新内容。' '${{ needs.prepare.outputs.latest }}' "$repo" '${{ github.run_id }}')
           existing=$(gh issue list --repo "$repo" --state open --search '上游同步完成 in:title' --json number --jq '.[0].number // empty')
           if [ -n "$existing" ]; then
-            gh issue edit "$existing" --repo "$repo" --body "$body"
+            gh issue edit "$existing" --repo "$repo" --body "$body" --add-label release-decision --remove-label upstream-sync
           else
             gh issue create --repo "$repo" --title '✅ 上游同步完成（待发版决策）' --body "$body" --label release-decision 2>/dev/null || \
             gh issue create --repo "$repo" --title '✅ 上游同步完成（待发版决策）' --body "$body"
