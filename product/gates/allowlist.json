@@ -2493,7 +2493,7 @@
     },
     {
       "path": "scripts/pnpm-invocation.ts",
-      "reason": "测试与打包脚本显式 pnpm 入口：嵌套 pnpm exec 会把 npm_execpath 覆盖为 npm，必须允许 PNPM_EXECPATH 保持确定性",
+      "reason": "测试与打包脚本使用产品自有 FRONDOVA_PNPM_EXECPATH 显式 pnpm 入口，避免嵌套 pnpm exec 改写 npm_execpath；空值不覆盖有效入口",
       "upstreamStatus": "pending",
       "owner": "frondova-product",
       "reviewBy": "2027-05-24",

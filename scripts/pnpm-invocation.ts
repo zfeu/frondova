@@ -11,8 +11,10 @@ export function pnpmInvocation(
   environment: NodeJS.ProcessEnv = process.env,
 ): { command: string; args: string[] } {
   // Tests may run the pack script through a nested pnpm exec where npm_execpath is
-  // overwritten by npm. Prefer an explicit pnpm path for that harness boundary.
-  const entrypoint = environment.PNPM_EXECPATH ?? environment.npm_execpath
+  // overwritten. Prefer a product-owned explicit pnpm path for that harness boundary;
+  // never treat an empty override as intentional.
+  const explicit = environment.FRONDOVA_PNPM_EXECPATH
+  const entrypoint = explicit !== undefined && explicit !== '' ? explicit : environment.npm_execpath
   if (entrypoint === undefined || entrypoint === '') {
     throw new Error('pnpm invocation: npm_execpath is unavailable; invoke the script through pnpm run.')
   }
