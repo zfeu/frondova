@@ -112,6 +112,34 @@ describe('DesktopUpdateRecovery', () => {
     expect(quits).toHaveLength(1)
   })
 
+  it('reports launch-failed when the installer process emits an asynchronous error', async () => {
+    const stateDirectory = workspace()
+    writeFileSync(join(stateDirectory, 'update-recovery.json'), JSON.stringify({ schemaVersion: 1, lastRunVersion: '0.1.58', previousVersion: '0.1.57' }))
+    const keys = keypair()
+    const installer = Buffer.from('verified-installer-bytes')
+    const signed = manifest('0.1.57', createHash('sha256').update(installer).digest('hex'))
+    const fetch = (async (input: string | URL): Promise<Response> => {
+      const url = String(input)
+      if (url.endsWith('versions.json')) return new Response(body(signed))
+      if (url.endsWith('versions.json.sig')) return new Response(keys.sign(signed))
+      if (url.endsWith('Frondova-0.1.57-win-x64.exe')) return new Response(body(installer))
+      return new Response('missing', { status: 404 })
+    }) as unknown as typeof globalThis.fetch
+    const child = {
+      once(event: string, listener: (...args: unknown[]) => void) {
+        if (event === 'error') setTimeout(() => { listener(new Error('blocked by policy')) }, 0)
+        return child
+      },
+      unref() {},
+    }
+    const recovery = new DesktopUpdateRecovery({
+      stateDirectory, currentVersion: '0.1.58', feedBaseUrl: 'https://feed.example/', publicKey: keys.publicKeyPem,
+      installerDirectory: 'C:\\Apps\\Frondova', fetch,
+      spawn: () => child, quit: () => {},
+    })
+    expect(await recovery.rollback()).toEqual({ ok: false, reason: 'launch-failed' })
+  })
+
   it('refuses a manifest with an invalid signature', async () => {
     const stateDirectory = workspace()
     writeFileSync(join(stateDirectory, 'update-recovery.json'), JSON.stringify({ schemaVersion: 1, lastRunVersion: '0.1.58', previousVersion: '0.1.57' }))

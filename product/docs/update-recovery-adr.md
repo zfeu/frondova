@@ -48,7 +48,7 @@
 
 ## 6. 数据与磁盘
 
-- 安装前自动快照产品数据目录（`update-recovery/snapshot-v1` + 清单），失败则中止安装（fail-closed）。
+- 安装前自动快照产品数据目录（`update-recovery/snapshot-v1` + 清单），失败则中止安装（fail-closed）；快照在 Host 停止后创建，避免复制活跃 SQLite/WAL 导致撕裂。
 - 回退时写入恢复标记；旧版启动前在任何数据读取之前原子恢复快照（跨卷时复制后删除），并保留一份 `data.pre-restore-*` 供人工找回。
 - 默认只保留上一版安装包（约 300MB）与上一份数据快照；不做安装目录快照（约 1GB）；保留与清理策略写入 runbook。
 
