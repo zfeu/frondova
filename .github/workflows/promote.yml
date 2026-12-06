@@ -46,7 +46,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if ! gh label view upstream-sync --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+          if ! gh label list --repo "$GITHUB_REPOSITORY" --limit 100 --json name --jq '.[].name' | grep -Fxq 'upstream-sync'; then
             echo "::error::missing required label upstream-sync; refusing to promote without a working blocker gate"
             exit 1
           fi
