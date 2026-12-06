@@ -75,6 +75,26 @@ const nonLinuxWebWorkerTests = process.platform === 'linux'
 
 const platformUnsupportedTests = [...windowsUnsupportedTests, ...nonLinuxWebWorkerTests]
 
+// The public downstream tree intentionally omits the private upstream release
+// workflow families. Their upstream assertion suites cannot run against files
+// that are absent by design; keep the exclusion explicit instead of letting
+// pnpm test fail on ENOENT.
+const publicTreePrivateWorkflowTests = !existsSync('.github/workflows/ci-python.yml')
+  ? [
+      'scripts/ci-compatible-selfhosted.spec.ts',
+      'scripts/ci-workflow.spec.ts',
+      'scripts/cua-helper/payload.spec.ts',
+      'scripts/desktop-package-forms.spec.ts',
+      'scripts/desktop-package-source.spec.ts',
+      'scripts/desktop-publish-workflow.spec.ts',
+      'scripts/macos-package-workflow.spec.ts',
+      'scripts/preview-workflow.spec.ts',
+      'scripts/tests/ci-master-platforms.spec.ts',
+      'scripts/tests/ci-release-selfhosted.spec.ts',
+      'scripts/windows-package-workflow.spec.ts',
+    ]
+  : []
+
 const windowsUnsupportedCoveragePackages = process.platform === 'win32'
   ? [...windowsUnsupportedPackages, 'packages/subprocess/*']
   : []
@@ -212,7 +232,7 @@ export default defineConfig({
     ],
     // .tsx: client component specs (jsdom via per-file @vitest-environment pragma).
     include: testIncludes,
-    exclude: platformUnsupportedTests,
+    exclude: [...platformUnsupportedTests, ...publicTreePrivateWorkflowTests],
     // One coverage invocation aggregates both projects. Every suite forks for
     // Node stability; process-bound suites stay separate for inventory control.
     projects: [
@@ -233,6 +253,7 @@ export default defineConfig({
           include: testIncludes,
           exclude: [
             ...platformUnsupportedTests,
+            ...publicTreePrivateWorkflowTests,
             ...processBoundTests,
             ...coverageExemptExcludes,
           ],
@@ -253,6 +274,7 @@ export default defineConfig({
           include: processBoundTests,
           exclude: [
             ...platformUnsupportedTests,
+            ...publicTreePrivateWorkflowTests,
             ...coverageExemptExcludes,
           ],
         },
