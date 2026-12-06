@@ -1,6 +1,6 @@
 # ADR：更新后健康确认与回退
 
-- 状态：P0 已实现并随 0.1.61 发布（真机 GUI 验收待人工）
+- 状态：P0 已实现并随 0.1.61 发布；2026-12-06 增补 anti-loop、回退安装器 `--updated --force-run` 与 Host 停止后快照，待随下一版本发布。真实 UI 回退已验证；anti-loop 只对包含该修复的壳层生效。
 - 日期：2026-12-01
 - 适用范围：桌面更新链的产品层改造
 
@@ -87,3 +87,11 @@
 2. **旧版覆盖安装**：在临时目录先装 0.1.58、再静默运行 0.1.57 安装包到同一目录，退出码 0，
    安装后产品版本变为 0.1.57；per-user 无提权路径成立。
 3. **历史版本校验来源**：feed 只覆盖当前版本，历史安装包没有公开哈希。回退目标的可信哈希由发布侧维护的**签名历史清单**提供：每次发布追加 `{version, fileName, sha256, releasedAt}`，用发布私钥签名后上传 feed；壳层验签后按清单下载并校验旧安装包，再运行。清单保留最近 N 个版本，与附件保留策略一致。
+
+## 12. 真实 UI 与安装器验证（2026-12-06）
+
+1. **真实横幅点击**：在隔离 userData 播种 pending 健康标记后，0.1.83 显示回退横幅；CDP 以 `Input.dispatchMouseEvent` 命中 `[data-action="rollback"]`，页面事件为 `isTrusted=true`。journal 记录 `rollback-requested` / `rollback-succeeded`，最终 `ProductVersion=0.1.82.0`。
+2. **静默回退空转**：同一轮首次点击曾出现 journal `rollback-succeeded`、应用退出码 0，但版本仍是 0.1.83。根因是安装器未收到 `--updated`：应用仍在运行时触发 running guard，回退实际未落地，而壳层已退出。已改为 `/S --updated --force-run /D=<目录>`；真实 0.1.83→0.1.82 安装器验证退出码 0、版本 0.1.82、应用由安装器重新启动。`--force-run` 同时补上“回退成功后自动重开”。
+3. **anti-loop 边界**：回退到 0.1.82 后，旧版 0.1.82 仍会把 0.1.83 显示为可更新（仅显示，不自动下载/安装）；旧二进制无法追溯修补。anti-loop 只对包含该修复且作为回退目标的壳层生效；当前发布链需要下一版 PATCH 才能携带。
+4. **StartupRecovery**：连续启动失败达到阈值后原生对话框出现；UIAutomation 选择“继续尝试”后 journal 记录 `startup-recovery-continue` 并回到 `startup-ready`。
+5. **快照恢复**：上一轮真实回退已验证 `snapshot-restored`；本轮无新快照消费。快照创建已移到 Host 停止后，避免活跃 SQLite/WAL 的撕裂副本。

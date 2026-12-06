@@ -197,17 +197,28 @@ if (ghToken === undefined) {
         else notes.push('安装包匿名 Range 下载：206 OK')
       }
 
-      // 4b. stable 渠道存在时校验：不得超前于 nightly，且指向的安装包可匿名下载。
-      // 首次发布后 stable 要满 7 天才由 promote.yml 建立，缺失只提示不阻断。
+      // 4b. stable 渠道存在时校验：不得超前于 nightly，指向的安装包可匿名下载，签名有效。
+      // 首次发布会用同一份字节 seed stable.yml；之后由 promote.yml 按成熟度维护。
       const stableResponse = await fetch(`${feedBase}/stable.yml`, { signal: AbortSignal.timeout(25000) })
       if (stableResponse.status === 404) {
-        notes.push('stable 渠道：尚未建立（等待 promote.yml 满观察期后创建）')
+        notes.push('stable 渠道：尚未建立（首次发布会用同一份字节初始化）')
       } else if (stableResponse.status !== 200) {
         failures.push(`stable.yml 不可读（HTTP ${String(stableResponse.status)}）`)
       } else {
-        const stableText = await stableResponse.text()
+        const stableBytes = Buffer.from(await stableResponse.arrayBuffer())
+        const stableText = stableBytes.toString('utf8')
         const stableVersion = /^version:\s*(.+)$/mu.exec(stableText)?.[1]?.trim()
         const stablePath = /^path:\s*(.+)$/mu.exec(stableText)?.[1]?.trim()
+        if (releasePublicKey !== undefined) {
+          const stableSigResponse = await fetch(`${feedBase}/stable.yml.sig`, { signal: AbortSignal.timeout(25000) })
+          if (stableSigResponse.status !== 200) {
+            failures.push(`CNB 缺少 stable.yml.sig（HTTP ${String(stableSigResponse.status)}）`)
+          } else if (!verifyBytes(stableBytes, (await stableSigResponse.text()).trim(), releasePublicKey)) {
+            failures.push('stable.yml 签名校验失败（内容被改或公钥不匹配）')
+          } else {
+            notes.push('stable.yml 签名：有效')
+          }
+        }
         notes.push(`stable 渠道：version=${String(stableVersion)} path=${String(stablePath)}`)
         const compare = (a, b) => {
           const pa = a.split('.').map(Number)

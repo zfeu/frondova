@@ -46,6 +46,8 @@ const stableResponse = await fetch(`${feedBase}/stable.yml`, { signal: AbortSign
 let stableVersion
 if (stableResponse.status === 200) {
   stableVersion = /^version:\s*(.+)$/mu.exec(await stableResponse.text())?.[1]?.trim()
+} else if (stableResponse.status !== 404) {
+  throw new Error(`promote-stable: 读取 stable.yml 失败 HTTP ${String(stableResponse.status)}`)
 }
 const compare = (left, right) => {
   const a = left.split('-')[0].split('.').map(Number)
