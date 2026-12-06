@@ -10,7 +10,9 @@ export function pnpmInvocation(
   args: readonly string[],
   environment: NodeJS.ProcessEnv = process.env,
 ): { command: string; args: string[] } {
-  const entrypoint = environment.npm_execpath
+  // Tests may run the pack script through a nested pnpm exec where npm_execpath is
+  // overwritten by npm. Prefer an explicit pnpm path for that harness boundary.
+  const entrypoint = environment.PNPM_EXECPATH ?? environment.npm_execpath
   if (entrypoint === undefined || entrypoint === '') {
     throw new Error('pnpm invocation: npm_execpath is unavailable; invoke the script through pnpm run.')
   }
