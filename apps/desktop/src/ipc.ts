@@ -65,6 +65,8 @@ export interface DesktopUpdateState {
   readonly downloadFailure?: 'space' | 'permission' | 'busy'
   /** Set when an available update's feed/installer failed publisher signature verification. */
   readonly signatureRejected?: boolean
+  /** Version deliberately held after a rollback; the UI can explain why no update is offered. */
+  readonly heldVersion?: string
 }
 
 /** Classified failure copy selected by the Web locale without exposing raw updater diagnostics. */
@@ -92,6 +94,7 @@ export interface DesktopUpdatePresentation {
   readonly percent?: number
   readonly failure?: DesktopUpdateFailureKind
   readonly configurationError?: DesktopChannelState['error']
+  readonly heldVersion?: string
 }
 
 /** 回退可用性：目标版本由壳层从本地记录解析，渲染进程不得传入。 */

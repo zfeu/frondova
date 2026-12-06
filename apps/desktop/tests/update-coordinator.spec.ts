@@ -119,7 +119,7 @@ describe('desktop update coordinator', () => {
   it('does not offer the version that was just rolled back', async () => {
     const avoidVersion = vi.fn(() => '1.1.0-rc.2')
     const f = fixture('nightly', '1.1.0-alpha.1', undefined, undefined, avoidVersion)
-    expect(await f.coordinator.check()).toMatchObject({ phase: 'idle' })
+    expect(await f.coordinator.check()).toMatchObject({ phase: 'idle', heldVersion: '1.1.0-rc.2' })
     expect(avoidVersion).toHaveBeenCalled()
     await expect(f.coordinator.download('1.1.0-rc.2')).rejects.toThrow(/no checked update/u)
     expect(f.downloadUpdate).not.toHaveBeenCalled()

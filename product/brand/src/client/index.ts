@@ -56,6 +56,21 @@ function recoveryCopy(): (typeof RECOVERY_COPY)[string] {
   const language = (globalThis.navigator?.language ?? 'en').toLowerCase().split('-')[0] ?? 'en'
   return RECOVERY_COPY[language] ?? RECOVERY_COPY.en!
 }
+const HELD_COPY: Readonly<Record<string, { message: string, dismiss: string }>> = {
+  zh: { message: '已回退，暂不自动更新到 {version}，等待更新版本。', dismiss: '忽略' },
+  en: { message: 'Rolled back. Automatic updates to {version} are paused until a newer version is available.', dismiss: 'Dismiss' },
+  ja: { message: 'ロールバックしました。より新しいバージョンが利用可能になるまで {version} への自動更新を停止します。', dismiss: '閉じる' },
+  es: { message: 'Se revirtió la versión. Las actualizaciones automáticas a {version} están en pausa hasta que haya una versión más reciente.', dismiss: 'Descartar' },
+  fr: { message: 'Retour arrière effectué. Les mises à jour automatiques vers {version} sont suspendues jusqu’à une version plus récente.', dismiss: 'Ignorer' },
+  de: { message: 'Zurückgesetzt. Automatische Updates auf {version} sind bis zu einer neueren Version pausiert.', dismiss: 'Ignorieren' },
+  ru: { message: 'Выполнен откат. Автоматические обновления до {version} приостановлены до выхода более новой версии.', dismiss: 'Скрыть' },
+  pt: { message: 'Reversão concluída. As atualizações automáticas para {version} estão pausadas até uma versão mais recente.', dismiss: 'Dispensar' },
+}
+
+function heldCopy(): (typeof HELD_COPY)[string] {
+  const language = (globalThis.navigator?.language ?? 'en').toLowerCase().split('-')[0] ?? 'en'
+  return HELD_COPY[language] ?? HELD_COPY.en!
+}
 
 function readHealthMarker(): UpdateHealthMarker | undefined {
   try {
@@ -96,9 +111,14 @@ const RECOVERY_BANNER_CSS = `
   background: var(--dsw-alias-brand-primary, #111); color: var(--dsw-alias-label-primary-foreground, #fff);
 }
 .frondova-recovery-banner button:disabled { opacity: 0.6; cursor: default; }
+.frondova-held-banner { top: auto; bottom: 12px; }
 `
 
 interface DesktopUpdateBridge {
+  readonly updates?: {
+    readonly status: () => Promise<{ heldVersion?: string }>
+    readonly subscribe: (listener: (state: { heldVersion?: string }) => void) => () => void
+  }
   readonly updateRecovery?: { status(): Promise<{ available: boolean, targetVersion?: string }>, rollback(): Promise<{ ok: boolean, reason?: string }> }
 }
 
@@ -128,6 +148,51 @@ function installUpdateHealth(): void {
     if (!status.available || status.targetVersion === undefined) return
     showRecoveryBanner(desktop, version, status.targetVersion)
   }).catch(() => {})
+}
+
+/**
+ * 回退后的版本 hold：自动更新已跳过刚回退的版本时，给出可关闭的专用提示。
+ * 这是临时状态，不写入对话历史，只反映壳层当前的 heldVersion。
+ */
+function installHeldNotice(): void {
+  const desktop = (globalThis as { dshDesktop?: DesktopUpdateBridge }).dshDesktop
+  if (desktop?.updates === undefined) return
+  let banner: HTMLElement | undefined
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const remove = (): void => {
+    if (timer !== undefined) clearTimeout(timer)
+    timer = undefined
+    banner?.remove()
+    banner = undefined
+  }
+  const render = (state: { heldVersion?: string }): void => {
+    const held = state.heldVersion
+    if (typeof held !== 'string' || held === '') { remove(); return }
+    const copy = heldCopy()
+    if (banner === undefined) {
+      const style = document.createElement('style')
+      style.textContent = RECOVERY_BANNER_CSS
+      document.head.appendChild(style)
+      banner = document.createElement('div')
+      banner.className = 'frondova-recovery-banner frondova-held-banner'
+      banner.setAttribute('role', 'status')
+      banner.setAttribute('aria-live', 'polite')
+      const text = document.createElement('div')
+      text.className = 'frondova-recovery-banner-text'
+      const dismiss = document.createElement('button')
+      dismiss.type = 'button'
+      dismiss.textContent = copy.dismiss
+      dismiss.addEventListener('click', remove)
+      banner.append(text, dismiss)
+      document.body.appendChild(banner)
+    }
+    const body = banner.querySelector('.frondova-recovery-banner-text')
+    if (body !== null) body.textContent = copy.message.replace('{version}', held)
+    if (timer !== undefined) clearTimeout(timer)
+    timer = setTimeout(remove, 12_000)
+  }
+  desktop.updates.subscribe(render)
+  void desktop.updates.status().then(render).catch(() => {})
 }
 
 function showRecoveryBanner(desktop: DesktopUpdateBridge, version: string, target: string): void {
@@ -447,6 +512,7 @@ export function apply(ctx: ClientContext): void {
   document.head.appendChild(takeoverStyle)
   // 更新后健康确认与回退入口（仅桌面桥可用；Web 构建直接跳过）。
   installUpdateHealth()
+  installHeldNotice()
   // 首屏与标题都可能在插件加载前后变化，因此先执行一次再监听后续变更。
   // 回合并到每帧一次，避免流式输出期间每个文本变更都做一次查询。
   ctx.effect(() => {
