@@ -83,7 +83,7 @@ Official builds run only on GitHub-hosted runners. A release is a Windows build 
    node product/release/postflight-release.mjs --version 0.1.83
    ```
 
-7. The first release seeds `stable.yml` with the same bytes so the official channel exists. Later nightly releases become eligible for stable after seven days; `.github/workflows/promote.yml` checks daily and copies the same bytes' metadata to `stable.yml`, never rebuilding the installer.
+7. The first release seeds `stable.yml` with the same bytes so the official channel exists. Later nightly releases become eligible for stable after seven days; `.github/workflows/promote.yml` checks daily and copies the same bytes' metadata to `stable.yml`, never rebuilding the installer. A run is skipped while any open issue carries the `upstream-sync` label; the workflow still succeeds and promotion resumes on the next scheduled run after the issue is closed.
 
 `workflow_dispatch` on `release.yml` is a dry run: it builds and checks but does not sign, upload, or create a Release.
 

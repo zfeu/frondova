@@ -18,6 +18,7 @@ on:
 
 permissions:
   contents: read
+  issues: read
 
 concurrency:
   group: promote
@@ -39,7 +40,20 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '24'
+      - name: Check operational blockers
+        id: blockers
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          count=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --label upstream-sync --json number --jq 'length')
+          echo "count=$count" >> "$GITHUB_OUTPUT"
+          if [ "$count" -gt 0 ]; then
+            echo "Stable promotion skipped: $count open issue(s) labeled upstream-sync."
+            echo "Close or relabel the operational issue(s) to let the next scheduled run promote."
+          fi
       - name: Promote mature nightly to stable
+        if: steps.blockers.outputs.count == '0'
         run: |
           if [ "$DRY_RUN" = "true" ]; then
             node product/release/promote-stable.mjs --dry-run
