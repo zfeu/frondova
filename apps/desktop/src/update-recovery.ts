@@ -202,6 +202,9 @@ export class DesktopUpdateRecovery {
         return parsed as RecoveryState
       }
     } catch { /* missing or malformed state starts fresh */ }
+    if (existsSync(this.statePath)) {
+      try { renameSync(this.statePath, `${this.statePath}.corrupt-${Date.now()}`) } catch { /* diagnosis must not block startup */ }
+    }
     return { schemaVersion: 1, lastRunVersion: this.options.currentVersion }
   }
 
