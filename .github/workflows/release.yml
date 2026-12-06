@@ -89,6 +89,9 @@ jobs:
           if ($record.version -ne $version) {
             throw "版本不一致：请求 $version，但 product/version.json 声明 $($record.version)。请先执行 node product/release/version.mjs $version 并提交，再打 tag。"
           }
+          $changelogCheck = Join-Path $env:RUNNER_TEMP 'changelog-preflight.md'
+          node product/release/changelog.mjs --version $version --out $changelogCheck --from-changelog --changelog CHANGELOG.md
+          if (-not (Test-Path $changelogCheck)) { throw "CHANGELOG 缺少 $version 小节；拒绝在不可移动 tag 上跑完整构建" }
 
           "version=$version" >> $env:GITHUB_OUTPUT
           "tag=$tag" >> $env:GITHUB_OUTPUT
@@ -303,10 +306,13 @@ jobs:
             throw "release $env:RELEASE_TAG 已存在；请提升 product/version.json 后重新打 tag。"
           }
           gh release create $env:RELEASE_TAG @assets --title "Frondova $env:RELEASE_VERSION (preview)" --prerelease --notes-file $notesPath
-          $retain = 10
+          $retain = 30
           $tags = @(gh release list --limit 100 --json tagName --jq ".[].tagName")
           if ($tags.Count -gt $retain) {
-            $tags[$retain..($tags.Count - 1)] | ForEach-Object { gh release delete $_ --yes }
+            $tags[$retain..($tags.Count - 1)] | ForEach-Object {
+              gh release delete $_ --yes
+              if ($LASTEXITCODE -ne 0) { throw "failed to prune release $_" }
+            }
           }
 
       # 发布后核验：GitHub Release / CNB feed / 匿名下载三处必须一致。
