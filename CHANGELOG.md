@@ -3,6 +3,24 @@
 本文件由 `product/release/changelog.mjs` 在发布时自动维护：每个版本一节，
 按提交类型分组。版本号规则见 `VERSIONING.md`。
 
+## 0.1.85（2026-12-06）
+
+对比基数：`v0.1.84` → `v0.1.85`
+
+### 修复
+
+- **desktop**：更新 feed 验签改为精确解析 `version:` 字段，不再用子串包含判断；缓存回退安装包改为流式 SHA-256，不再把约 300MB 整文件读入内存。
+- **release**：stable 指针已等于目标版本时回读 `stable.yml` + `.sig` 验签，缺失或不匹配时重签修复，避免签名半写永久卡死。
+- **release**：`--recompute` 必须验签 `versions.json`，并校验安装包文件名、SHA-256、releasedAt 与签名条目一致；stable 首次 seed 只认 404，5xx/权限错误失败闭合。
+- **release**：stable hold 清单集中到单一来源，自动与手动提升共用；0.1.83 继续跳过，0.1.84 满 7 天后可自动晋升。
+- **release**：GitHub Release 保留 30 个版本并检查删除失败；发布前提前校验 CHANGELOG 小节；发布正文使用人工确认的 CHANGELOG 小节。
+- **ops**：上游检测工具错误不再被当成“无更新”，避免误关同步/来源告警；stable 提升的标签/查询错误失败闭合。
+
+### 已知边界
+
+- 已发布的 0.1.83/0.1.82 二进制无法追溯修改；anti-loop 只对包含该修复的回退目标生效。
+- 0.1.83 的 stable 晋升由代码级 hold 跳过；0.1.84 满足 7 天门槛后进入 stable，0.1.85 再按同一门槛排队。
+- Windows 二进制仍为 unsigned developer preview。
 ## 0.1.84（2026-12-06）
 
 对比基数：`v0.1.83` → `v0.1.84`
