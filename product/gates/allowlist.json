@@ -2481,6 +2481,15 @@
       "reviewBy": "2027-02-24",
       "category": "build",
       "removalCondition": "上游提供等效 SBOM license 测试后删除本改动"
+    },
+    {
+      "path": "product/release/stable-hold.mjs",
+      "reason": "stable 禁止版本清单：发布后二进制不可变的回退缺陷需要在服务端跳过，不能靠重发同一版本修复",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "product",
+      "removalCondition": "当发布链支持签名式 per-version stable hold 后，改为数据驱动并删除本文件"
     }
   ]
 }

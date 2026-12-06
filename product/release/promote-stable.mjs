@@ -17,6 +17,7 @@
 import { spawnSync } from 'node:child_process'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
+import { STABLE_HOLD } from './stable-hold.mjs'
 
 const { values } = parseArgs({
   options: {
@@ -33,8 +34,6 @@ if (process.env.STABLE_PROMOTION_HOLD === '1') {
   process.exit(0)
 }
 
-/** 已知不能进入 stable 的版本（例如已发布二进制无法修复的回退缺陷）。 */
-const STABLE_HOLD = new Set(['0.1.83'])
 
 const feedBase = values['feed-base']
 const feedResponse = await fetch(`${feedBase}/nightly.yml`, { signal: AbortSignal.timeout(30_000) })
