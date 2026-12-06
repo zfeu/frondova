@@ -1,6 +1,6 @@
 # 每日检查 nightly，满 7 天后把同一份字节提升到 stable feed。
 # stable 是成熟度通道，不是代码签名状态；二进制仍是 unsigned preview。
-# 首次提升在 nightly 发布满观察期后进行；不会由 release.yml 提前写入 stable。
+# 首次发布会用同一份字节初始化 stable；之后 nightly 满观察期再自动提升。
 #
 # 需要的仓库 Secret：CNB_TOKEN、FRONDOVA_RELEASE_PRIVATE_KEY（写 stable 元数据并签名）。
 # 可选仓库变量：STABLE_PROMOTION_HOLD=1 时暂停自动提升。
