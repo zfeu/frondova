@@ -34,16 +34,20 @@ const { values } = parseArgs({
     'dry-run': { type: 'boolean', default: false },
     'min-age-days': { type: 'string', default: '7' },
     'allow-immature': { type: 'boolean', default: false },
+    'allow-held': { type: 'boolean', default: false },
     'release-date': { type: 'string' },
     key: { type: 'string' },
   },
 })
 
 if (values.version === undefined) {
-  console.error('用法: node product/release/promote.mjs --version <版本> [--from <交付目录>] [--dry-run] [--min-age-days 7] [--allow-immature] [--release-date <ISO>] [--key <私钥PEM>]')
+  console.error('用法: node product/release/promote.mjs --version <版本> [--from <交付目录>] [--dry-run] [--min-age-days 7] [--allow-immature] [--allow-held] [--release-date <ISO>] [--key <私钥PEM>]')
   process.exit(1)
 }
 const version = values.version
+if (new Set(['0.1.83']).has(version) && values['allow-held'] !== true) {
+  throw new Error(`promote: ${version} 在 stable hold 清单中（已发布二进制无法修复回退缺陷）；确需覆盖请显式 --allow-held`)
+}
 const cnbRepo = values.repo
 const feedBase = `https://cnb.cool/${cnbRepo}/-/releases/download/latest`
 const dryRun = values['dry-run'] === true

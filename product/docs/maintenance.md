@@ -87,6 +87,8 @@ Official builds run only on GitHub-hosted runners. A release is a Windows build 
 
 Before a manual stable rollback, set the `STABLE_PROMOTION_HOLD` repository variable to `1`. Otherwise the next daily `promote` run will re-promote the bad release after the rollback, because the stable pointer is again lower than the mature nightly. Clear the hold only after the fixed release is published and verified.
 
+`promote-stable.mjs` also holds `0.1.83` in code because its published shell has the rollback no-op. The hold is checked before candidate selection; `0.1.84` is the fixed PATCH and becomes eligible after seven days.
+
 `workflow_dispatch` on `release.yml` is a dry run: it builds and checks but does not sign, upload, or create a Release.
 
 ## Release credentials

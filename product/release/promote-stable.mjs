@@ -33,6 +33,9 @@ if (process.env.STABLE_PROMOTION_HOLD === '1') {
   process.exit(0)
 }
 
+/** 已知不能进入 stable 的版本（例如已发布二进制无法修复的回退缺陷）。 */
+const STABLE_HOLD = new Set(['0.1.83'])
+
 const feedBase = values['feed-base']
 const feedResponse = await fetch(`${feedBase}/nightly.yml`, { signal: AbortSignal.timeout(30_000) })
 if (feedResponse.status !== 200) throw new Error(`promote-stable: 读取 nightly.yml 失败 HTTP ${String(feedResponse.status)}`)
@@ -74,6 +77,7 @@ if (ghToken !== '') {
   const candidates = (Array.isArray(releases) ? releases : [])
     .filter(release => release?.draft !== true && typeof release?.tag_name === 'string' && /^v\d+\.\d+\.\d+$/u.test(release.tag_name)
       && typeof release?.published_at === 'string' && isMature(release.published_at)
+      && !STABLE_HOLD.has(release.tag_name.slice(1))
       && (stableVersion === undefined || compare(release.tag_name.slice(1), stableVersion) > 0))
     .map(release => ({ version: release.tag_name.slice(1), releaseDate: release.published_at, source: 'github-release' }))
     .sort((left, right) => compare(right.version, left.version))
@@ -85,6 +89,11 @@ if (ghToken !== '') {
 } else if (!isMature(nightlyReleaseDate)) {
   const ageDays = (Date.now() - Date.parse(nightlyReleaseDate)) / 86_400_000
   console.log(`promote-stable: ${nightlyVersion} 仅发布 ${ageDays.toFixed(1)} 天（门槛 ${minAgeDays} 天），跳过`)
+  process.exit(0)
+}
+
+if (STABLE_HOLD.has(candidate.version)) {
+  console.log(`promote-stable: ${candidate.version} 在 stable hold 清单中，跳过`)
   process.exit(0)
 }
 
