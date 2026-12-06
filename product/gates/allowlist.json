@@ -2526,6 +2526,15 @@
       "reviewBy": "2027-05-24",
       "category": "product",
       "removalCondition": "公开发布流程重新引入等价工作流后删除跳过"
+    },
+    {
+      "path": "vitest.config.ts",
+      "reason": "公开下游树缺少上游私有发布 workflow；显式排除只断言这些私有文件的测试，避免 pnpm test 因 ENOENT 假失败",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "product",
+      "removalCondition": "公开树引入等价私有发布 workflow 后删除排除"
     }
   ]
 }
