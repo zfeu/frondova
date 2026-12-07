@@ -1,10 +1,23 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
-describe('Windows CI version gate', () => {
+describe('Windows CI release-safety gates', () => {
+  const workflow = readFileSync(new URL('../../../.github/workflows/ci.yml', import.meta.url), 'utf8')
+
   it('runs the Electron updater version check on every Windows platform job', () => {
-    const workflow = readFileSync(new URL('../../../.github/workflows/ci.yml', import.meta.url), 'utf8')
     expect(workflow).toContain('Verify Electron updater dependency versions')
     expect(workflow).toContain('node apps/desktop/tests/updates/electron-updater/check-versions.mjs')
+  })
+
+  it('runs the update recovery and rollback suites', () => {
+    for (const spec of [
+      'apps/desktop/tests/update-recovery.spec.ts',
+      'apps/desktop/tests/update-coordinator.spec.ts',
+      'apps/desktop/tests/startup-recovery.spec.ts',
+      'apps/desktop/tests/rollout-gate.spec.ts',
+      'apps/desktop/tests/recovery-journal.spec.ts',
+    ]) {
+      expect(workflow).toContain(spec)
+    }
   })
 })
