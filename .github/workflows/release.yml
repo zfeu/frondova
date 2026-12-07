@@ -92,6 +92,9 @@ jobs:
           $changelogCheck = Join-Path $env:RUNNER_TEMP 'changelog-preflight.md'
           node product/release/changelog.mjs --version $version --out $changelogCheck --from-changelog --changelog CHANGELOG.md
           if (-not (Test-Path $changelogCheck)) { throw "CHANGELOG 缺少 $version 小节；拒绝在不可移动 tag 上跑完整构建" }
+          # 发布正文必须是改写过的用户语言：不得含 PR 编号、不得照抄提交标题、
+          # 必须覆盖该区间所有面向用户的分组，并写明已知边界。
+          node product/release/verify-release-notes.mjs --version $version --changelog CHANGELOG.md
 
           "version=$version" >> $env:GITHUB_OUTPUT
           "tag=$tag" >> $env:GITHUB_OUTPUT
