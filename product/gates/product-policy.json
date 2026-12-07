@@ -1,6 +1,6 @@
 {
   "defaultTarget": "apps/desktop/.desktop-build/targets/win-x64/unsigned-artifacts/win-unpacked",
-  "note": "禁用词表只覆盖产品露出面：产品名、产物名前缀、更新域名、占位标题、已淘汰的数据层旧名。上游 MIT 包内部标识（node_modules 与依赖清单）不在此列，其激活状态由 verify-build 的组合一致性门禁负责。命名边界决策（2026-11-14 第二次定案）：数据目录与 URL scheme 统一为 frondova，旧拼音名 yuanduoye 升格为禁用词（防回潮）；标识符层仅保留 dsh CLI 命令名与 @deepseek-ai 包名 scope；产物命名纪律由 publish.mjs 的 Frondova-<version>-<os>-<arch> 前置校验单独把守，本表不重复。uiSurface（0.1.36 新增）= asar node_modules 豁免区内浏览器/渲染进程真正加载的 UI 编译产物面，纳入第二层扫描；acceptedHits = 第二层确证不可达的惰性上游文案逐条登记（前缀+规则+理由+owner+reviewBy，2026-11-24 起），已接受命中只报告不拦截，未登记命中即失败；reviewBy 到期未复核即失败。露出面通道台账见 brand-surfaces.json。",
+  "note": "禁用词表只覆盖产品露出面：产品名、产物名前缀、更新域名、占位标题、已淘汰的数据层旧名。上游 MIT 包内部标识（node_modules 与依赖清单）不在此列，其激活状态由 verify-build 的组合一致性门禁负责。命名边界决策（2026-11-14 第二次定案）：数据目录与 URL scheme 统一为 frondova，旧拼音名 yuanduoye 升格为禁用词（防回潮）；标识符层仅保留 dsh CLI 命令名与 @deepseek-ai 包名 scope；产物命名纪律由 publish.mjs 的 Frondova-<version>-<os>-<arch> 前置校验单独把守，本表不重复。uiSurface（0.1.36 新增）= asar node_modules 豁免区内浏览器/渲染进程真正加载的 UI 编译产物面，纳入第二层扫描；acceptedHits = 第二层确证不可达的惰性上游文案逐条登记（文件路径+规则+理由+owner+reviewBy，2026-11-24 起），已接受命中只报告不拦截，未登记命中即失败；reviewBy 到期未复核即失败；目录前缀与陈旧条目由 verify-product 拒绝/报告。露出面通道台账见 brand-surfaces.json。",
   "forbid": [
     {
       "id": "product-name",
@@ -85,16 +85,6 @@
       "reviewBy": "2027-05-24",
       "guard": {
         "kind": "internal-identifier"
-      }
-    },
-    {
-      "prefix": "dsh/node_modules/@deepseek-ai/dsh-web-app/presets/cordis.patch.yml",
-      "rule": "product-name",
-      "reason": "引擎创造模式（creator-mode）预设描述句：随引擎预设分发，非桌面 UI 面",
-      "owner": "frondova-product",
-      "reviewBy": "2027-05-24",
-      "guard": {
-        "kind": "engine-preset"
       }
     }
   ]

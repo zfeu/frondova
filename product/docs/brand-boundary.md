@@ -119,11 +119,15 @@ fork；移除会重新打开品牌泄漏洞，因此保留并在 allowlist 登�
 | 台账 | 字段 | 周期 |
 |---|---|---|
 | `allowlist.json` | `path / reason / upstreamStatus / owner / reviewBy / category / removalCondition`（安全补丁另带 `securityPatch`） | `pending` 3 个月；`inappropriate` 6 个月 |
-| `product-policy.json` 的 `acceptedHits` | `prefix / rule / reason / owner / reviewBy` | 6 个月 |
+| `product-policy.json` 的 `acceptedHits` | `prefix / rule / reason / owner / reviewBy`（prefix 必须是具体文件路径，不接受目录） | 6 个月 |
 | `brand-surfaces.json` | `id / description / scan / owner / status / reviewBy` | 6 个月；`pending` 3 个月 |
 
 到期处理：重新复核后更新 `reviewBy`；不再需要则删除条目并还原上游实现。
 云端 `frondova-checkup` 的周检与月度 `waivers` 任务提前暴露到期项。
+
+`acceptedHits` 的 prefix 按文件全路径精确匹配：上游改名后旧条目不再命中，
+新路径的命中直接算未登记违规（fail-closed）；文件仍在扫描面内却已无命中时，
+门禁打印「陈旧豁免」，供维护者按 removalCondition 删除。
 
 ### 6.1 安全补丁通道
 

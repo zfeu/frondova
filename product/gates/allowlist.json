@@ -2600,6 +2600,33 @@
       "reviewBy": "2027-05-24",
       "category": "product",
       "removalCondition": "上游把西语文案改为 en ejecución 后删除本测试"
+    },
+    {
+      "path": "product/gates/waiver-match.mjs",
+      "reason": "品牌豁免匹配：文件级精确匹配 + 陈旧条目识别，防止上游改名放过未登记命中、豁免只增不减",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "product",
+      "removalCondition": "上游提供等效的豁免台账机制后删除本改动"
+    },
+    {
+      "path": "product/gates/waiver-match.d.mts",
+      "reason": "豁免匹配模块的类型声明，供产品层测试导入",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "product",
+      "removalCondition": "上游提供等效类型后删除本改动"
+    },
+    {
+      "path": "product/release/tests/waiver-match.spec.ts",
+      "reason": "覆盖豁免匹配的改名 fail-closed、目录前缀拒绝与陈旧识别",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "product",
+      "removalCondition": "上游提供等效测试后删除本改动"
     }
   ]
 }
