@@ -197,6 +197,29 @@ if (violations.length > 0 || deletedOutside.length > 0) {
   process.exit(1)
 }
 
+/**
+ * 台账只增不减会让豁免永远留着、没人知道它为什么还在。
+ * 一个条目若在基线上已无差异（上游合入了同样改动，或我们已还原），它就是陈旧条目：
+ * 不阻塞，但必须打印，让维护者按 removalCondition 删除。
+ * @returns 陈旧条目路径。
+ */
+function staleEntries() {
+  const changedSet = new Set(changed)
+  return manifest.allow
+    .map(entry => (typeof entry === 'string' ? entry : entry?.path))
+    .filter(path => typeof path === 'string' && path !== '')
+    .filter(path => (path.endsWith('/')
+      ? ![...changedSet].some(candidate => candidate.startsWith(path))
+      : !changedSet.has(path)))
+}
+
+const stale = staleEntries()
+if (stale.length > 0) {
+  console.warn(`verify-allowlist: ${String(stale.length)} 条陈旧豁免（基线上已无差异，可按 removalCondition 删除）：`)
+  for (const path of stale.slice(0, 20)) console.warn(`  陈旧: ${path}`)
+  if (stale.length > 20) console.warn(`  … 其余 ${String(stale.length - 20)} 条省略`)
+}
+
 const entryNote = legacy === 0 ? '；清单条目全部带理由/责任人/复核日期' : `；含 ${String(legacy)} 条旧格式条目`
 const reviewDates = manifest.allow
   .filter(entry => typeof entry === 'object' && entry !== null && typeof entry.reviewBy === 'string')
