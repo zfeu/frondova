@@ -21,6 +21,8 @@
 
 产品处于 `0.x` 阶段，不承诺长期支持窗口。
 
+桌面平台范围：官方桌面安装包仅面向 Windows x64——Windows 10 22H2 x64（build 19045）已验证，Windows 11 x64 尚未验证，Windows Server、Windows arm64、macOS 与 Linux 桌面不在支持范围。`windows-2022` CI 是打包/构建验证环境，不是 Windows 11 客户端支持声明。平台矩阵只在 README 的 [English](README.md#platform-support) / [中文](README.zh.md#platform-support) 章节维护，本节不重复。
+
 ## 3. 当前安全边界（如实说明）
 
 | 项 | 现状 | 影响 |

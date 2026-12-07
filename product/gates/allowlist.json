@@ -2249,6 +2249,16 @@
       "securityPatch": true
     },
     {
+      "path": "docs/user/guide/python-sdk.i18n.yaml",
+      "reason": "Python 3.11 安全补丁同步中英后重录双语哈希（sidecar 指纹重录）",
+      "upstreamStatus": "pending",
+      "owner": "frondova-product",
+      "reviewBy": "2027-02-24",
+      "category": "defect",
+      "removalCondition": "上游将 Python 最低版本提升到 >=3.11 后删除本改动",
+      "securityPatch": true
+    },
+    {
       "path": "python/development.md",
       "reason": "Python 贡献者流程的最低版本同步到 3.11",
       "upstreamStatus": "pending",
@@ -2261,6 +2271,16 @@
     {
       "path": "python/development.zh.md",
       "reason": "Python 贡献者流程的最低版本同步到 3.11",
+      "upstreamStatus": "pending",
+      "owner": "frondova-product",
+      "reviewBy": "2027-02-24",
+      "category": "defect",
+      "removalCondition": "上游将 Python 最低版本提升到 >=3.11 后删除本改动",
+      "securityPatch": true
+    },
+    {
+      "path": "python/development.i18n.yaml",
+      "reason": "Python 3.11 安全补丁同步中英后重录双语哈希（sidecar 指纹重录）",
       "upstreamStatus": "pending",
       "owner": "frondova-product",
       "reviewBy": "2027-02-24",
@@ -2529,12 +2549,30 @@
     },
     {
       "path": "vitest.config.ts",
-      "reason": "公开下游树缺少上游私有发布 workflow；显式排除只断言这些私有文件的测试，避免 pnpm test 因 ENOENT 假失败",
+      "reason": "公开下游树缺少上游私有发布 workflow；显式排除只断言这些私有文件的测试，避免 pnpm test 因 ENOENT 假失败；同时登记产品层 stable 候选纯函数的测试入口（product/release/tests），只扩充测试发现范围，不改变覆盖率统计口径",
       "upstreamStatus": "inappropriate",
       "owner": "frondova-product",
       "reviewBy": "2027-05-24",
       "category": "product",
-      "removalCondition": "公开树引入等价私有发布 workflow 后删除排除"
+      "removalCondition": "公开树引入等价私有发布 workflow 后删除排除；或产品层测试入口迁回上游/不再需要该 include 后，删除对应的测试入口豁免"
+    },
+    {
+      "path": "tsconfig.host.json",
+      "reason": "把 product/release/tests 纳入 Host 类型检查，覆盖 stable 候选纯函数测试的类型层漂移",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "product",
+      "removalCondition": "产品层测试迁移或移除该 Host 类型检查入口后删除本改动"
+    },
+    {
+      "path": ".oxlintrc.json",
+      "reason": "把 product/release/tests 纳入严格 type-aware lint，产品层 stable 候选纯函数测试与源码使用同一规则集",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "product",
+      "removalCondition": "产品层测试迁移或移除该 lint 入口后删除本改动"
     }
   ]
 }

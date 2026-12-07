@@ -40,6 +40,7 @@
         "apps/*/tests/**/*.{ts,tsx}",
         "examples/**/*.{ts,tsx}",
         "scripts/**/*.{ts,tsx}",
+        "product/release/tests/**/*.{ts,tsx}",
         "website/**/*.{ts,tsx}"
       ],
       "rules": {
@@ -201,7 +202,8 @@
         "packages/*/*/tests/**/*.{ts,tsx}",
         "apps/*/tests/**/*.{ts,tsx}",
         "examples/*/tests/**/*.{ts,tsx}",
-        "scripts/**/*.spec.{ts,tsx}"
+        "scripts/**/*.spec.{ts,tsx}",
+        "product/release/tests/**/*.{ts,tsx}"
       ],
       "rules": {
         // Session assertions inspect the log; other deprecated APIs remain errors.

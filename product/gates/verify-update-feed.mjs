@@ -112,13 +112,31 @@ for (const needle of ["'min-age-days'", "'allow-immature'", 'ageDays < minAgeDay
 }
 
 // 3d-2. stable 自动提升：必须存在每日执行器、7 天计算与暂停开关。
+// 候选选择已抽到纯函数模块；执行器必须显式引用它，能力证据在纯函数模块里校验。
 const promoteStablePath = 'product/release/promote-stable.mjs'
 if (statSync(join(REPO_ROOT, promoteStablePath), { throwIfNoEntry: false })?.isFile() !== true) {
   failures.push(`${promoteStablePath}: 缺少 stable 自动提升执行器`)
 } else {
   const promoteStable = readText(promoteStablePath)
-  for (const needle of ['STABLE_PROMOTION_HOLD', 'releaseDate', "'min-age-days'", 'promote.mjs', 'published_at', 'github-release']) {
+  for (const needle of ['STABLE_PROMOTION_HOLD', 'releaseDate', "'min-age-days'", 'promote.mjs', "from './stable-candidate.mjs'"]) {
     if (!promoteStable.includes(needle)) failures.push(`${promoteStablePath}: 缺少自动提升能力（${needle}）`)
+  }
+  const stableCandidatePath = 'product/release/stable-candidate.mjs'
+  if (statSync(join(REPO_ROOT, stableCandidatePath), { throwIfNoEntry: false })?.isFile() !== true) {
+    failures.push(`${stableCandidatePath}: 缺少 stable 候选选择纯函数`)
+  } else {
+    const stableCandidate = readText(stableCandidatePath)
+    for (const needle of [
+      'export function compareVersions',
+      'export function isMature',
+      'export function selectStableCandidate',
+      'published_at',
+      'draft',
+      'github-release',
+      'tag_name',
+    ]) {
+      if (!stableCandidate.includes(needle)) failures.push(`${stableCandidatePath}: 缺少候选选择能力（${needle}）`)
+    }
   }
 }
 const promoteWorkflowPath = PROMOTE_WORKFLOW

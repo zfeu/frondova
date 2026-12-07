@@ -330,7 +330,7 @@ export class DesktopUpdateRecovery {
     if (existsSync(destination)) {
       try {
         const hash = createHash('sha256')
-        for await (const chunk of createReadStream(destination)) hash.update(chunk)
+        for await (const chunk of createReadStream(destination) as AsyncIterable<Buffer>) hash.update(chunk)
         if (hash.digest('hex') === entry.sha256) return { installer: destination }
       } catch { /* unreadable cache is replaced */ }
       rmSync(destination, { force: true })
