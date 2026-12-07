@@ -16,8 +16,22 @@ describe('Windows CI release-safety gates', () => {
       'apps/desktop/tests/startup-recovery.spec.ts',
       'apps/desktop/tests/rollout-gate.spec.ts',
       'apps/desktop/tests/recovery-journal.spec.ts',
+      'apps/desktop/tests/install-directory.spec.ts',
     ]) {
       expect(workflow).toContain(spec)
     }
+  })
+
+  it('runs the complete desktop suite on a native Windows runner with the lane budget', () => {
+    expect(workflow).toContain('desktop-suite:')
+    expect(workflow).toMatch(/desktop-suite:[\s\S]*?runs-on: windows-2022/u)
+    expect(workflow).toMatch(/desktop-suite:[\s\S]*?DSH_COVERAGE_TEST_TIMEOUT_MS/u)
+    expect(workflow).toMatch(/desktop-suite:[\s\S]*?vitest run apps\/desktop\/tests/u)
+  })
+
+  it('rejects a desktop run that collected no tests or had failures', () => {
+    expect(workflow).toContain('Assert the desktop inventory ran')
+    expect(workflow).toContain('numTotalTests')
+    expect(workflow).toContain('numFailedTests')
   })
 })

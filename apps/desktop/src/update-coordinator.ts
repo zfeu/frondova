@@ -11,6 +11,7 @@ import { DesktopUpdatePreparationError, downloadFailureDetails } from './update-
 import type { DesktopUpdateChannel } from './update-channel.ts'
 import { selectUpdateChannel } from './updates/electron-updater/channel.ts'
 import { discardDesktopUpdate } from './updates/electron-updater/discard.ts'
+import { pinUpdateInstallDirectory } from './updates/electron-updater/install-directory.ts'
 
 const { autoUpdater } = electronUpdater
 
@@ -82,6 +83,8 @@ export class DesktopUpdateCoordinator {
         Number(process.env.DSH_DESKTOP_UPDATE_HTTP_IDLE_TIMEOUT_MS ?? 60_000),
         (authInfo, callback) => { updater.emit('login', authInfo, callback) },
       )
+      // 安装器必须装回正在运行的目录；否则 NSIS 会按注册表把新版本装到旧路径。
+      pinUpdateInstallDirectory(transportOwner, app.getPath('exe'))
     }
     this.updater.autoDownload = false
     this.updater.autoInstallOnAppQuit = false

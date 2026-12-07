@@ -14,12 +14,15 @@ on:
     # 每月 1 日 09:30 北京时间
     - cron: '30 9 1 * *'
       timezone: Asia/Shanghai
+    # 每周日 12:00 北京时间：完整 coverage 门槛
+    - cron: '0 12 * * 0'
+      timezone: Asia/Shanghai
   workflow_dispatch:
     inputs:
       mode:
         description: '运行哪一项'
         type: choice
-        options: [all, checkup, waivers]
+        options: [all, checkup, waivers, coverage]
         default: all
 
 permissions:
@@ -147,3 +150,64 @@ jobs:
             tail -n 30 "$RUNNER_TEMP/out.log" 2>/dev/null || echo '(no output)'
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+
+  coverage:
+    # 每周日 12:00 北京时间：完整 coverage 门槛（per-file 100%）。
+    # 单独一个 job：耗时约 1–2 小时，失败要开 issue 而不是阻塞 PR。
+    if: >-
+      (github.event_name == 'schedule' && github.event.schedule == '0 12 * * 0') ||
+      (github.event_name == 'workflow_dispatch' && (inputs.mode == 'all' || inputs.mode == 'coverage'))
+    runs-on: windows-2022
+    timeout-minutes: 180
+    env:
+      DSH_COVERAGE_TEST_TIMEOUT_MS: '90000'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
+      - name: Enable corepack
+        run: corepack enable
+      - name: Install dependencies
+        run: corepack pnpm install --frozen-lockfile
+      - name: Run the coverage gate
+        id: run
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          corepack pnpm run check:ci:coverage *>&1 | Tee-Object -FilePath "$env:RUNNER_TEMP/out.log"
+          "code=$LASTEXITCODE" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          exit 0
+      - name: Act on coverage result
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: pwsh
+        run: |
+          $repo = "${{ github.repository }}"
+          $code = '${{ steps.run.outputs.code }}'.Trim()
+          $existing = gh issue list --repo $repo --state open --search 'coverage 门槛失败 in:title' --json number --jq '.[0].number // empty'
+          if ($code -eq '0') {
+            if ($existing) { gh issue close $existing --repo $repo --comment 'coverage 门槛已恢复通过，自动关闭。' }
+            exit 0
+          }
+          if (-not $code) { Write-Output 'coverage 步骤未执行（工具故障）'; exit 1 }
+          $tail = (Get-Content "$env:RUNNER_TEMP/out.log" -Tail 60 -ErrorAction SilentlyContinue) -join "`n"
+          $body = "完整 coverage 门槛（per-file 100%）失败，退出码 $code。`n`n``````n$tail`n``````n`nRun: https://github.com/$repo/actions/runs/${{ github.run_id }}`n`n处理见 product/docs/ci.md；恢复通过后本 issue 自动关闭。"
+          if ($existing) { gh issue edit $existing --repo $repo --body $body }
+          else { gh issue create --repo $repo --title 'coverage 门槛失败' --body $body --label upstream-sync }
+      - name: Write summary
+        if: always()
+        shell: pwsh
+        run: |
+          @(
+            '## frondova-checkup / coverage',
+            '',
+            "- trigger: ${{ github.event_name }} / ${{ github.event.schedule }}",
+            "- exit: ${{ steps.run.outputs.code }} (0=通过, 其它=issue)",
+            '',
+            '```',
+            (Get-Content "$env:RUNNER_TEMP/out.log" -Tail 30 -ErrorAction SilentlyContinue) -join "`n",
+            '```'
+          ) | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8

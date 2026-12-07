@@ -64,7 +64,38 @@ jobs:
         run: corepack pnpm exec vitest run apps/desktop/tests/windows-cli-signals.spec.ts apps/desktop/tests/pack-local-packages.spec.ts --maxWorkers=1
       - name: Update recovery and rollback tests
         shell: pwsh
-        run: corepack pnpm exec vitest run apps/desktop/tests/update-recovery.spec.ts apps/desktop/tests/update-coordinator.spec.ts apps/desktop/tests/startup-recovery.spec.ts apps/desktop/tests/rollout-gate.spec.ts apps/desktop/tests/recovery-journal.spec.ts --maxWorkers=1
+        run: corepack pnpm exec vitest run apps/desktop/tests/update-recovery.spec.ts apps/desktop/tests/update-coordinator.spec.ts apps/desktop/tests/startup-recovery.spec.ts apps/desktop/tests/rollout-gate.spec.ts apps/desktop/tests/recovery-journal.spec.ts apps/desktop/tests/install-directory.spec.ts --maxWorkers=1
+
+  # The full desktop suite runs natively: its Windows-only specs need real
+  # PowerShell, signing and firewall behaviour that hosted Linux cannot model.
+  # The lane budget matches the coverage lane so the same real Windows
+  # operations do not trip Vitest's 5 s default under runner contention.
+  desktop-suite:
+    runs-on: windows-2022
+    timeout-minutes: 60
+    env:
+      DSH_COVERAGE_TEST_TIMEOUT_MS: '90000'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
+      - name: Enable corepack
+        run: corepack enable
+      - name: Install dependencies
+        run: corepack pnpm install --frozen-lockfile
+      - name: Build native system artifacts
+        shell: pwsh
+        run: corepack pnpm run build:native-system
+      - name: Desktop test suite
+        shell: pwsh
+        run: corepack pnpm exec vitest run apps/desktop/tests --reporter=default --reporter=json --outputFile="${{ runner.temp }}/desktop-suite.json"
+      # A green run proves nothing if the filter collected no files; assert the
+      # real inventory count and zero failures before this job can pass.
+      - name: Assert the desktop inventory ran
+        shell: pwsh
+        run: |
+          node -e "const r=JSON.parse(require('fs').readFileSync(process.argv[1],'utf8'));const total=r.numTotalTests??0;const failed=r.numFailedTests??0;console.log('desktop-suite tests='+total+' failed='+failed);if(failed!==0){process.exit(1)};if(total<2000){console.error('desktop suite collected too few tests');process.exit(1)}" "${{ runner.temp }}/desktop-suite.json"
 
   python:
     runs-on: ubuntu-24.04

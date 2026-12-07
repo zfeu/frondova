@@ -2618,6 +2618,24 @@
       "reviewBy": "2027-05-24",
       "category": "product",
       "removalCondition": "上游测试同步当前平台语义后删除本改动"
+    },
+    {
+      "path": "apps/desktop/src/updates/electron-updater/install-directory.ts",
+      "reason": "应用内更新必须装回正在运行的目录：electron-updater 仅在 installDirectory 有值时追加 /D=；未设置时 NSIS 会按注册表装到旧路径，自定义安装路径用户会出现两份安装（真机 0.1.84→0.1.86 实测）",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "product",
+      "removalCondition": "上游 electron-updater 默认沿用运行目录后删除本改动"
+    },
+    {
+      "path": "apps/desktop/tests/install-directory.spec.ts",
+      "reason": "覆盖安装目录固定逻辑：反斜杠/正斜杠路径与无目录组件的拒绝",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "product",
+      "removalCondition": "上游提供等效安装目录测试后删除本改动"
     }
   ]
 }
