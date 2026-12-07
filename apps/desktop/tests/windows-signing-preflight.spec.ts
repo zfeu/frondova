@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterEach, expect, it, vi } from 'vitest'
 import { createPackagingRun } from '../scripts/packaging-run.mjs'
-import { preflightWindowsSigning } from '../scripts/windows-signing-preflight.ts'
+import { preflightWindowsSigning, resolveProbeCompileTimeout } from '../scripts/windows-signing-preflight.ts'
 import { inspectWindowsRuntimeSignature } from '../scripts/windows-runtime-signature.mjs'
 
 vi.mock('node:crypto', async importOriginal => ({
@@ -133,4 +133,23 @@ it.each(['compile', 'unexpected-signature', 'sign', 'timestamp', 'publisher', 'v
   await expect(preflightWindowsSigning(options)).rejects.toThrow()
   expect(options.sign).toHaveBeenCalledTimes(failure === 'compile' || failure === 'unexpected-signature' ? 0 : 1)
   expect(await readFile(join(options.runDirectory, 'events.jsonl'), 'utf8')).not.toContain('signing-preflight-success')
+})
+
+it('gives the real csc probe a compile budget wider than the 30 s contention spike', () => {
+  // 2026-12-07 CI：真实 csc 编译耗时 30.1 秒，被 30 秒预算判死，同 commit 重跑即过。
+  // 默认预算必须明显高于该实测值，且低于 CI 的 90 秒用例预算，超时仍能指明是编译。
+  expect(resolveProbeCompileTimeout({})).toBeGreaterThan(30_000)
+  expect(resolveProbeCompileTimeout({})).toBeLessThan(90_000)
+})
+
+it.each(['0', '999', '12.5', 'abc', '-1', '1e5'] as const)(
+  'rejects an invalid probe compile budget %j',
+  (raw) => {
+    expect(() => resolveProbeCompileTimeout({ DSH_DESKTOP_WINDOWS_PROBE_TIMEOUT_MS: raw })).toThrow(/PROBE_TIMEOUT_MS/u)
+  },
+)
+
+it('accepts an explicit probe compile budget', () => {
+  expect(resolveProbeCompileTimeout({ DSH_DESKTOP_WINDOWS_PROBE_TIMEOUT_MS: '45000' })).toBe(45_000)
+  expect(resolveProbeCompileTimeout({ DSH_DESKTOP_WINDOWS_PROBE_TIMEOUT_MS: '   ' })).toBeGreaterThan(30_000)
 })
