@@ -207,8 +207,10 @@ jobs:
             '```' | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
           }
 
-      # 发布正文只生成一次：changelog + unsigned 提示 + 品牌验收摘要。
+      # 发布正文只生成一次：changelog + unsigned 提示。
       # CNB Release 与 GitHub Release 共用这一份，避免两处正文漂移或重复提示。
+      # 品牌验收摘要属于维护者台账（去化规则、露出面通道、偏离台账、门禁名），
+      # 只写 job summary，不进入用户下载页。
       - name: Generate release notes
         if: steps.params.outputs.dry_run != 'true'
         shell: pwsh
@@ -218,15 +220,11 @@ jobs:
           $notesPath = Join-Path $env:RUNNER_TEMP 'release-notes.md'
           node product/release/changelog.mjs --version $env:RELEASE_VERSION --out $notesPath --from-changelog --changelog CHANGELOG.md
           if (-not (Test-Path $notesPath)) { throw 'release notes 生成失败' }
-          $brandPath = Join-Path $env:RUNNER_TEMP 'brand-report.md'
-          if (-not (Test-Path $brandPath)) { throw 'brand report 缺失：拒绝生成不完整的发布正文' }
           $bodyPath = Join-Path $env:RUNNER_TEMP 'release-body.md'
           $body = @(
             (Get-Content $notesPath -Raw).TrimEnd(),
             '',
-            '> Unsigned preview build. 下载后请用 SHA256SUMS.txt 核对安装包完整性。',
-            '',
-            (Get-Content $brandPath -Raw).TrimEnd()
+            '> Unsigned preview build. 下载后请用 SHA256SUMS.txt 核对安装包完整性。'
           ) -join "`n"
           Set-Content $bodyPath $body -Encoding utf8
           Get-Content $bodyPath -Raw | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8

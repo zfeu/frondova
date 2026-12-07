@@ -26,6 +26,7 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 import { resolveGit } from '../gates/git.mjs'
+import { internalLedgerHits } from './outward-text.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = resolve(HERE, '..', '..')
@@ -70,7 +71,13 @@ if (prRefs.length > 0) {
   failures.push(`正文含 ${prRefs.length} 处 PR 编号（如 ${prRefs[0]}）；那是内部标识，不属于发布说明`)
 }
 
-// 2. 已知边界小节必须存在。
+// 2. 维护者台账词不得出现在用户可见正文里。
+const leaked = internalLedgerHits(section)
+if (leaked.length > 0) {
+  failures.push(`正文含内部工程台账或门禁名：${leaked.join('、')}；这些只属于维护者摘要`)
+}
+
+// 3. 已知边界小节必须存在。
 if (!/^###\s*已知边界/mu.test(section)) {
   failures.push('正文缺少「已知边界」小节：用户需要知道这版没覆盖什么')
 }
@@ -109,13 +116,13 @@ function compareVersions(a, b) {
 const { previous, records } = releaseRange()
 
 if (records.length > 0) {
-  // 3. 不得照抄提交标题原文。
+  // 4. 不得照抄提交标题原文。
   const copied = records.filter(subject => section.includes(subject))
   if (copied.length > 0) {
     failures.push(`正文照抄了 ${copied.length} 条提交标题（如「${copied[0].slice(0, 60)}」）；发布说明必须改写成用户语言`)
   }
 
-  // 4. 每个面向用户类型的 scope 都必须在正文出现。
+  // 5. 每个面向用户类型的 scope 都必须在正文出现。
   const scopes = new Set()
   for (const subject of records) {
     const match = /^([a-z]+)(?:\(([^)]+)\))?!?:\s*/u.exec(subject)
