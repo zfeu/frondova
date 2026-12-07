@@ -400,8 +400,25 @@ async function main(): Promise<void> {
   applyProductHome(app.getPath('appData'))
   // 回退待恢复：必须在任何产品数据被读取前完成（程序+数据一起回到上一版）。
   const snapshotRestore = restoreUpdateSnapshot(app.getPath('userData'), process.env.DSH_HOME ?? '', app.getVersion())
-  if (snapshotRestore === 'failed') console.error('desktop update: 回退数据快照恢复失败；标记保留，可重试')
-  else if (snapshotRestore === 'restored') console.log('desktop update: 已恢复更新前数据快照')
+  if (snapshotRestore === 'failed') {
+    // 回退已安装旧版，但数据快照恢复失败：旧二进制读取新版数据会造成 schema 错配。
+    // 标记与快照会保留以便重试；先让用户明确看到风险，而不是只在控制台留一行。
+    console.error('desktop update: 回退数据快照恢复失败；标记保留，可重试')
+    const startupMessages = resolveDesktopStartupLocale(null, app.getPreferredSystemLanguages()).messages
+    const choice = dialog.showMessageBoxSync({
+      type: 'error',
+      title: startupMessages.startupRecoveryTitle,
+      message: startupMessages.snapshotRestoreFailed,
+      buttons: [startupMessages.quit, startupMessages.cancel],
+      defaultId: 0,
+      cancelId: 1,
+      noLink: true,
+    })
+    if (choice === 0) {
+      app.quit()
+      return
+    }
+  } else if (snapshotRestore === 'restored') console.log('desktop update: 已恢复更新前数据快照')
   const startupRecovery = new DesktopStartupRecovery(app.getPath('userData'))
   const recoveryJournal = new DesktopRecoveryJournal({ directory: app.getPath('logs') })
   const attempts = startupRecovery.recordAttempt()

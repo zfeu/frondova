@@ -6,7 +6,7 @@
 
 请不要通过公开 issue 报告安全问题。
 
-1. 公开仓启用 GitHub 私密漏洞报告后，使用 **Security → Report a vulnerability**（公开仓将启用该入口）；
+1. 使用 GitHub 的 **Security → Report a vulnerability**（本仓库已启用私密漏洞报告）；
 2. 若入口暂不可用，请通过仓库维护者 GitHub 账号的公开资料联系，说明受影响版本、复现步骤与影响面。
 
 我们的目标是在 7 天内确认收到（这是目标，不是保证）；若超过 7 天未收到确认，可在不披露漏洞细节的前提下通过维护者 GitHub 账号的公开资料提醒。

@@ -16,17 +16,24 @@ export function installedVersions() {
   }
 }
 
+/** @returns The qualification record name for the current OS, or undefined. */
+export function currentPlatform() {
+  return { win32: 'windows', darwin: 'macos' }[process.platform]
+}
+
 /**
  * @param records - Parsed platform records.
  * @param installed - Actual installed dependency versions.
+ * @param platform - Record to check; defaults to the current OS.
  * @returns Missing or mismatched platform records.
  */
-export function versionFailures(records, installed) {
-  return ['windows', 'macos'].filter(platform => {
-    const record = records?.[platform]
-    return !record || Object.keys(record).length !== Object.keys(installed).length
-      || Object.entries(installed).some(([name, version]) => record[name] !== version)
-  })
+export function versionFailures(records, installed, platform = currentPlatform()) {
+  if (platform === undefined) return []
+  const record = records?.[platform]
+  return !record || Object.keys(record).length !== Object.keys(installed).length
+    || Object.entries(installed).some(([name, version]) => record[name] !== version)
+    ? [platform]
+    : []
 }
 
 /** @returns Persisted platform qualification records. */
@@ -39,7 +46,7 @@ export async function readVerifiedVersions() {
  * @returns After atomically replacing the record file.
  */
 export async function recordVerifiedVersions() {
-  const platform = { win32: 'windows', darwin: 'macos' }[process.platform]
+  const platform = currentPlatform()
   if (!platform) throw new Error('Qualification records require Windows or macOS')
   const records = await readVerifiedVersions()
   records[platform] = installedVersions()

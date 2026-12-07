@@ -48,6 +48,8 @@ interface RecoveryState {
   readonly schemaVersion: 1
   readonly lastRunVersion: string
   readonly previousVersion?: string
+  /** 被回退掉的故障版本；独立持久化，避免中间版本手装把它从 previousVersion 挤掉。 */
+  readonly heldVersion?: string
 }
 
 interface HistoryEntry {
@@ -237,7 +239,8 @@ export class DesktopUpdateRecovery {
       if (typeof parsed === 'object' && parsed !== null
         && 'schemaVersion' in parsed && parsed.schemaVersion === 1
         && 'lastRunVersion' in parsed && typeof parsed.lastRunVersion === 'string' && VERSION.test(parsed.lastRunVersion)
-        && (!('previousVersion' in parsed) || (typeof parsed.previousVersion === 'string' && VERSION.test(parsed.previousVersion)))) {
+        && (!('previousVersion' in parsed) || (typeof parsed.previousVersion === 'string' && VERSION.test(parsed.previousVersion)))
+        && (!('heldVersion' in parsed) || (typeof parsed.heldVersion === 'string' && VERSION.test(parsed.heldVersion)))) {
         return parsed as RecoveryState
       }
     } catch { /* missing or malformed state starts fresh */ }
@@ -255,14 +258,23 @@ export class DesktopUpdateRecovery {
   /** 记录启动版本；版本变化时把旧版本记为回退目标。 */
   recordStartup(): void {
     const current = this.options.currentVersion
-    if (this.state.lastRunVersion === current) {
+    const previous = this.state.lastRunVersion
+    if (previous === current) {
       if (!existsSync(this.statePath)) this.persist()
       return
     }
+    // 版本下降说明刚从更高版本回退：被回退的版本才是故障版本，独立持久化。
+    // 版本上升（正常更新或用户主动装更高版）才清除 hold。
+    const held = VERSION.test(previous) && compareVersions(previous, current) > 0
+      ? previous
+      : this.state.heldVersion !== undefined && compareVersions(this.state.heldVersion, current) > 0
+        ? this.state.heldVersion
+        : undefined
     this.state = {
       schemaVersion: 1,
       lastRunVersion: current,
-      ...(VERSION.test(this.state.lastRunVersion) ? { previousVersion: this.state.lastRunVersion } : {}),
+      ...(VERSION.test(previous) ? { previousVersion: previous } : {}),
+      ...(held === undefined ? {} : { heldVersion: held }),
     }
     this.persist()
   }
@@ -280,9 +292,9 @@ export class DesktopUpdateRecovery {
    * 否则故障版本会在回退后立刻被重新安装，形成更新循环。
    */
   avoidVersion(): string | undefined {
-    const previous = this.state.previousVersion
-    if (previous === undefined || !VERSION.test(previous)) return undefined
-    return compareVersions(previous, this.options.currentVersion) > 0 ? previous : undefined
+    const held = this.state.heldVersion
+    if (held === undefined || !VERSION.test(held)) return undefined
+    return compareVersions(held, this.options.currentVersion) > 0 ? held : undefined
   }
 
   private target(): string | undefined {

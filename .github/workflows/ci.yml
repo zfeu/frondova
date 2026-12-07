@@ -56,9 +56,15 @@ jobs:
         run: corepack enable
       - name: Install dependencies
         run: corepack pnpm install --frozen-lockfile
+      - name: Verify Electron updater dependency versions
+        shell: pwsh
+        run: node apps/desktop/tests/updates/electron-updater/check-versions.mjs
       - name: Windows console and pack tests
         shell: pwsh
         run: corepack pnpm exec vitest run apps/desktop/tests/windows-cli-signals.spec.ts apps/desktop/tests/pack-local-packages.spec.ts --maxWorkers=1
+      - name: Update recovery and rollback tests
+        shell: pwsh
+        run: corepack pnpm exec vitest run apps/desktop/tests/update-recovery.spec.ts apps/desktop/tests/update-coordinator.spec.ts apps/desktop/tests/startup-recovery.spec.ts apps/desktop/tests/rollout-gate.spec.ts apps/desktop/tests/recovery-journal.spec.ts --maxWorkers=1
 
   python:
     runs-on: ubuntu-24.04
