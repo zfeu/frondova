@@ -33,7 +33,7 @@
 
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { dirname, extname, join, resolve } from 'node:path'
+import { dirname, extname, join, resolve, sep } from 'node:path'
 
 import { isFilePrefix, matchAcceptedHits, staleWaivers } from './waiver-match.mjs'
 
@@ -72,6 +72,22 @@ function validWaiverDate(value) {
 }
 
 /**
+ * 读取取证文件；文件被上游改名或删除时返回 undefined，由调用方给出策略错误，
+ * 而不是抛出 ENOENT 堆栈——「豁免前提无法取证」本身就是 fail-closed 条件。
+ * @param parts - 相对仓库根的路径段。
+ * @returns 文件内容，或 undefined。
+ */
+function readEvidence(...parts) {
+  const path = join(REPO_ROOT, ...parts)
+  try {
+    return readFileSync(path, 'utf8')
+  } catch (error) {
+    if (error instanceof Error && 'code' in error && error.code === 'ENOENT') return undefined
+    throw error
+  }
+}
+
+/**
  * 校验豁免的可达性守卫：只允许已知类型，且组合/欢迎抑制证据必须仍成立。
  * @param entry - acceptedHits 条目。
  * @param label - 错误标签。
@@ -88,15 +104,16 @@ function guardProblems(entry, label, problems) {
       problems.push(`${label}：disabled-row guard 缺 id`)
       return
     }
-    const patch = readFileSync(join(REPO_ROOT, 'product', 'composition', 'cordis.patch.yml'), 'utf8')
-    const disabled = new RegExp(`-\\s*id:\\s*${guard.id}\\s*\\n\\s*disabled:\\s*true`, 'u').test(patch)
+    const patch = readEvidence('product', 'composition', 'cordis.patch.yml')
+    const disabled = patch !== undefined
+      && new RegExp(`-\\s*id:\\s*${guard.id}\\s*\\n\\s*disabled:\\s*true`, 'u').test(patch)
     if (!disabled) problems.push(`${label}：对应官方行 ${guard.id} 已不再处于 disabled 状态，豁免必须失效`)
   }
   if (guard.kind === 'welcome-ack') {
-    const brand = readFileSync(join(REPO_ROOT, 'product', 'brand', 'src', 'client', 'index.ts'), 'utf8')
-    const noticePath = join(REPO_ROOT, 'packages', 'client', 'ui-settings-models', 'src', 'onboarding-copy.ts')
-    const notice = /WELCOME_NOTICE_VERSION\s*=\s*'([^']+)'/u.exec(readFileSync(noticePath, 'utf8'))?.[1]
-    const ack = /WELCOME_ACK_VERSION\s*=\s*'([^']+)'/u.exec(brand)?.[1]
+    const brand = readEvidence('product', 'brand', 'src', 'client', 'index.ts')
+    const noticeFile = readEvidence('packages', 'client', 'ui-settings-models', 'src', 'onboarding-copy.ts')
+    const notice = noticeFile === undefined ? undefined : /WELCOME_NOTICE_VERSION\s*=\s*'([^']+)'/u.exec(noticeFile)?.[1]
+    const ack = brand === undefined ? undefined : /WELCOME_ACK_VERSION\s*=\s*'([^']+)'/u.exec(brand)?.[1]
     if (notice === undefined || ack === undefined || notice !== ack) {
       problems.push(`${label}：welcome-ack 版本未同步（NOTICE=${String(notice)} ACK=${String(ack)}），弹窗会重新可见`)
     }
@@ -104,16 +121,16 @@ function guardProblems(entry, label, problems) {
   // product-title：豁免的前提是桌面壳把产品标题注入引擎；注入一旦被删，
   // 上游回退文案就变成用户可见，豁免必须失效。
   if (guard.kind === 'product-title') {
-    const main = readFileSync(join(REPO_ROOT, 'apps', 'desktop', 'src', 'main.ts'), 'utf8')
-    if (!/DSH_CLIENT_TITLE:\s*app\.getName\(\)/u.test(main)) {
+    const main = readEvidence('apps', 'desktop', 'src', 'main.ts')
+    if (main === undefined || !/DSH_CLIENT_TITLE:\s*app\.getName\(\)/u.test(main)) {
       problems.push(`${label}：桌面壳不再注入 DSH_CLIENT_TITLE，上游回退文案会直接可见，豁免必须失效`)
     }
   }
   // internal-identifier：豁免的前提是携带该标识符的官方行仍被组合层关闭；
   // 行被重新启用后 serviceName 会真的发给遥测端点，豁免必须失效。
   if (guard.kind === 'internal-identifier') {
-    const patch = readFileSync(join(REPO_ROOT, 'product', 'composition', 'cordis.patch.yml'), 'utf8')
-    if (!/-\s*id:\s*desktop-product-telemetry\s*\n\s*disabled:\s*true/u.test(patch)) {
+    const patch = readEvidence('product', 'composition', 'cordis.patch.yml')
+    if (patch === undefined || !/-\s*id:\s*desktop-product-telemetry\s*\n\s*disabled:\s*true/u.test(patch)) {
       problems.push(`${label}：desktop-product-telemetry 行未处于 disabled 状态，serviceName 会随遥测发出，豁免必须失效`)
     }
   }
@@ -272,6 +289,12 @@ function collect(root, out = []) {
 /**
  * 解析 asar 归档，返回可扫描的文本条目：第一层 = node_modules 之外全部；
  * 第二层 = node_modules 内命中 uiSurface 的文件（含包内 README 之外的面）。
+ *
+ * 解包条目（`unpacked: true`，Windows PE 与 LibreOffice 目录会被 asarUnpack 移出）
+ * 在头部没有 offset，内容在 `<archive>.unpacked/<path>`。早期版本直接跳过它们：
+ * 上游只要把某个 UI 包解包，品牌文案就会从扫描面整体消失（2026-12-08 审查实测，
+ * 含 `DeepSeek Harness` 的解包产物被报告“扫描 0 个文件、通过”）。这里改为从磁盘
+ * 读取解包内容，仍按原路径与层级归类。
  * @param archive - app.asar 绝对路径。
  * @returns {name, text, tier} 列表。
  */
@@ -285,6 +308,7 @@ function readAsar(archive) {
   if (start < 0 || end < start) throw new Error(`verify-product: ${archive} has no asar header`)
   const header = JSON.parse(region.slice(start, end + 1))
   const base = 8 + headerSize
+  const unpackedRoot = `${archive}.unpacked`
   const out = []
   /**
    * 深度遍历 asar 头里的文件树。
@@ -299,11 +323,21 @@ function readAsar(archive) {
         walk(child, path, inNodeModules || name === 'node_modules')
         continue
       }
-      if (typeof child.offset !== 'string' || typeof child.size !== 'number') continue
       if (!TEXT_EXTENSIONS.has(extname(name).toLowerCase())) continue
       if (inNodeModules && !isUiSurface(path)) continue
-      const start = base + Number(child.offset)
-      const slice = bytes.subarray(start, start + child.size)
+      let slice
+      if (child.unpacked === true) {
+        // 解包文件只存在于磁盘；缺失即失败闭合，不能把「读不到」当成「没命中」。
+        const file = join(unpackedRoot, ...path.split('/'))
+        if (statSync(file, { throwIfNoEntry: false }) === undefined) {
+          throw new Error(`verify-product: asar 解包条目缺失：${file}（归档 ${archive}）`)
+        }
+        slice = readFileSync(file)
+      } else {
+        if (typeof child.offset !== 'string' || typeof child.size !== 'number') continue
+        const start = base + Number(child.offset)
+        slice = bytes.subarray(start, start + child.size)
+      }
       if (slice.includes(0)) continue
       out.push({ name: path, text: slice.toString('utf8'), tier: inNodeModules ? 2 : 1 })
     }
@@ -314,7 +348,9 @@ function readAsar(archive) {
 
 const sources = []
 for (const file of collect(target)) {
-  sources.push({ name: file.slice(target.length + 1), text: readFileSync(file, 'utf8'), tier: 1 })
+  // 产物内相对路径统一用 `/`：豁免条目与 uiSurface 前缀都按正斜杠书写，
+  // Windows 上 `file.slice()` 给出的 `\` 会让精确匹配永远落空（fail-closed 但静默）。
+  sources.push({ name: file.slice(target.length + 1).split(sep).join('/'), text: readFileSync(file, 'utf8'), tier: 1 })
 }
 const asarPath = join(target, 'resources', 'app.asar')
 if (statSync(asarPath, { throwIfNoEntry: false }) !== undefined) sources.push(...readAsar(asarPath))

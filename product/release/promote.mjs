@@ -342,4 +342,4 @@ if (!verifyBytes(payload, sigReadbackText, publicKeyPem)) {
 console.log('promote: stable.yml.sig 回读验签通过')
 
 console.log(`promote: 完成——stable 渠道现在指向 ${version}（安装包 ${String(artifactPath)}，未重新构建）`)
-console.log(`promote: 回滚方式：对上一个版本重跑本命令即可`)
+console.log(`promote: 回滚方式：对上一个版本重跑本命令即可；若该版本在 stable hold 清单中（见 product/release/stable-hold.mjs），需显式加 --allow-held`)

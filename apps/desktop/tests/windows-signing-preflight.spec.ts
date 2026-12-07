@@ -142,7 +142,7 @@ it('gives the real csc probe a compile budget wider than the 30 s contention spi
   expect(resolveProbeCompileTimeout({})).toBeLessThan(90_000)
 })
 
-it.each(['0', '999', '12.5', 'abc', '-1', '1e5'] as const)(
+it.each(['0', '999', '12.5', 'abc', '-1', '1e5', '120001'] as const)(
   'rejects an invalid probe compile budget %j',
   (raw) => {
     expect(() => resolveProbeCompileTimeout({ DSH_DESKTOP_WINDOWS_PROBE_TIMEOUT_MS: raw })).toThrow(/PROBE_TIMEOUT_MS/u)

@@ -90,6 +90,8 @@ Official builds run only on GitHub-hosted runners. A release is a Windows build 
 
 Before a manual stable rollback, prefer a version-level hold: add the bad version to `product/release/stable-hold.mjs`, commit, and push. The next `promote` run then skips that version permanently. If an immediate pause is needed before that commit lands, set the `STABLE_PROMOTION_HOLD` repository variable to `1`; clear it only after the version-level hold is in place. If you cannot add a version-level hold, keep the global pause until the fixed release has itself been promoted to stable, or is mature and selected ahead of the bad release. Do not rely on the global variable alone: after a rollback the stable pointer is lower than the mature bad release in the GitHub release history, so the next daily run would re-promote it.
 
+A rollback target that is itself on the hold list needs `--allow-held`: the hold check runs before the rollback check, so `promote.mjs --version <older>` fails closed with a hold message instead of silently overriding the hold.
+
 `stable-hold.mjs` holds `0.1.83` in code because its published shell has the rollback no-op, and `0.1.84`–`0.1.86` because none carries the in-app update install-landing fix that first shipped in `0.1.87`. `promote-stable.mjs` skips held versions and re-checks the hold before promotion, so the first eligible build is `0.1.87` once it is seven days old.
 
 `workflow_dispatch` on `release.yml` is a dry run: it builds and checks but does not sign, upload, or create a Release.
