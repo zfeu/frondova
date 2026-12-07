@@ -54,3 +54,19 @@ it('accepts a stable prerelease in an unsigned Windows x64 configuration', () =>
   expect(config.extraMetadata).toMatchObject({ version })
   expect(config.publish).toBeNull()
 })
+
+it('keeps the packaged manifest productName in sync with the app identity', () => {
+  // product-title 豁免（verify-product）只证明壳层注入 DSH_CLIENT_TITLE；
+  // 真正显示的是 app.getName()。清单缺 productName 时它会回落到 npm 包名
+  // （@deepseek-ai/dsh-desktop），上游名直接进入 Web 帮助文案与 userData 目录。
+  const config = createElectronBuilderConfig({
+    DSH_DESKTOP_APP_ID: 'com.example.product-name-test',
+    DSH_DESKTOP_AUTO_UPDATE_ENV: 'production',
+    DOWNLOAD_PROD_ORIGIN: 'https://desktop-updates.example.com',
+    DSH_DESKTOP_UNSIGNED: '1',
+  }, 'win32', 'x64')
+  const manifest = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as { productName?: string }
+  expect(config.extraMetadata).toMatchObject({ productName: 'Frondova' })
+  expect(config.productName).toBe('Frondova')
+  expect(manifest.productName).toBe('Frondova')
+})

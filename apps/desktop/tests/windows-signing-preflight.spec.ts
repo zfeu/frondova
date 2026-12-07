@@ -139,10 +139,10 @@ it('gives the real csc probe a compile budget wider than the 30 s contention spi
   // 2026-12-07 CI：真实 csc 编译耗时 30.1 秒，被 30 秒预算判死，同 commit 重跑即过。
   // 默认预算必须明显高于该实测值，且低于 CI 的 90 秒用例预算，超时仍能指明是编译。
   expect(resolveProbeCompileTimeout({})).toBeGreaterThan(30_000)
-  expect(resolveProbeCompileTimeout({})).toBeLessThan(90_000)
+  expect(resolveProbeCompileTimeout({})).toBeLessThan(60_000)
 })
 
-it.each(['0', '999', '12.5', 'abc', '-1', '1e5'] as const)(
+it.each(['0', '999', '12.5', 'abc', '-1', '1e5', '50001'] as const)(
   'rejects an invalid probe compile budget %j',
   (raw) => {
     expect(() => resolveProbeCompileTimeout({ DSH_DESKTOP_WINDOWS_PROBE_TIMEOUT_MS: raw })).toThrow(/PROBE_TIMEOUT_MS/u)
@@ -150,6 +150,6 @@ it.each(['0', '999', '12.5', 'abc', '-1', '1e5'] as const)(
 )
 
 it('accepts an explicit probe compile budget', () => {
-  expect(resolveProbeCompileTimeout({ DSH_DESKTOP_WINDOWS_PROBE_TIMEOUT_MS: '45000' })).toBe(45_000)
+  expect(resolveProbeCompileTimeout({ DSH_DESKTOP_WINDOWS_PROBE_TIMEOUT_MS: '30000' })).toBe(30_000)
   expect(resolveProbeCompileTimeout({ DSH_DESKTOP_WINDOWS_PROBE_TIMEOUT_MS: '   ' })).toBeGreaterThan(30_000)
 })
