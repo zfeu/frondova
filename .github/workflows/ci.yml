@@ -56,6 +56,9 @@ jobs:
         run: corepack enable
       - name: Install dependencies
         run: corepack pnpm install --frozen-lockfile
+      - name: Verify Electron updater dependency versions
+        shell: pwsh
+        run: node apps/desktop/tests/updates/electron-updater/check-versions.mjs
       - name: Windows console and pack tests
         shell: pwsh
         run: corepack pnpm exec vitest run apps/desktop/tests/windows-cli-signals.spec.ts apps/desktop/tests/pack-local-packages.spec.ts --maxWorkers=1

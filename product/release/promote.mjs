@@ -25,6 +25,7 @@ import { resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { createPublicKey } from 'node:crypto'
 import { signBytes, verifyBytes } from './release-signature.mjs'
+import { verifyReleaseFeed } from './feed-trust.mjs'
 import { STABLE_HOLD } from './stable-hold.mjs'
 
 const { values } = parseArgs({
@@ -90,16 +91,34 @@ function readPublicKey() {
  * @returns {Promise<string>} feed 文本。
  */
 async function loadFeed() {
+  const publicKey = readPublicKey()
   if (values.from !== undefined) {
     const path = resolve(values.from, 'nightly.yml')
     if (!existsSync(path)) throw new Error(`本地交付目录缺少 nightly.yml：${path}`)
-    return readFileSync(path, 'utf8')
+    const signaturePath = `${path}.sig`
+    if (publicKey === undefined) throw new Error('promote: --from 需要发布公钥或私钥以校验 nightly.yml.sig')
+    if (!existsSync(signaturePath)) throw new Error(`本地交付目录缺少 nightly.yml.sig：${signaturePath}`)
+    const text = readFileSync(path, 'utf8')
+    const signature = readFileSync(signaturePath, 'utf8')
+    if (!verifyReleaseFeed(Buffer.from(text, 'utf8'), signature, publicKey)) {
+      throw new Error('本地交付目录的 nightly.yml 签名校验失败；拒绝提升未认证 feed')
+    }
+    return text
   }
 
   const nightly = await fetch(`${feedBase}/nightly.yml`, { signal: AbortSignal.timeout(30000) })
   if (nightly.status === 200) {
     const text = await nightly.text()
-    if (/^version:\s*(.+)$/mu.exec(text)?.[1]?.trim() === version) return text
+    if (/^version:\s*(.+)$/mu.exec(text)?.[1]?.trim() === version) {
+      if (publicKey === undefined) throw new Error('promote: 提升线上 nightly 需要发布公钥或私钥以校验 nightly.yml.sig')
+      const signatureResponse = await fetch(`${feedBase}/nightly.yml.sig`, { signal: AbortSignal.timeout(30000) })
+      const signature = signatureResponse.status === 200 ? await signatureResponse.text() : undefined
+      if (verifyReleaseFeed(Buffer.from(text, 'utf8'), signature, publicKey)) return text
+      if (values.recompute !== true) {
+        throw new Error('nightly.yml 签名缺失或无效；拒绝把未认证 feed 提升到 stable（可用 --recompute 从签名 versions.json 重建）')
+      }
+      console.warn('promote: nightly.yml 签名缺失或无效；改用 --recompute 从签名 versions.json 重建')
+    }
   }
 
   if (values.recompute === true) {
@@ -188,6 +207,7 @@ if (stableVersion === version) {
   const key = readPrivateKey()
   if (key === undefined) throw new Error('promote: stable 指向本版但需要私钥校验/修复签名；拒绝跳过')
   const publicKey = createPublicKey(key).export({ type: 'spki', format: 'pem' }).toString()
+  const canonical = Buffer.from(feed, 'utf8')
   let stableBytes
   let stableSignature
   try {
@@ -196,12 +216,15 @@ if (stableVersion === version) {
     const sig = await fetch(`${feedBase}/stable.yml.sig`, { signal: AbortSignal.timeout(30000) })
     if (sig.status === 200) stableSignature = (await sig.text()).trim()
   } catch { /* repair below */ }
-  if (stableBytes !== undefined && stableSignature !== undefined && verifyBytes(stableBytes, stableSignature, publicKey)) {
+  if (stableBytes !== undefined && stableSignature !== undefined && verifyReleaseFeed(stableBytes, stableSignature, publicKey)) {
+    if (!stableBytes.equals(canonical)) {
+      throw new Error('stable.yml 已签名但内容与已认证 nightly feed 不一致；拒绝重签或覆盖')
+    }
     console.log(`promote: stable 已指向 ${version}，签名有效，无需提升`)
     process.exit(0)
   }
-  console.log(`promote: stable 指向 ${version} 但签名缺失或不匹配；按回读字节重签修复`)
-  repairPayload = stableBytes ?? Buffer.from(feed, 'utf8')
+  console.log(`promote: stable 指向 ${version} 但签名缺失或不匹配；使用已认证 nightly feed 重建 stable.yml`)
+  repairPayload = canonical
 }
 const isRollback = stableVersion !== undefined && compareProductVersions(version, stableVersion) < 0
 

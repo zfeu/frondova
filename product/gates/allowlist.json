@@ -2582,6 +2582,42 @@
       "reviewBy": "2027-05-24",
       "category": "product",
       "removalCondition": "测试夹具改用不再匹配 provider 模式的写法后删除这些排除"
+    },
+    {
+      "path": "apps/desktop/tests/updates/electron-updater/versions.mjs",
+      "reason": "公开产品仅发布 win-x64；版本资格检查按当前平台记录，避免用 Windows 安装版本误判 macOS 记录",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "product",
+      "removalCondition": "上游提供按当前平台校验的版本资格门禁后删除本改动"
+    },
+    {
+      "path": "apps/desktop/tests/updates/electron-updater/check-versions.mjs",
+      "reason": "公开 CI 只支持 Windows/macOS 原生资格记录；Linux 明确跳过，Windows 校验当前平台记录",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "product",
+      "removalCondition": "上游提供跨平台版本资格门禁后删除本改动"
+    },
+    {
+      "path": "apps/desktop/tests/updates/electron-updater/verified-versions.json",
+      "reason": "Windows 原生资格记录更新到实际发布的 Electron 44.11.5；macOS 记录保留待原生资格",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "product",
+      "removalCondition": "上游更新对应的平台资格记录后删除本改动"
+    },
+    {
+      "path": "apps/desktop/tests/updates/electron-updater/versions.test.mjs",
+      "reason": "负向控制同步为按当前平台校验，避免 Windows CI 误判 macOS 记录",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "product",
+      "removalCondition": "上游测试同步当前平台语义后删除本改动"
     }
   ]
 }

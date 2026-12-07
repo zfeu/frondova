@@ -68,6 +68,18 @@ describe('DesktopUpdateRecovery', () => {
     expect(upgraded.avoidVersion()).toBeUndefined()
   })
 
+  it('keeps the held version when an intermediate version is installed manually', () => {
+    const stateDirectory = workspace()
+    new DesktopUpdateRecovery({ stateDirectory, currentVersion: '0.1.86', installerDirectory: 'C:\\Apps\\Frondova' }).recordStartup()
+    new DesktopUpdateRecovery({ stateDirectory, currentVersion: '0.1.84', installerDirectory: 'C:\\Apps\\Frondova' }).recordStartup()
+    const intermediate = new DesktopUpdateRecovery({ stateDirectory, currentVersion: '0.1.85', installerDirectory: 'C:\\Apps\\Frondova' })
+    intermediate.recordStartup()
+    expect(intermediate.avoidVersion()).toBe('0.1.86')
+    const above = new DesktopUpdateRecovery({ stateDirectory, currentVersion: '0.1.87', installerDirectory: 'C:\\Apps\\Frondova' })
+    above.recordStartup()
+    expect(above.avoidVersion()).toBeUndefined()
+  })
+
   it('backs up a corrupt recovery state and rewrites a valid one', () => {
     const stateDirectory = workspace()
     writeFileSync(join(stateDirectory, 'update-recovery.json'), '{not-json')
