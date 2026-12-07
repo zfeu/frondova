@@ -28,4 +28,10 @@ describe('Windows CI release-safety gates', () => {
     expect(workflow).toMatch(/desktop-suite:[\s\S]*?DSH_COVERAGE_TEST_TIMEOUT_MS/u)
     expect(workflow).toMatch(/desktop-suite:[\s\S]*?vitest run apps\/desktop\/tests/u)
   })
+
+  it('rejects a desktop run that collected no tests or had failures', () => {
+    expect(workflow).toContain('Assert the desktop inventory ran')
+    expect(workflow).toContain('numTotalTests')
+    expect(workflow).toContain('numFailedTests')
+  })
 })

@@ -89,7 +89,13 @@ jobs:
         run: corepack pnpm run build:native-system
       - name: Desktop test suite
         shell: pwsh
-        run: corepack pnpm exec vitest run apps/desktop/tests
+        run: corepack pnpm exec vitest run apps/desktop/tests --reporter=default --reporter=json --outputFile="${{ runner.temp }}/desktop-suite.json"
+      # A green run proves nothing if the filter collected no files; assert the
+      # real inventory count and zero failures before this job can pass.
+      - name: Assert the desktop inventory ran
+        shell: pwsh
+        run: |
+          node -e "const r=JSON.parse(require('fs').readFileSync(process.argv[1],'utf8'));const total=r.numTotalTests??0;const failed=r.numFailedTests??0;console.log('desktop-suite tests='+total+' failed='+failed);if(failed!==0){process.exit(1)};if(total<2000){console.error('desktop suite collected too few tests');process.exit(1)}" "${{ runner.temp }}/desktop-suite.json"
 
   python:
     runs-on: ubuntu-24.04
