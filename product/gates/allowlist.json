@@ -2573,6 +2573,15 @@
       "reviewBy": "2027-05-24",
       "category": "product",
       "removalCondition": "产品层测试迁移或移除该 lint 入口后删除本改动"
+    },
+    {
+      "path": ".github/secret_scanning.yml",
+      "reason": "GitHub secret scanning 对测试夹具中的假 sk- 占位符产生误报；仅精确排除四个测试文件，生产源码仍由 secret scanning 与本地 verify-secrets 覆盖",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "product",
+      "removalCondition": "测试夹具改用不再匹配 provider 模式的写法后删除这些排除"
     }
   ]
 }
