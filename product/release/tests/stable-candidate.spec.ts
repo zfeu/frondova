@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { compareVersions, isMature, selectStableCandidate } from '../stable-candidate.mjs'
+import { STABLE_HOLD } from '../stable-hold.mjs'
 import type { ReleaseLike, StableCandidate } from '../stable-candidate.mjs'
 
 /** Fixed clock so maturity boundaries never depend on the machine's current time. */
@@ -125,5 +126,30 @@ describe('selectStableCandidate', () => {
     expect(select({ releases: [release('0.1.86', 6)] })).toBeUndefined()
     expect(select({ releases: [] })).toBeUndefined()
     expect(select({ releases: null })).toBeUndefined()
+  })
+})
+
+describe('the shipped hold list', () => {
+  // 真实发布历史（2026-12-07 核对 GitHub Releases）。0.1.84 的发布日期比 0.1.87 早一天：
+  // 若不 hold，12-13 会先把缺少安装落点修复的 0.1.84 提升到 stable，稳定用户随后
+  // 由旧更新器升到 0.1.87，安装落点缺陷会真实发生。这里用真实日期钉住该回归。
+  const releases: ReleaseLike[] = [
+    { tag_name: 'v0.1.87', published_at: '2026-12-07T14:24:08Z', draft: false, prerelease: true },
+    { tag_name: 'v0.1.86', published_at: '2026-12-06T16:04:06Z', draft: false, prerelease: true },
+    { tag_name: 'v0.1.85', published_at: '2026-12-06T15:01:37Z', draft: false, prerelease: true },
+    { tag_name: 'v0.1.84', published_at: '2026-12-06T10:18:57Z', draft: false, prerelease: true },
+    { tag_name: 'v0.1.83', published_at: '2026-12-05T19:08:23Z', draft: false, prerelease: true },
+  ]
+  const selectAt = (iso: string): StableCandidate | undefined => selectStableCandidate({
+    releases, stableVersion: '0.1.82', minAgeDays: 7, hold: STABLE_HOLD, now: Date.parse(iso),
+  })
+
+  it('never promotes a build without the install-landing fix', () => {
+    expect(selectAt('2026-12-13T12:00:00Z')).toBeUndefined()
+    expect(selectAt('2026-12-14T00:00:00Z')).toBeUndefined()
+  })
+
+  it('promotes the first fixed build once it is mature', () => {
+    expect(selectAt('2026-12-15T00:00:00Z')?.version).toBe('0.1.87')
   })
 })
