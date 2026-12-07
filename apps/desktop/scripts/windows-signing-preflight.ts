@@ -15,18 +15,18 @@ const PROBE_SOURCE = 'internal static class SigningProbe { private static int Ma
 /**
  * 探针编译预算：csc 首次启动要 JIT 并加载 .NET Framework 程序集，托管 runner 或
  * 带实时防护的机器上单次编译可能远超 30 秒（2026-12-07 CI 实测 30.1 秒超时，
- * 同 commit 重跑即通过）。默认 60 秒只拦真正的挂死；上限 120 秒保证内层预算
- * 始终先于外层 `preflight:windows-signing` 阶段预算（180 秒）触发，失败点才会
- * 明确指向编译，而不是笼统的阶段超时。
+ * 同 commit 重跑即通过）。默认 45 秒只拦真正的挂死；上限 50 秒必须严格小于外层
+ * `preflight:windows-signing` 阶段预算（60 秒，上游测试亦断言该值），否则内层
+ * 预算永远不可达，失败点会退化成笼统的阶段超时。
  * @param environment - 构建环境（只读取 DSH_DESKTOP_WINDOWS_PROBE_TIMEOUT_MS）。
  * @returns 编译子进程超时毫秒数。
  */
 export function resolveProbeCompileTimeout(environment: NodeJS.ProcessEnv): number {
   const raw = environment.DSH_DESKTOP_WINDOWS_PROBE_TIMEOUT_MS?.trim()
-  if (raw === undefined || raw === '') return 60_000
+  if (raw === undefined || raw === '') return 45_000
   const parsed = Number.parseInt(raw, 10)
-  if (!Number.isSafeInteger(parsed) || parsed < 1_000 || parsed > 120_000 || String(parsed) !== raw) {
-    throw new Error('DSH_DESKTOP_WINDOWS_PROBE_TIMEOUT_MS must be an integer number of milliseconds between 1000 and 120000')
+  if (!Number.isSafeInteger(parsed) || parsed < 1_000 || parsed > 50_000 || String(parsed) !== raw) {
+    throw new Error('DSH_DESKTOP_WINDOWS_PROBE_TIMEOUT_MS must be an integer number of milliseconds between 1000 and 50000')
   }
   return parsed
 }

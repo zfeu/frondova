@@ -475,7 +475,7 @@ export async function packageTarget(
       await prepareWindowsSignatureCacheDirectory(resolveWindowsSignatureCacheDirectory(environment))
       await run.run('preflight:windows-signing', process.execPath,
         ['--import', 'tsx/esm', join(APP_ROOT, 'scripts/windows-signing-preflight.ts')],
-        { cwd: APP_ROOT, env: electronBuilderEnv, timeoutMs: 180_000 })
+        { cwd: APP_ROOT, env: electronBuilderEnv, timeoutMs: 60_000 })
     })
   }
   await execute(invocation.unsigned ? ['run', 'build', '--profile', 'local'] : ['run', 'build:official'], buildEnv, REPOSITORY_ROOT)

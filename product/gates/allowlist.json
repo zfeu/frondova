@@ -2630,21 +2630,12 @@
     },
     {
       "path": "apps/desktop/scripts/windows-signing-preflight.ts",
-      "reason": "上游探针编译预算写死 30 秒；2026-12-07 CI 实测单次 csc 编译 30.1 秒被误判失败（同 commit 重跑即过）。预算改为默认 60 秒、上限 120 秒并可由 DSH_DESKTOP_WINDOWS_PROBE_TIMEOUT_MS 覆盖，保证内层先于外层阶段预算触发，超时明确指向编译",
+      "reason": "上游探针编译预算写死 30 秒；2026-12-07 CI 实测单次 csc 编译 30.1 秒被误判失败（同 commit 重跑即过）。预算改为默认 45 秒、上限 50 秒并可由 DSH_DESKTOP_WINDOWS_PROBE_TIMEOUT_MS 覆盖；上限严格小于外层 60 秒阶段预算，保证超时明确指向编译而不是笼统的阶段超时",
       "upstreamStatus": "pending",
       "owner": "frondova-product",
       "reviewBy": "2027-02-24",
       "category": "defect",
       "removalCondition": "上游把探针编译超时改为可配置或默认值 ≥ 60 秒后，删除本改动"
-    },
-    {
-      "path": "apps/desktop/scripts/package-target.ts",
-      "reason": "探针外层阶段预算从 60 秒提到 180 秒，让内层编译预算（≤120 秒）总是先触发，失败点指向编译而不是笼统的阶段超时",
-      "upstreamStatus": "pending",
-      "owner": "frondova-product",
-      "reviewBy": "2027-02-24",
-      "category": "defect",
-      "removalCondition": "上游把探针阶段预算与编译预算解耦（或编译预算可配置且小于阶段预算）后，删除本改动"
     },
     {
       "path": "apps/desktop/tests/windows-signing-preflight.spec.ts",
