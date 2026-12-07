@@ -2636,6 +2636,24 @@
       "reviewBy": "2027-05-24",
       "category": "product",
       "removalCondition": "上游提供等效安装目录测试后删除本改动"
+    },
+    {
+      "path": "product/release/verify-release-notes.mjs",
+      "reason": "发布正文门禁：拒绝 PR 编号、照抄提交标题、漏掉变更分组与缺已知边界，确保发布说明是改写过的用户语言",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "product",
+      "removalCondition": "上游提供等效发布正文校验后删除本改动"
+    },
+    {
+      "path": "product/release/tests/release-notes.spec.ts",
+      "reason": "覆盖发布正文门禁的正向与三类负向用例",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "product",
+      "removalCondition": "上游提供等效测试后删除本改动"
     }
   ]
 }
