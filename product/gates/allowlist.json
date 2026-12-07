@@ -2329,24 +2329,6 @@
       "securityPatch": true
     },
     {
-      "path": ".agents/notes/implemented/CLAUDE.md",
-      "reason": "公开导出保留上游 CLAUDE 入口链接（符号链接/相对链接）",
-      "upstreamStatus": "inappropriate",
-      "owner": "frondova-product",
-      "reviewBy": "2027-05-24",
-      "category": "build",
-      "removalCondition": "公开导出策略支持原生符号链接且无需回退后删除"
-    },
-    {
-      "path": ".claude/skills",
-      "reason": "公开导出保留上游 .claude 技能入口链接",
-      "upstreamStatus": "inappropriate",
-      "owner": "frondova-product",
-      "reviewBy": "2027-05-24",
-      "category": "build",
-      "removalCondition": "公开导出策略支持原生符号链接且无需回退后删除"
-    },
-    {
       "path": ".frondova-public-export.json",
       "reason": "公开导出确定性标记：format/manifest/policy schema",
       "upstreamStatus": "inappropriate",
@@ -2354,78 +2336,6 @@
       "reviewBy": "2027-05-24",
       "category": "build",
       "removalCondition": "公开导出流程改用等价外部元数据后删除"
-    },
-    {
-      "path": "CLAUDE.md",
-      "reason": "公开导出保留上游 CLAUDE 入口链接",
-      "upstreamStatus": "inappropriate",
-      "owner": "frondova-product",
-      "reviewBy": "2027-05-24",
-      "category": "build",
-      "removalCondition": "公开导出策略支持原生符号链接且无需回退后删除"
-    },
-    {
-      "path": "apps/cli/tests/profiles/acp/cordis.yml",
-      "reason": "公开树产品品牌/测试配置差异",
-      "upstreamStatus": "inappropriate",
-      "owner": "frondova-product",
-      "reviewBy": "2027-05-24",
-      "category": "product",
-      "removalCondition": "上游提供等效配置或产品改用上游 fixture 后删除"
-    },
-    {
-      "path": "packages/CLAUDE.md",
-      "reason": "公开导出保留上游 CLAUDE 入口链接",
-      "upstreamStatus": "inappropriate",
-      "owner": "frondova-product",
-      "reviewBy": "2027-05-24",
-      "category": "build",
-      "removalCondition": "公开导出策略支持原生符号链接且无需回退后删除"
-    },
-    {
-      "path": "snapshots/acp/escalation-approved/",
-      "reason": "公开树品牌化 snapshot 期望差异",
-      "upstreamStatus": "inappropriate",
-      "owner": "frondova-product",
-      "reviewBy": "2027-05-24",
-      "category": "product",
-      "removalCondition": "上游 snapshot 支持产品品牌注入后删除"
-    },
-    {
-      "path": "snapshots/acp/image-compaction/",
-      "reason": "公开树品牌化 snapshot 期望差异",
-      "upstreamStatus": "inappropriate",
-      "owner": "frondova-product",
-      "reviewBy": "2027-05-24",
-      "category": "product",
-      "removalCondition": "上游 snapshot 支持产品品牌注入后删除"
-    },
-    {
-      "path": "snapshots/sdk/account-provider-signout/",
-      "reason": "公开树品牌化 snapshot 期望差异",
-      "upstreamStatus": "inappropriate",
-      "owner": "frondova-product",
-      "reviewBy": "2027-05-24",
-      "category": "product",
-      "removalCondition": "上游 snapshot 支持产品品牌注入后删除"
-    },
-    {
-      "path": "snapshots/session/agent-instructions/",
-      "reason": "公开树品牌化 snapshot 期望差异",
-      "upstreamStatus": "inappropriate",
-      "owner": "frondova-product",
-      "reviewBy": "2027-05-24",
-      "category": "product",
-      "removalCondition": "上游 snapshot 支持产品品牌注入后删除"
-    },
-    {
-      "path": "vendor/CLAUDE.md",
-      "reason": "公开导出保留上游 CLAUDE 入口链接",
-      "upstreamStatus": "inappropriate",
-      "owner": "frondova-product",
-      "reviewBy": "2027-05-24",
-      "category": "build",
-      "removalCondition": "公开导出策略支持原生符号链接且无需回退后删除"
     },
     {
       "path": "patches/@electron__asar@3.4.1.patch",
@@ -2681,6 +2591,15 @@
       "reviewBy": "2027-05-24",
       "category": "product",
       "removalCondition": "上游提供等效类型后删除本改动"
+    },
+    {
+      "path": "product/release/tests/locale-copy.spec.ts",
+      "reason": "西语「运行中」文案回归守卫：上游同步覆盖 locale 文件时 corriendo 会静默回退，本测试直接扫源码",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "product",
+      "removalCondition": "上游把西语文案改为 en ejecución 后删除本测试"
     }
   ]
 }
