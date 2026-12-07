@@ -13,13 +13,14 @@
  * @returns The directory passed to the installer.
  */
 export function pinUpdateInstallDirectory(
-  updater: { installDirectory?: string },
+  updater: object,
   executable: string,
 ): string {
   const directory = executable.replace(/[\\/][^\\/]+$/u, '')
   if (directory === '' || directory === executable) {
     throw new Error(`desktop update: cannot derive the install directory from ${executable}`)
   }
-  updater.installDirectory = directory
+  // The NsisUpdater field is not in the public AppUpdater declarations.
+  ;(updater as { installDirectory?: string }).installDirectory = directory
   return directory
 }
