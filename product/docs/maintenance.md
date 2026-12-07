@@ -56,10 +56,11 @@ Official builds run only on GitHub-hosted runners. A release is a Windows build 
    node product/release/version.mjs 0.1.86
    ```
 
-2. Generate the release notes and append them to `CHANGELOG.md`. Before the first product `v*` tag exists, the generator uses the recorded clean-room `0.1.82` baseline in `product/release/changelog-base.json`; after a tag exists, it uses the previous tag and ignores that file. Review and polish the version section; the release workflow publishes that confirmed section (`--from-changelog`) rather than re-deriving raw PR titles.
+2. Generate the release notes and append them to `CHANGELOG.md`. Before the first product `v*` tag exists, the generator uses the recorded clean-room `0.1.82` baseline in `product/release/changelog-base.json`; after a tag exists, it uses the previous tag and ignores that file. The generator emits commit-level drafts only, so the version section must be rewritten in user language: no PR numbers, no copied commit titles, every user-facing group covered, and a known-boundaries section. Verify the rewrite before tagging; the release workflow publishes that confirmed section (`--from-changelog`) and re-runs the same check, so a bad section fails the build instead of shipping.
 
    ```sh
    node product/release/changelog.mjs --version 0.1.86 --out notes.md --changelog CHANGELOG.md
+   node product/release/verify-release-notes.mjs --version 0.1.86
    ```
 
 3. Run the preflight check. `GH_TOKEN` or `GITHUB_TOKEN` enables the remote duplicate checks; without a token those checks are reported as skipped.
