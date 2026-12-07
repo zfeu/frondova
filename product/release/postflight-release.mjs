@@ -17,6 +17,7 @@
  */
 
 import { readFileSync } from 'node:fs'
+import { internalLedgerHits } from './outward-text.mjs'
 import { resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { verifyBytes } from './release-signature.mjs'
@@ -139,6 +140,7 @@ if (ghToken === undefined) {
       failures.push('GitHub Release 正文不含该版本小节（仍是模板或未回填）')
     }
     assertOutwardBrand(release.body ?? '', 'GitHub Release 正文')
+    for (const hit of internalLedgerHits(release.body ?? '')) failures.push(`GitHub Release 正文含内部工程台账（${hit}）`)
     assertOutwardBrand(release.name ?? '', 'GitHub Release 标题')
     const repoResponse = await fetch(`https://api.github.com/repos/${repo}`, { headers, signal: AbortSignal.timeout(25000) })
     if (repoResponse.status !== 200) {
@@ -256,6 +258,7 @@ if (cnbToken === undefined) {
     const body = record.body ?? ''
     if (!body.includes(`## ${version}（`)) failures.push('CNB Release 描述不含该版本小节')
     assertOutwardBrand(body, 'CNB Release 描述')
+    for (const hit of internalLedgerHits(body)) failures.push(`CNB Release 描述含内部工程台账（${hit}）`)
     notes.push(`CNB Release: ${String((record.assets ?? []).length)} 个附件`)
   }
 }

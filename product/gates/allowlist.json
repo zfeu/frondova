@@ -2654,6 +2654,33 @@
       "reviewBy": "2027-05-24",
       "category": "product",
       "removalCondition": "上游提供等效测试后删除本改动"
+    },
+    {
+      "path": "product/release/outward-text.mjs",
+      "reason": "对外文案内部信息检查：发布正文只允许变更说明与已知边界，维护者台账/门禁名一律拦截（0.1.87 正文曾混入品牌验收摘要）",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "product",
+      "removalCondition": "上游提供等效对外文案检查后删除本改动"
+    },
+    {
+      "path": "product/release/tests/outward-text.spec.ts",
+      "reason": "覆盖对外文案检查：干净正文通过、台账块与门禁名被拒",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "product",
+      "removalCondition": "上游提供等效测试后删除本改动"
+    },
+    {
+      "path": "product/release/outward-text.d.mts",
+      "reason": "对外文案检查模块的类型声明，供产品层测试导入",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "product",
+      "removalCondition": "上游提供等效类型后删除本改动"
     }
   ]
 }
