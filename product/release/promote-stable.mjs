@@ -17,6 +17,7 @@
 import { spawnSync } from 'node:child_process'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
+import { compareVersions, isMature, selectStableCandidate } from './stable-candidate.mjs'
 import { STABLE_HOLD } from './stable-hold.mjs'
 
 const { values } = parseArgs({
@@ -51,16 +52,6 @@ if (stableResponse.status === 200) {
 } else if (stableResponse.status !== 404) {
   throw new Error(`promote-stable: 读取 stable.yml 失败 HTTP ${String(stableResponse.status)}`)
 }
-const compare = (left, right) => {
-  const a = left.split('-')[0].split('.').map(Number)
-  const b = right.split('-')[0].split('.').map(Number)
-  for (let index = 0; index < 3; index += 1) {
-    if ((a[index] ?? 0) !== (b[index] ?? 0)) return (a[index] ?? 0) - (b[index] ?? 0)
-  }
-  return 0
-}
-const isMature = releaseDate => (Date.now() - Date.parse(releaseDate)) / 86_400_000 >= minAgeDays
-
 // 稳定指针已等于 nightly 时仍要校验/修复 stable.yml.sig；否则签名半写会永久卡住。
 if (stableVersion === nightlyVersion) {
   if (values['dry-run'] === true) {
@@ -88,19 +79,13 @@ if (ghToken !== '') {
   })
   if (!releasesResponse.ok) throw new Error(`promote-stable: 读取 GitHub Releases 失败 HTTP ${String(releasesResponse.status)}`)
   const releases = await releasesResponse.json()
-  const candidates = (Array.isArray(releases) ? releases : [])
-    .filter(release => release?.draft !== true && typeof release?.tag_name === 'string' && /^v\d+\.\d+\.\d+$/u.test(release.tag_name)
-      && typeof release?.published_at === 'string' && isMature(release.published_at)
-      && !STABLE_HOLD.has(release.tag_name.slice(1))
-      && (stableVersion === undefined || compare(release.tag_name.slice(1), stableVersion) > 0))
-    .map(release => ({ version: release.tag_name.slice(1), releaseDate: release.published_at, source: 'github-release' }))
-    .sort((left, right) => compare(right.version, left.version))
-  if (candidates[0] !== undefined) candidate = candidates[0]
+  const selected = selectStableCandidate({ releases, stableVersion, minAgeDays, hold: STABLE_HOLD })
+  if (selected !== undefined) candidate = selected
   else {
     console.log(`promote-stable: 没有高于 stable ${String(stableVersion)} 且满 ${minAgeDays} 天的 GitHub Release，跳过`)
     process.exit(0)
   }
-} else if (!isMature(nightlyReleaseDate)) {
+} else if (!isMature(nightlyReleaseDate, minAgeDays)) {
   const ageDays = (Date.now() - Date.parse(nightlyReleaseDate)) / 86_400_000
   console.log(`promote-stable: ${nightlyVersion} 仅发布 ${ageDays.toFixed(1)} 天（门槛 ${minAgeDays} 天），跳过`)
   process.exit(0)
@@ -111,7 +96,7 @@ if (STABLE_HOLD.has(candidate.version)) {
   process.exit(0)
 }
 
-if (stableVersion !== undefined && compare(candidate.version, stableVersion) <= 0) {
+if (stableVersion !== undefined && compareVersions(candidate.version, stableVersion) <= 0) {
   console.log(`promote-stable: 候选 ${candidate.version} 不高于 stable ${stableVersion}，跳过`)
   process.exit(0)
 }

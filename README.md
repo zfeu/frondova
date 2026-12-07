@@ -10,6 +10,18 @@ The upstream DSH engine remains the source of truth. This repository keeps the u
 
 Frondova is in developer preview. Build artifacts are unsigned unless a release states otherwise. Review [SECURITY.md](SECURITY.md) before running a build. The project does not provide official DeepSeek support.
 
+## Platform support <a id="platform-support"></a>
+
+Official desktop installers are provided for Windows x64 only. The table records environments that have actually been verified; it is not a statement that other platforms work.
+
+| Platform | Status |
+|---|---|
+| Windows 10 22H2 x64 (build 19045) | Verified |
+| Windows 11 x64 | Not verified yet |
+| Windows Server, Windows arm64, macOS, Linux desktop | Not supported |
+
+The `windows-2022` CI runner is a packaging and build-verification environment, not a Windows 11 client support statement. Current binaries are unsigned developer previews.
+
 ## Build and run <a id="run"></a><a id="run-from-source"></a>
 
 Requirements: Node.js 24 and pnpm (through Corepack).

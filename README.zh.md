@@ -10,6 +10,18 @@
 
 元多叶处于开发者预览阶段。除非发布说明另行注明，构建产物未做代码签名。运行前请阅读 [SECURITY.md](SECURITY.md)。项目不提供 DeepSeek 官方支持。
 
+## 平台支持 <a id="platform-support"></a>
+
+官方桌面安装包仅提供 Windows x64。下表只记录实际验证过的环境，不代表其他平台可用。
+
+| 平台 | 状态 |
+|---|---|
+| Windows 10 22H2 x64（build 19045） | 已验证 |
+| Windows 11 x64 | 尚未验证 |
+| Windows Server、Windows arm64、macOS、Linux 桌面 | 不在支持范围 |
+
+`windows-2022` CI 是打包与构建验证环境，不是 Windows 11 客户端支持声明。当前二进制是 unsigned developer preview。
+
 ## 构建与运行 <a id="run"></a><a id="run-from-source"></a>
 
 需要 Node.js 24 与 pnpm（通过 Corepack）。

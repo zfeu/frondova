@@ -260,6 +260,7 @@
     "packages/experimental/inspector/scripts/**/*.ts",
     "packages/llm/llm-pi-ai/scripts/**/*.ts",
     "scripts/**/*.ts",
+    "product/release/tests/**/*.ts",
     "website/**/*.ts",
     "website/.vitepress/**/*.ts"
   ],

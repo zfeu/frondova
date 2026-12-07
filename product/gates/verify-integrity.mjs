@@ -9,7 +9,7 @@
  *   1. 文件存在且非空；
  *   2. 没有 Git 冲突标记残留；
  *   3. 以换行结尾（编辑器与工具写完整文件的常态）；
- *   4. JSON 可解析、YAML 可解析（若可加载解析器）；
+ *   4. JSON/JSONC 可解析、YAML 可解析（若可加载解析器）；
  *   5. `.mjs` / `.js` / `.cjs` 通过 `node --check`；
  *   6. Markdown 代码围栏成对闭合。
  *
@@ -35,6 +35,138 @@ const GIT = resolveGit()
 if (GIT === undefined) {
   console.error('verify-integrity: 找不到 git。请安装 Git、设置 GIT_EXE，或把 git 加入 PATH。')
   process.exit(1)
+}
+
+/**
+ * Remove JSONC comments outside strings so the completeness gate can parse
+ * this repository's commented `tsconfig*.json` and `.oxlintrc*.json` files.
+ * @param text JSONC text.
+ * @returns Comment-free text.
+ */
+function stripJsonComments(text) {
+  let result = ''
+  let index = 0
+  let quote
+  let lineComment = false
+  let blockComment = false
+  while (index < text.length) {
+    const char = text[index]
+    const next = text[index + 1]
+    if (lineComment) {
+      if (char === '\n') {
+        lineComment = false
+        result += char
+      }
+      index += 1
+      continue
+    }
+    if (blockComment) {
+      if (char === '*' && next === '/') {
+        blockComment = false
+        index += 2
+        continue
+      }
+      index += 1
+      continue
+    }
+    if (quote !== undefined) {
+      result += char
+      if (char === '\\') {
+        result += next ?? ''
+        index += 2
+        continue
+      }
+      if (char === quote) quote = undefined
+      index += 1
+      continue
+    }
+    if (char === '"') {
+      quote = char
+      result += char
+      index += 1
+      continue
+    }
+    if (char === '/' && next === '/') {
+      lineComment = true
+      index += 2
+      continue
+    }
+    if (char === '/' && next === '*') {
+      blockComment = true
+      index += 2
+      continue
+    }
+    result += char
+    index += 1
+  }
+  if (blockComment || quote !== undefined) throw new Error('unterminated JSONC block comment or string')
+  return result
+}
+
+/**
+ * Remove JSONC trailing commas outside strings, but keep leading commas so a
+ * malformed empty element still fails JSON.parse.
+ * @param text Comment-free text.
+ * @returns Strict-JSON text.
+ */
+function removeTrailingCommas(text) {
+  let result = ''
+  let index = 0
+  let quote
+  while (index < text.length) {
+    const char = text[index]
+    if (quote !== undefined) {
+      result += char
+      if (char === '\\') {
+        result += text[index + 1] ?? ''
+        index += 2
+        continue
+      }
+      if (char === quote) quote = undefined
+      index += 1
+      continue
+    }
+    if (char === '"') {
+      quote = char
+      result += char
+      index += 1
+      continue
+    }
+    if (char === ',') {
+      let before = index - 1
+      while (before >= 0 && /\s/u.test(text[before])) before -= 1
+      let after = index + 1
+      while (after < text.length && /\s/u.test(text[after])) after += 1
+      const previous = text[before]
+      const nextChar = text[after]
+      if (previous !== '[' && previous !== '{' && (nextChar === '}' || nextChar === ']')) {
+        index += 1
+        continue
+      }
+    }
+    result += char
+    index += 1
+  }
+  return result
+}
+
+/**
+ * Convert commented JSONC into strict JSON.
+ * @param text JSONC text.
+ * @returns Strict-JSON text.
+ */
+function stripJsonc(text) {
+  return removeTrailingCommas(stripJsonComments(text))
+}
+
+/**
+ * Whether the path is a known commented JSON configuration file.
+ * @param path Repository-relative path.
+ * @returns Whether JSONC parsing applies.
+ */
+function isJsoncPath(path) {
+  return /(?:^|\/)tsconfig(?:\.[^/]+)?\.json$/u.test(path)
+    || /(?:^|\/)\.oxlintrc(?:\.staged)?\.json$/u.test(path)
 }
 
 /**
@@ -132,7 +264,7 @@ for (const path of changed) {
 
   if (extension === '.json') {
     try {
-      JSON.parse(text)
+      JSON.parse(isJsoncPath(path) ? stripJsonc(text) : text)
     } catch (error) {
       failures.push(`${path}: JSON 无法解析（${error instanceof Error ? error.message : String(error)}）`)
     }
