@@ -10,7 +10,7 @@ const DAY_MS = 86_400_000
 const daysAgo = (days: number): string => new Date(NOW - days * DAY_MS).toISOString()
 
 /** Minimal GitHub Release-like record. */
-const release = (version: string, publishedDaysAgo = 10, extra: Record<string, unknown> = {}): ReleaseLike => ({
+const release = (version: string, publishedDaysAgo = 10, extra: Partial<ReleaseLike> = {}): ReleaseLike => ({
   tag_name: `v${version}`,
   published_at: daysAgo(publishedDaysAgo),
   draft: false,

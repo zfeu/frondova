@@ -63,6 +63,8 @@ function stripJsonComments(text) {
     if (blockComment) {
       if (char === '*' && next === '/') {
         blockComment = false
+        // 注释等价空白，避免合并相邻 token（1/*x*/2 不能变成 12）。
+        result += ' '
         index += 2
         continue
       }

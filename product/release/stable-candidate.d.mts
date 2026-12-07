@@ -1,4 +1,4 @@
-/** GitHub Release 中候选选择读取的字段；其余字段忽略。 */
+/** GitHub Release 中候选选择读取或明确容忍的字段；其余字段忽略。 */
 export interface ReleaseLike {
   readonly draft?: boolean
   readonly prerelease?: boolean
