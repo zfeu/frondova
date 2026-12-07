@@ -2567,7 +2567,7 @@
     },
     {
       "path": ".oxlintrc.json",
-      "reason": "把 product/release/tests 纳入严格 type-aware lint，产品层 stable 候选纯函数测试与源码使用同一规则集",
+      "reason": "把 product/release/tests 纳入严格 type-aware lint，产品层 stable 候选纯函数测试与仓库 TypeScript 测试共享严格 type-aware 规则",
       "upstreamStatus": "inappropriate",
       "owner": "frondova-product",
       "reviewBy": "2027-05-24",
