@@ -14,9 +14,14 @@
  *     提示与 Office 预览错误（0.1.36）四起泄漏同源。
  *
  * 第二层命中的处置：确实不可达的惰性文案逐条登记在 product-policy.json 的
- * acceptedHits（前缀+规则+理由+责任人+复核日期），已接受命中只报告不拦截；
+ * acceptedHits（文件路径+规则+理由+责任人+复核日期），已接受命中只报告不拦截；
  * 未登记命中即失败。登记册因此成为审计面——上游每新增一条未登记命中，门禁
  * 即拦截复核；reviewBy 到期未复核同样失败，豁免不允许永久静默存在。
+ *
+ * 登记只接受文件级路径（目录前缀等于整包豁免，会绕过逐条复核）；上游改名时
+ * 旧条目不再命中、新路径变成未登记违规（fail-closed）。反过来，文件仍在扫描
+ * 面内却已无命中即「陈旧豁免」：不阻塞，但打印出来供维护者按 removalCondition
+ * 删除，避免台账只增不减。
  *
  * 品牌治理校验（2026-11-24 新增）：本门禁同时校验 brand-surfaces.json 的露出面
  * 通道台账（自动化通道必须映射到已登记扫描器，人工/待接入通道必须有明确标记），
@@ -30,6 +35,8 @@ import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, extname, join, resolve } from 'node:path'
 
+import { isFilePrefix, matchAcceptedHits, staleWaivers } from './waiver-match.mjs'
+
 const GATE_DIR = dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = resolve(GATE_DIR, '..', '..')
 const policy = JSON.parse(readFileSync(join(GATE_DIR, 'product-policy.json'), 'utf8'))
@@ -37,7 +44,7 @@ const surfaceRegistry = JSON.parse(readFileSync(join(GATE_DIR, 'brand-surfaces.j
 const policyOnly = process.argv.includes('--policy-only')
 const TODAY = process.env.FRONDOVA_TODAY ?? new Date().toISOString().slice(0, 10)
 const WAIVER_DATE = /^\d{4}-\d{2}-\d{2}$/
-const GUARD_KINDS = new Set(['disabled-row', 'welcome-ack', 'product-title', 'internal-identifier', 'engine-preset'])
+const GUARD_KINDS = new Set(['disabled-row', 'welcome-ack', 'product-title', 'internal-identifier'])
 const SURFACE_STATUSES = new Set(['automated', 'manual', 'pending'])
 const AUTOMATED_SCANNERS = new Set([
   'verify-product:tier1',
@@ -94,6 +101,22 @@ function guardProblems(entry, label, problems) {
       problems.push(`${label}：welcome-ack 版本未同步（NOTICE=${String(notice)} ACK=${String(ack)}），弹窗会重新可见`)
     }
   }
+  // product-title：豁免的前提是桌面壳把产品标题注入引擎；注入一旦被删，
+  // 上游回退文案就变成用户可见，豁免必须失效。
+  if (guard.kind === 'product-title') {
+    const main = readFileSync(join(REPO_ROOT, 'apps', 'desktop', 'src', 'main.ts'), 'utf8')
+    if (!/DSH_CLIENT_TITLE:\s*app\.getName\(\)/u.test(main)) {
+      problems.push(`${label}：桌面壳不再注入 DSH_CLIENT_TITLE，上游回退文案会直接可见，豁免必须失效`)
+    }
+  }
+  // internal-identifier：豁免的前提是携带该标识符的官方行仍被组合层关闭；
+  // 行被重新启用后 serviceName 会真的发给遥测端点，豁免必须失效。
+  if (guard.kind === 'internal-identifier') {
+    const patch = readFileSync(join(REPO_ROOT, 'product', 'composition', 'cordis.patch.yml'), 'utf8')
+    if (!/-\s*id:\s*desktop-product-telemetry\s*\n\s*disabled:\s*true/u.test(patch)) {
+      problems.push(`${label}：desktop-product-telemetry 行未处于 disabled 状态，serviceName 会随遥测发出，豁免必须失效`)
+    }
+  }
 }
 
 /**
@@ -130,6 +153,8 @@ function policyProblems() {
   for (const [index, entry] of (policy.acceptedHits ?? []).entries()) {
     const label = `acceptedHits #${String(index)}`
     if (typeof entry?.prefix !== 'string' || entry.prefix === '') problems.push(`${label}：缺 prefix`)
+    // 目录前缀等于整包豁免：一次登记放过整个包的后续所有文案，审计面失效。
+    else if (!isFilePrefix(entry.prefix)) problems.push(`${label}：prefix 必须指向具体文件（末段含扩展名，且不以 / 结尾）`)
     if (typeof entry?.rule !== 'string' || !ruleIds.has(entry.rule)) problems.push(`${label}：rule 未在 forbid 中定义`)
     if (typeof entry?.reason !== 'string' || entry.reason === '') problems.push(`${label}：缺 reason`)
     if (typeof entry?.owner !== 'string' || entry.owner.trim() === '') problems.push(`${label}：缺 owner`)
@@ -226,15 +251,6 @@ function isUiSurface(path) {
 }
 
 /**
- * 判断一条命中是否已被登记册接受。
- * @param hit - {name, rule} 命中描述。
- * @returns 命中的登记条目（用于报告理由），未登记返回 undefined。
- */
-function acceptedEntry(hit) {
-  return policy.acceptedHits.find(entry => hit.name.startsWith(entry.prefix) && hit.rule === entry.rule)
-}
-
-/**
  * 递归收集文本文件，跳过 node_modules 与已知二进制资源目录。
  * @param root - 起始目录。
  * @param out - 结果累加数组。
@@ -320,17 +336,20 @@ for (const source of sources) {
   }
 }
 
-const accepted = []
-const violations = []
-for (const hit of hits) {
-  const entry = acceptedEntry(hit)
-  if (entry === undefined) violations.push(hit)
-  else accepted.push({ hit, entry })
-}
+const { accepted, violations, used: acceptedUsed } = matchAcceptedHits(hits, policy.acceptedHits)
+const stale = staleWaivers(policy.acceptedHits, acceptedUsed, sources.map(source => source.name))
 
 // 已接受命中只报告不拦截：登记册条目本身成为审计面（理由随版本演进复核）。
 for (const { hit, entry } of accepted) {
   console.log(`verify-product: 已接受 [${hit.rule}] ${hit.name}:${hit.line}（${entry.reason}）`)
+}
+
+// 陈旧豁免：文件仍在扫描面内却不再命中——上游清掉了文案，条目应按 removalCondition 删除。
+// 只警告不阻塞（部分产物可能不含对应文件）；reviewBy 到期仍是失败，两者互补。
+if (stale.length > 0) {
+  console.warn(`verify-product: ${String(stale.length)} 条陈旧豁免（文件已无品牌命中，可按 removalCondition 删除）：`)
+  for (const entry of stale.slice(0, 20)) console.warn(`  陈旧: ${entry.prefix} [${entry.rule}]`)
+  if (stale.length > 20) console.warn(`  … 其余 ${String(stale.length - 20)} 条省略`)
 }
 
 if (violations.length > 0) {
