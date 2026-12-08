@@ -22,7 +22,7 @@ Frondova uses GitHub-hosted checks; no local scheduled task is registered. The l
 
 `promote-stable.mjs` also carries a code-level hold set. `0.1.83` is held because its published shell has the rollback no-op; `0.1.84`–`0.1.86` are held because none of them contains the in-app update install-landing fix (first shipped in `0.1.87`). Without those holds the daily run would promote `0.1.84` on 2026-12-13 — one day before `0.1.87` matures — and stable users would then update through an updater that installs into the registry directory instead of the running directory. The hold set is checked before candidate selection, so the auto job resumes at `0.1.87` without re-promoting a defective build.
 
-## L1 的快速门禁（`verify-allowlist.mjs` / `verify-integrity.mjs` / `verify-docs.mjs` / `verify-identifiers.mjs` / `verify-version.mjs` / `verify-commits.mjs` / `verify-closure.mjs` / `verify-hygiene.mjs` / `verify-pins.mjs` / `verify-overrides.mjs` / `verify-secrets.mjs` / `verify-electron-config.mjs`）
+## L1 的快速门禁（`verify-allowlist.mjs` / `verify-integrity.mjs` / `verify-docs.mjs` / `verify-identifiers.mjs` / `verify-version.mjs` / `verify-commits.mjs` / `verify-closure.mjs` / `verify-hygiene.mjs` / `verify-workspace.mjs` / `verify-pins.mjs` / `verify-overrides.mjs` / `verify-secrets.mjs` / `verify-electron-config.mjs`）
 
 `node product/release/ci-local.mjs gates` runs these checks. They do not require a built artifact.
 

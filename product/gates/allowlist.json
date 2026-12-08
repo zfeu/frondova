@@ -2645,6 +2645,15 @@
       "reviewBy": "2027-02-24",
       "category": "defect",
       "removalCondition": "上游为探针编译预算提供等效测试后，删除本改动"
+    },
+    {
+      "path": "product/release/tests/workspace-hygiene.spec.ts",
+      "reason": "工作区卫生门禁的四个方向守卫：白名单通过、整仓拷贝被拦、散落文件被拦、未登记目录被拦",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "product",
+      "removalCondition": "上游提供等效的工作区级卫生机制后删除本测试"
     }
   ]
 }
