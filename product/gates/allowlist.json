@@ -2654,6 +2654,24 @@
       "reviewBy": "2027-05-24",
       "category": "product",
       "removalCondition": "上游提供等效的工作区级卫生机制后删除本测试"
+    },
+    {
+      "path": "apps/desktop/src/operation-history.ts",
+      "reason": "文件去重把 fstat 的 dev:ino 当唯一身份；部分 Windows 文件系统返回 ino=0，两个不同历史文件会碰撞，第二个被整份丢弃（2026-12-08 CI 偶发只收到 2/3 条记录）。ino 不可用时退化为按文件名去重",
+      "upstreamStatus": "pending",
+      "owner": "frondova-product",
+      "reviewBy": "2027-02-24",
+      "category": "defect",
+      "removalCondition": "上游为历史文件去重提供 ino=0 安全的实现后，删除本改动"
+    },
+    {
+      "path": "apps/desktop/tests/operation-history.spec.ts",
+      "reason": "覆盖 ino=0 时两个历史分段都必须被读取；修复前该用例只收到 1/2 条记录",
+      "upstreamStatus": "pending",
+      "owner": "frondova-product",
+      "reviewBy": "2027-02-24",
+      "category": "defect",
+      "removalCondition": "上游为去重提供等效测试后，删除本改动"
     }
   ]
 }

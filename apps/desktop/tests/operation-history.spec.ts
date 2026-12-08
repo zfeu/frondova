@@ -170,3 +170,32 @@ it.each(['absent', 'empty', 'nonempty'])('reports omitted bytes at an exact budg
   expect(result.truncated).toBe(previous === 'nonempty')
   expect(result.filesRead).toBe(1)
 })
+
+it('keeps records from both segments when the filesystem reports ino=0', async () => {
+  // 2026-12-08 CI 偶发：某些 Windows 文件系统对 fstat 返回 ino=0，两个不同文件
+  // 的 dev:ino 相同，第二个文件被误判为重复而整份丢弃（只收到 2/3 条记录）。
+  const path = await fixture()
+  await writeFile(join(path, 'operations.jsonl'), line(1))
+  await writeFile(join(path, 'operations.previous.jsonl'), line(0))
+  const real = await vi.importActual<typeof import('node:fs/promises')>('node:fs/promises')
+  const opener = vi.mocked(open)
+  opener.mockImplementation(async (target, flags) => {
+    const handle = await real.open(target, flags)
+    const realStat = handle.stat.bind(handle)
+    ;(handle as unknown as { stat: () => Promise<unknown> }).stat = async () => {
+      const stat = await realStat()
+      // 保留真实 Stats 原型，只覆盖去重需要的字段，避免丢失 isFile 等原型方法。
+      const prototype = Object.getPrototypeOf(stat) as object | null
+      return Object.assign(Object.create(prototype) as object, stat, { dev: 1, ino: 0 })
+    }
+    return handle
+  })
+  try {
+    const result = await readOperationHistory(path, limits, new AbortController().signal)
+    expect(result.records.map(entry => entry.operation.target)).toEqual(['1', '0'])
+    expect(result.filesRead).toBe(2)
+  } finally {
+    opener.mockImplementation(real.open)
+    opener.mockClear()
+  }
+})
