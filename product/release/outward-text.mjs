@@ -15,11 +15,17 @@ const INTERNAL_LEDGER = [
   /露出面通道/u,
   /偏离台账/u,
   /标识符锚点/u,
+  /去化扫描/u,
+  /最近复核日期/u,
+  /待上游/u,
+  /扫描面与豁免台账/u,
   /verify-product:/u,
   /verify-runtime:/u,
   /verify-update-feed:/u,
+  /verify-build:/u,
   /postflight:/u,
   /smoke-windows-installer:/u,
+  /manual:/u,
 ]
 
 /**
