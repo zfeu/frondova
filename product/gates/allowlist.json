@@ -2672,6 +2672,15 @@
       "reviewBy": "2027-02-24",
       "category": "defect",
       "removalCondition": "上游为去重提供等效测试后，删除本改动"
+    },
+    {
+      "path": ".gitignore",
+      "reason": "仓库是公开的：补全凭据忽略规则（.env.*、*.pem、*.key、*.p12/*.pfx/*.jks/*.keystore、id_rsa/id_ed25519、credentials.json/secrets.json、*-token、*token.txt），并保留 .env.example 模板；防止误把私钥/令牌提交进公开仓",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "product",
+      "removalCondition": "上游在 .gitignore 提供等效的凭据忽略规则后，删除本改动"
     }
   ]
 }

@@ -1,8 +1,26 @@
 CLAUDE.local.md
 .env
+.env.*
+!.env.example
+!.env.*.example
 apps/desktop/.env.windows
 apps/desktop/.env.macos
 apps/desktop/*.p12
+# 凭据与密钥：仓库是公开的，任何私钥/令牌/证书都不能进版本库。
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+id_rsa
+id_rsa.*
+id_ed25519
+id_ed25519.*
+credentials.json
+secrets.json
+*-token
+*token.txt
 node_modules/
 lib/
 *.tsbuildinfo
