@@ -48,6 +48,7 @@ const gates = [
   { number: '五', script: 'verify-version.mjs' },
   { number: '十五', script: 'verify-commits.mjs' },
   { number: '六', script: 'verify-hygiene.mjs' },
+  { number: '二十二', script: 'verify-workspace.mjs' },
   { number: '十八', script: 'verify-secrets.mjs' },
   { number: '十九', script: 'verify-electron-config.mjs' },
   { number: '三', script: 'verify-build.mjs' },

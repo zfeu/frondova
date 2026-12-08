@@ -39,6 +39,7 @@ The release workflow is the only formal build path; a local build is not a relea
 | `verify-product.mjs` | Packaged artifact has no unregistered upstream brand residue |
 | `verify-runtime.mjs` | Native runtime starts with the product composition |
 | `verify-hygiene.mjs` | No one-off residue in the source workspace |
+| `verify-workspace.mjs` | The workspace root holds only the repo, the sandbox, and registered worktrees |
 | `verify-secrets.mjs` | No real credentials or internal paths in tracked source |
 | `verify-electron-config.mjs` | Desktop sources have no insecure webPreferences |
 | `verify-pins.mjs` | Supply-chain/product pins are present |
@@ -51,7 +52,7 @@ The release workflow is the only formal build path; a local build is not a relea
 | `verify-artifact-clean.mjs` | ASAR contains no source/test/map residue |
 | `verify-overrides.mjs` | Every dependency override has a registered pin |
 
-**快速门禁**：`verify-allowlist.mjs` / `verify-integrity.mjs` / `verify-docs.mjs` / `verify-identifiers.mjs` / `verify-version.mjs` / `verify-commits.mjs` / `verify-closure.mjs` / `verify-hygiene.mjs` / `verify-pins.mjs` / `verify-overrides.mjs` / `verify-secrets.mjs` / `verify-electron-config.mjs` do not need built artifacts. The release profile adds product, runtime, package-path, artifact-clean, and update-feed gates.
+**快速门禁**：`verify-allowlist.mjs` / `verify-integrity.mjs` / `verify-docs.mjs` / `verify-identifiers.mjs` / `verify-version.mjs` / `verify-commits.mjs` / `verify-closure.mjs` / `verify-hygiene.mjs` / `verify-workspace.mjs` / `verify-pins.mjs` / `verify-overrides.mjs` / `verify-secrets.mjs` / `verify-electron-config.mjs` do not need built artifacts. The release profile adds product, runtime, package-path, artifact-clean, and update-feed gates.
 
 ## Upstream gates
 

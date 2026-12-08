@@ -248,6 +248,7 @@ if (command === 'gates') {
         ['提交规范（verify-commits）', join(GATE_DIR, 'verify-commits.mjs'), []],
         ['产品闭包（verify-closure）', join(GATE_DIR, 'verify-closure.mjs'), []],
         ['目录卫生（verify-hygiene）', join(GATE_DIR, 'verify-hygiene.mjs'), []],
+        ['工作区卫生（verify-workspace）', join(GATE_DIR, 'verify-workspace.mjs'), []],
         ['钉死（verify-pins）', join(GATE_DIR, 'verify-pins.mjs'), []],
         ['覆盖纪律（verify-overrides）', join(GATE_DIR, 'verify-overrides.mjs'), []],
         ['密钥扫描（verify-secrets）', join(GATE_DIR, 'verify-secrets.mjs'), []],
