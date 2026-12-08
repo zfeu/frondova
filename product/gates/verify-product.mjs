@@ -268,7 +268,12 @@ function isUiSurface(path) {
 }
 
 /**
- * 递归收集文本文件，跳过 node_modules 与已知二进制资源目录。
+ * 递归收集文本文件，跳过 node_modules 与 asar 解包目录。
+ *
+ * `resources/app.asar.unpacked/` 是 app.asar 里解包条目的磁盘副本：readAsar 会按
+ * 归档内规范路径读取同一份内容。若这里再收一遍，同一处文案会被报两次，且磁盘
+ * 路径（`resources/app.asar.unpacked/...`）与任何豁免前缀都不匹配，真实产物只要
+ * 有文本文件被解包就会误报失败（2026-12-08 实测复现）。
  * @param root - 起始目录。
  * @param out - 结果累加数组。
  * @returns 文件绝对路径列表。
@@ -277,7 +282,7 @@ function collect(root, out = []) {
   for (const entry of readdirSync(root, { withFileTypes: true })) {
     const path = join(root, entry.name)
     if (entry.isDirectory()) {
-      if (entry.name === 'node_modules') continue
+      if (entry.name === 'node_modules' || entry.name.endsWith('.asar.unpacked')) continue
       collect(path, out)
     } else if (entry.isFile() && TEXT_EXTENSIONS.has(extname(entry.name).toLowerCase())) {
       out.push(path)
@@ -363,7 +368,21 @@ for (const source of sources) {
     for (let index = 0; index < lines.length; index++) {
       const line = lines[index]
       // 纯注释行来自上游包的 JSDoc，不构成产品露出面。
-      if (/^\s*(?:\*|\/\/|\/\*)/u.test(line)) continue
+      if (/^\s*(?:\*|\/\/|\/\*)/u.test(line)) {
+        // 压缩后的 bundle 常把许可注释与代码写在同一行
+        // （`/*! (c) … */var x = "…"`）。整行跳过会把同一行的真实文案一起藏起来
+        // （2026-12-08 实测：含品牌名的单行 bundle 被报告「通过」）。这里只剥掉
+        // 同一行内闭合的块注释，继续扫描其后的代码；跨行块注释仍整行跳过。
+        const block = /^\s*\/\*[\s\S]*?\*\//u.exec(line)
+        if (block === null) continue
+        const rest = line.slice(block[0].length)
+        if (/^\s*(?:\*|\/\/|\/\*)/u.test(rest)) continue
+        pattern.lastIndex = 0
+        if (pattern.test(rest)) {
+          hits.push({ name: source.name, line: index + 1, rule: rule.id, text: rest.trim().slice(0, 160), tier: source.tier })
+        }
+        continue
+      }
       pattern.lastIndex = 0
       if (pattern.test(line)) {
         hits.push({ name: source.name, line: index + 1, rule: rule.id, text: line.trim().slice(0, 160), tier: source.tier })

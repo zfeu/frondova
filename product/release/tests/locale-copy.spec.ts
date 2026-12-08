@@ -84,4 +84,74 @@ describe('verify-product asar coverage', () => {
       rmSync(root, { recursive: true, force: true })
     }
   })
+
+  it('does not scan the unpacked disk copy a second time', async () => {
+    // app.asar.unpacked 是归档内条目的磁盘副本；再扫一遍会让同一处文案报两次，
+    // 且磁盘路径与任何豁免前缀都不匹配，真实产物会因此误报失败。
+    const { createRequire } = await import('node:module')
+    const require = createRequire(import.meta.url)
+    const asar = require(require.resolve('@electron/asar', { paths: [repoRoot] })) as {
+      createPackageWithOptions: (source: string, target: string, options: { unpack: string }) => Promise<void>
+    }
+    const root = mkdtempSync(join(tmpdir(), 'vp-unpacked-dup-'))
+    try {
+      const dir = join(root, 'app/dsh')
+      mkdirSync(dir, { recursive: true })
+      writeFileSync(join(dir, 'help.js'), 'export const t = "DeepSeek Harness"\n')
+      mkdirSync(join(root, 'artifact/resources'), { recursive: true })
+      await asar.createPackageWithOptions(join(root, 'app'), join(root, 'artifact/resources/app.asar'), { unpack: '**/*.js' })
+      const result = runGate(join(root, 'artifact'))
+      expect(result.status).toBe(1)
+      expect(result.output.match(/DeepSeek Harness/gu) ?? []).toHaveLength(1)
+      expect(result.output).not.toContain('app.asar.unpacked')
+    } finally {
+      rmSync(root, { recursive: true, force: true })
+    }
+  })
+})
+
+/**
+ * verify-product 的注释豁免必须只豁免「纯注释」。
+ *
+ * 压缩 bundle 常把许可注释和代码写在同一行；整行跳过会把同一行的真实品牌文案
+ * 一起藏起来（2026-12-08 实测：`/*! (c) upstream *\/var x="DeepSeek Harness"` 被
+ * 报告「通过」）。这里钉住三个方向：行内注释后的代码要扫、纯注释行不扫、
+ * 跨行块注释不误报。
+ */
+describe('verify-product comment handling', () => {
+  const gate = fileURLToPath(new URL('../../gates/verify-product.mjs', import.meta.url))
+  const repoRoot = fileURLToPath(new URL('../../../', import.meta.url))
+
+  /** 打包一个 UI bundle 并返回门禁退出码与输出。 */
+  async function scan(body: string): Promise<{ status: number; output: string }> {
+    const { createRequire } = await import('node:module')
+    const require = createRequire(import.meta.url)
+    const asar = require(require.resolve('@electron/asar', { paths: [repoRoot] })) as {
+      createPackage: (source: string, target: string) => Promise<void>
+    }
+    const root = mkdtempSync(join(tmpdir(), 'vp-comment-'))
+    try {
+      const lib = join(root, 'app/dsh/node_modules/@deepseek-ai/dsh-client-ui-foo/lib')
+      mkdirSync(lib, { recursive: true })
+      writeFileSync(join(lib, 'client.js'), body)
+      mkdirSync(join(root, 'artifact/resources'), { recursive: true })
+      await asar.createPackage(join(root, 'app'), join(root, 'artifact/resources/app.asar'))
+      const result = spawnSync(process.execPath, [gate, join(root, 'artifact')], { encoding: 'utf8' })
+      return { status: result.status ?? -1, output: `${result.stdout ?? ''}${result.stderr ?? ''}` }
+    } finally {
+      rmSync(root, { recursive: true, force: true })
+    }
+  }
+
+  it('scans code that follows an inline license comment', async () => {
+    const result = await scan('/*! (c) upstream */var x="DeepSeek Harness";\n')
+    expect(result.status).toBe(1)
+    expect(result.output).toContain('登记册未收录')
+  })
+
+  it('still skips pure comments, including multi-line block comments', async () => {
+    expect((await scan('/* DeepSeek Harness is upstream */\n')).status).toBe(0)
+    expect((await scan('// DeepSeek Harness\n')).status).toBe(0)
+    expect((await scan('/*\n * DeepSeek Harness\n */\n')).status).toBe(0)
+  })
 })
