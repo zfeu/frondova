@@ -59,7 +59,12 @@ export async function readOperationHistory(
         unavailableFiles++
         continue
       }
-      const identity = `${String(fileStat.dev)}:${String(fileStat.ino)}`
+      // 去重只为识别「同一段被重命名后又被读到」。部分 Windows 文件系统对 fstat
+      // 返回 ino=0（甚至 dev 也相同），若把它当成有效身份，两个不同文件会碰撞，
+      // 第二个文件被当成重复整份丢弃（2026-12-08 CI 偶发：只收到 2/3 条记录）。
+      // ino 不可用时退化为按文件名判断：同一轮里两个已知文件名本就不同。
+      const hasUsableIdentity = fileStat.ino !== 0
+      const identity = hasUsableIdentity ? `${String(fileStat.dev)}:${String(fileStat.ino)}` : `name:${name}`
       if (seenFiles.has(identity)) {
         truncated = true
         continue
