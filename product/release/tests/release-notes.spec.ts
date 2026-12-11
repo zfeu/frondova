@@ -7,13 +7,17 @@ import { describe, expect, it } from 'vitest'
 
 const script = fileURLToPath(new URL('../../release/verify-release-notes.mjs', import.meta.url))
 
+// 固定一组分组，让门禁不依赖宿主仓库的真实 tag/历史（CI 默认浅克隆无 tag）。
+// 这样「漏掉分组」检查在本地与 CI 都确定性地生效。
+const SCOPES = 'desktop,release,gates'
+
 /** Run the gate against a temporary changelog and return its exit status and output. */
 function run(section: string): { status: number; output: string } {
   const directory = mkdtempSync(join(tmpdir(), 'release-notes-'))
   const changelog = join(directory, 'CHANGELOG.md')
   writeFileSync(changelog, section)
   try {
-    const result = spawnSync(process.execPath, [script, '--version', '0.1.87', '--changelog', changelog], { encoding: 'utf8' })
+    const result = spawnSync(process.execPath, [script, '--version', '0.1.87', '--changelog', changelog, '--scopes', SCOPES], { encoding: 'utf8' })
     return { status: result.status ?? -1, output: `${result.stdout ?? ''}${result.stderr ?? ''}` }
   } finally {
     rmSync(directory, { recursive: true, force: true })
