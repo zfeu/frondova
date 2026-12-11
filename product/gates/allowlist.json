@@ -39,6 +39,60 @@
       "removalCondition": "上游提供产品层贡献门面机制后，删除本改动"
     },
     {
+      "path": "SAFETY.md",
+      "reason": "产品安全须知门面：以元多叶身份说明实验性状态、沙箱限制、负责任使用与免责，替代上游原文（原文把产品称作 DeepSeek Harness）；法律实质与上游一致，仅去化产品名并正确归因",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "product",
+      "removalCondition": "上游提供产品层安全须知门面机制后，删除本改动"
+    },
+    {
+      "path": "SAFETY.zh.md",
+      "reason": "产品安全须知门面（中文侧）：以元多叶身份说明实验性状态、沙箱限制、负责任使用与免责，替代上游原文",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "product",
+      "removalCondition": "上游提供产品层安全须知门面机制后，删除本改动"
+    },
+    {
+      "path": "SAFETY.i18n.yaml",
+      "reason": "SAFETY 双语配对 sidecar 重录：产品安全须知已改写为元多叶门面",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "product",
+      "removalCondition": "上游提供等效产品门面机制后删除本改动"
+    },
+    {
+      "path": "BRAND_GUIDELINES.md",
+      "reason": "上游品牌素材使用规范原文前加归属说明：明确本文指上游 DeepSeek Harness/DSH，元多叶仅描述与上游关系、不以上游名作产品名；保留原文以满足商标合规透明度",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "product",
+      "removalCondition": "上游提供产品层品牌指引门面机制后，删除本改动"
+    },
+    {
+      "path": "BRAND_GUIDELINES.zh.md",
+      "reason": "上游品牌素材使用规范原文前加归属说明（中文侧）：明确本文指上游 DeepSeek Harness/DSH，元多叶仅描述与上游关系",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "product",
+      "removalCondition": "上游提供产品层品牌指引门面机制后，删除本改动"
+    },
+    {
+      "path": "BRAND_GUIDELINES.i18n.yaml",
+      "reason": "BRAND_GUIDELINES 双语配对 sidecar 重录：已在原文前加归属说明",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "product",
+      "removalCondition": "上游提供等效产品门面机制后删除本改动"
+    },
+    {
       "path": ".github/SECURITY.md",
       "reason": "产品安全策略（私有漏洞报告渠道/支持范围/上游归属；上游无此文件）",
       "upstreamStatus": "inappropriate",
