@@ -152,55 +152,82 @@
     },
     {
       "file": "package.json",
-      "path": ["devDependencies", "tar"],
+      "path": [
+        "devDependencies",
+        "tar"
+      ],
       "expect": "^8.0.5",
       "reason": "根工具链 tar 声明改为公告修复版 8.0.5（Dependabot 第二批，2026-12-04）"
     },
     {
       "file": "apps/plugin-market-generator/package.json",
-      "path": ["dependencies", "tar"],
+      "path": [
+        "dependencies",
+        "tar"
+      ],
       "expect": "^8.0.5",
       "reason": "插件市场生成器 tar 声明改为公告修复版 8.0.5（Dependabot 第二批，2026-12-04）"
     },
     {
       "file": "package.json",
-      "path": ["devDependencies", "vite"],
+      "path": [
+        "devDependencies",
+        "vite"
+      ],
       "expect": "8.2.4",
       "reason": "根工具链 Vite 前置声明精确到 8.2.4（修复版；Dependabot 第二批，2026-12-04）"
     },
     {
       "file": "apps/desktop/package.json",
-      "path": ["devDependencies", "vite"],
+      "path": [
+        "devDependencies",
+        "vite"
+      ],
       "expect": "^6.4.6",
       "reason": "桌面构建 Vite 声明升到当前 6.x 修复补丁（Dependabot 第二批，2026-12-04）"
     },
     {
       "file": "website/package.json",
-      "path": ["devDependencies", "vite"],
+      "path": [
+        "devDependencies",
+        "vite"
+      ],
       "expect": "^6.4.6",
       "reason": "文档站 Vite 声明升到 >=6.4.4 修复线，与 VitePress 1.6.4 构建组合已验证（Dependabot 第二批，2026-12-04）"
     },
     {
       "file": "apps/desktop/package.json",
-      "path": ["devDependencies", "electron"],
+      "path": [
+        "devDependencies",
+        "electron"
+      ],
       "expect": "44.11.5",
       "reason": "桌面 Electron 精确到公告修复版且被 node-addon loader 支持的 44.11.5（Dependabot 第二批；正式安装器证据由 clean-runner 提供）"
     },
     {
       "file": "package.json",
-      "path": ["devDependencies", "yauzl"],
+      "path": [
+        "devDependencies",
+        "yauzl"
+      ],
       "expect": "^3.4.0",
       "reason": "以 yauzl 3.4.0 替代无修复版的 extract-zip；安全解压路径/链接/权限由 scripts/safe-unzip.ts 统一约束"
     },
     {
       "file": "apps/desktop/package.json",
-      "path": ["devDependencies", "yauzl"],
+      "path": [
+        "devDependencies",
+        "yauzl"
+      ],
       "expect": "^3.4.0",
       "reason": "桌面运行时解压直接使用 yauzl 3.4.0；extract-zip 已移除"
     },
     {
       "file": "packages/client/ui-sidebar-documentpreview/package.json",
-      "path": ["devDependencies", "dompurify"],
+      "path": [
+        "devDependencies",
+        "dompurify"
+      ],
       "expect": "^3.5.0",
       "reason": "DOM 清理器声明升到 GHSA 修复版 3.5.0（Dependabot 第二批，2026-12-04）"
     },
@@ -310,6 +337,11 @@
       "file": ".github/dependabot.yml",
       "pattern": "dependency-name:\\s*\"deepseek-harness/deepseek-harness-check\"",
       "reason": "上游已停用 Policy workflow 引用的私有 action 不可达；Dependabot 必须忽略，否则动态更新任务以 git_dependencies_not_reachable 失败"
+    },
+    {
+      "file": "pnpm-workspace.yaml",
+      "pattern": "^\\s+'protobufjs@7\\.6\\.5': '7\\.6\\.6'\\s*$",
+      "reason": "GHSA-vr58/85hq 修复版 protobufjs 7.6.6（经 @google/genai→pi-ai 引入，精确 selector 只升 7.6.5 线）"
     }
   ]
 }

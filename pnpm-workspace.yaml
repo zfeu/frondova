@@ -45,6 +45,10 @@ overrides:
   '@modelcontextprotocol/server@2.2.0': '2.3.0'
   'uuid@8.3.2': '11.1.1'
   'uuid@9.0.1': '11.1.1'
+  # 供应链漏洞修复（2026-12-11，GHSA-vr58-973w-rrxh 无界递归 / GHSA-85hq-9rm8-3w8q
+  # 畸形输入跨边界解码，均影响 protobufjs <=7.6.5）。经 @google/genai → pi-ai 引入，
+  # 7.6.6 为同线修复版；精确 selector 只升这一条已解析版本线。
+  'protobufjs@7.6.5': '7.6.6'
   # Vite 5（website/vitepress）唯一的 esbuild 旧线；0.21.5 命中公告，升到 0.25.0 修复版。
   'esbuild@0.21.5': '0.25.0'
   # @modelcontextprotocol/server-filesystem 的 glob 13.0.6 命中 14.0.5 以下公告；
