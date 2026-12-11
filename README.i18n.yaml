@@ -3,26 +3,32 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write README.md
 /frondova:
-  en: f04bbf2e469ffc3e
-  zh: c9dbc59d55a4fe95
-/frondova/status:
-  en: e9d35d1023ee34ef
-  zh: 1994abe86b3b4a2b
+  en: fa44616cdbee0e2e
+  zh: 2ee9d793b429faad
+/frondova/what-it-is:
+  en: 26c806c52dca3686
+  zh: cbc826f31eb23cbf
+/frondova/features:
+  en: 4ca961bcbc305565
+  zh: 23bf138a3333a344
+/frondova/download:
+  en: 30bc6aef562cc89b
+  zh: 0711e51b083287bb
+/frondova/quick-start-from-source:
+  en: aabed2c6a06f7fb3
+  zh: 3f80dcb94097eb8b
 /frondova/platform-support:
-  en: 2746ddebe5839254
-  zh: 4cbd582c9dc4825f
-/frondova/build-and-run:
-  en: 9d4e895270b58627
-  zh: 4349bef4383cf1e4
+  en: 310bb561a11a4dc1
+  zh: 1709d2e69ece8078
 /frondova/releases-and-updates:
-  en: 1e6ce528245b38eb
-  zh: c7f6c7e10ff3d1fd
+  en: 34a3198e94ad53bc
+  zh: 76590be14337ecb7
+/frondova/relationship-to-upstream:
+  en: b82b06cb4247645f
+  zh: bf648245341f9c8f
 /frondova/repository-layout:
   en: ac1f00c692fc238c
   zh: 4d0b5ec2554601ef
-/frondova/relationship-to-upstream:
-  en: 72ece2e55a8ae6bd
-  zh: 5f51e28589e347a7
 /frondova/security:
   en: 73e81ae5bc436a3c
   zh: 587c3452ad7fd945
