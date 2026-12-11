@@ -49,6 +49,11 @@ overrides:
   # 畸形输入跨边界解码，均影响 protobufjs <=7.6.5）。经 @google/genai → pi-ai 引入，
   # 7.6.6 为同线修复版；精确 selector 只升这一条已解析版本线。
   'protobufjs@7.6.5': '7.6.6'
+  # 供应链漏洞修复（2026-12-11，GHSA-2756-j7rr-9464 Zip Slip 任意文件写，影响 unzipper
+  # <=0.12.3）。exceljs@4.4.0 依赖 unzipper@^0.10.11（解析为 0.10.14，运行时可达——
+  # 用户打开 .xlsx 预览即触发）。0.12.5 为最新修复版，Parse API 与 exceljs 调用兼容。
+  # 范围化 selector 只升 0.10.x 线，不影响 electron-builder 已用的 0.12.5。
+  'unzipper@0.10.14': '0.12.5'
   # Vite 5（website/vitepress）唯一的 esbuild 旧线；0.21.5 命中公告，升到 0.25.0 修复版。
   'esbuild@0.21.5': '0.25.0'
   # @modelcontextprotocol/server-filesystem 的 glob 13.0.6 命中 14.0.5 以下公告；

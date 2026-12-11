@@ -315,6 +315,11 @@
       "file": "pnpm-workspace.yaml",
       "pattern": "^\\s+'protobufjs@7\\.6\\.5': '7\\.6\\.6'\\s*$",
       "reason": "GHSA-vr58/85hq 修复版 protobufjs 7.6.6（经 @google/genai→pi-ai 引入，精确 selector 只升 7.6.5 线）"
+    },
+    {
+      "file": "pnpm-workspace.yaml",
+      "pattern": "^\\s+'unzipper@0\\.10\\.14': '0\\.12\\.5'\\s*$",
+      "reason": "GHSA-2756 Zip Slip 修复版 unzipper 0.12.5（经 exceljs 引入且运行时可达，范围化 selector 只升 0.10 线）"
     }
   ]
 }
