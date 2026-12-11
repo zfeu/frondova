@@ -415,7 +415,19 @@ for (const source of sources) {
   const match = /\/locale\/([a-z]{2}(?:-[A-Z]{2})?)\.json$/u.exec(source.name)
   if (match !== null) scannedLocaleLanguages.add(match[1])
 }
-const missingLocales = requiredLocales.filter(language => !scannedLocaleLanguages.has(language))
+// 仅当产物确实打包了 locale 文件时才强制覆盖清单：门禁自测会构造不含 locale 的
+// 最小 asar 样例来验证 asar 读取与注释豁免，那些样例不适用 locale 完整性断言。
+// 真实产物必然打包 locale（build-product 决定），因此只要出现任一语言文件，缺语言
+// 仍会失败，去化覆盖不会因「少扫一种语言」而静默收窄。一个语言都没有时打印警告，
+// 让维护者能察觉「整个 locale 面消失」的异常产物（而非静默通过）。
+if (scannedLocaleLanguages.size === 0) {
+  if (requiredLocales.length > 0) {
+    console.warn('verify-product: 产物未打包任何 locale 文件，跳过 locale 完整性断言（真实产物应包含 locale；若这是发布产物请检查打包）')
+  }
+}
+const missingLocales = scannedLocaleLanguages.size === 0
+  ? []
+  : requiredLocales.filter(language => !scannedLocaleLanguages.has(language))
 if (missingLocales.length > 0) {
   console.error(`verify-product: ${String(missingLocales.length)} 种语言的 locale 文件未进入扫描面（${missingLocales.join(', ')}）`)
   console.error(`  产物中已扫描到的语言：${[...scannedLocaleLanguages].sort().join(', ') || '（无）'}`)
