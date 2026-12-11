@@ -87,5 +87,15 @@
         "kind": "internal-identifier"
       }
     }
+  ],
+  "requiredLocales": [
+    "de",
+    "en",
+    "es",
+    "fr",
+    "ja",
+    "pt",
+    "ru",
+    "zh"
   ]
 }

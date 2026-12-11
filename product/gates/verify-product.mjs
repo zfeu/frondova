@@ -104,9 +104,14 @@ function guardProblems(entry, label, problems) {
       problems.push(`${label}：disabled-row guard 缺 id`)
       return
     }
-    const patch = readEvidence('product', 'composition', 'cordis.patch.yml')
-    const disabled = patch !== undefined
-      && new RegExp(`-\\s*id:\\s*${guard.id}\\s*\\n\\s*disabled:\\s*true`, 'u').test(patch)
+    // UI 专属官方行由 brand 层关闭、core 官方行由 composition 关闭；守卫须同时看
+    // 两个产品补丁，否则行搬家后会把「仍被关闭」误判成「豁免失效」。
+    const patches = [
+      readEvidence('product', 'composition', 'cordis.patch.yml'),
+      readEvidence('product', 'brand', 'cordis.patch.yml'),
+    ]
+    const disabled = patches.some(patch => patch !== undefined
+      && new RegExp(`-\\s*id:\\s*${guard.id}\\s*\\n\\s*disabled:\\s*true`, 'u').test(patch))
     if (!disabled) problems.push(`${label}：对应官方行 ${guard.id} 已不再处于 disabled 状态，豁免必须失效`)
   }
   if (guard.kind === 'welcome-ack') {
@@ -126,11 +131,17 @@ function guardProblems(entry, label, problems) {
       problems.push(`${label}：桌面壳不再注入 DSH_CLIENT_TITLE，上游回退文案会直接可见，豁免必须失效`)
     }
   }
-  // internal-identifier：豁免的前提是携带该标识符的官方行仍被组合层关闭；
-  // 行被重新启用后 serviceName 会真的发给遥测端点，豁免必须失效。
+  // internal-identifier：豁免的前提是携带该标识符的官方行仍被产品层关闭；
+  // 行被重新启用后 serviceName 会真的发给遥测端点，豁免必须失效。该行属 UI 形态，
+  // 由 brand 层关闭；守卫同时看 composition 与 brand，避免行搬家后误判。
   if (guard.kind === 'internal-identifier') {
-    const patch = readEvidence('product', 'composition', 'cordis.patch.yml')
-    if (patch === undefined || !/-\s*id:\s*desktop-product-telemetry\s*\n\s*disabled:\s*true/u.test(patch)) {
+    const patches = [
+      readEvidence('product', 'composition', 'cordis.patch.yml'),
+      readEvidence('product', 'brand', 'cordis.patch.yml'),
+    ]
+    const disabled = patches.some(patch => patch !== undefined
+      && /-\s*id:\s*desktop-product-telemetry\s*\n\s*disabled:\s*true/u.test(patch))
+    if (!disabled) {
       problems.push(`${label}：desktop-product-telemetry 行未处于 disabled 状态，serviceName 会随遥测发出，豁免必须失效`)
     }
   }
@@ -393,6 +404,24 @@ for (const source of sources) {
 
 const { accepted, violations, used: acceptedUsed } = matchAcceptedHits(hits, policy.acceptedHits)
 const stale = staleWaivers(policy.acceptedHits, acceptedUsed, sources.map(source => source.name))
+
+// 多语言逐项断言：locale 目录里每个语言文件都必须进入扫描面并参与禁用词检查。
+// 这防止「某个 locale 文件缺失/未被收集器扫到」时品牌文案从扫描面静默消失——
+// 只有整体计数无法发现「少扫了一种语言」。要求清单由 policy.requiredLocales 给出；
+// 产物里实际出现的 locale 语言必须覆盖该清单（缺失即失败），且每个都必须被收集到。
+const requiredLocales = Array.isArray(policy.requiredLocales) ? policy.requiredLocales : []
+const scannedLocaleLanguages = new Set()
+for (const source of sources) {
+  const match = /\/locale\/([a-z]{2}(?:-[A-Z]{2})?)\.json$/u.exec(source.name)
+  if (match !== null) scannedLocaleLanguages.add(match[1])
+}
+const missingLocales = requiredLocales.filter(language => !scannedLocaleLanguages.has(language))
+if (missingLocales.length > 0) {
+  console.error(`verify-product: ${String(missingLocales.length)} 种语言的 locale 文件未进入扫描面（${missingLocales.join(', ')}）`)
+  console.error(`  产物中已扫描到的语言：${[...scannedLocaleLanguages].sort().join(', ') || '（无）'}`)
+  console.error('  处理方式：确认该语言的 locale 文件被打包且落在 uiSurface 的 /locale/ 前缀内；缺语言说明去化覆盖不全。')
+  process.exit(1)
+}
 
 // 已接受命中只报告不拦截：登记册条目本身成为审计面（理由随版本演进复核）。
 for (const { hit, entry } of accepted) {

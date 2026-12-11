@@ -2681,6 +2681,15 @@
       "reviewBy": "2027-05-24",
       "category": "product",
       "removalCondition": "上游在 .gitignore 提供等效的凭据忽略规则后，删除本改动"
+    },
+    {
+      "path": "packages/experimental/inspector/tests/workspace-prefetch.host.spec.ts",
+      "reason": "上游 inspector 测试断言根 package.json 的 postinstall 与 vite 版本为上游原值；本发行版在产品层合法追加 pre-push 守卫安装（allowlist: package.json）并把 vite 钉到 8.2.4 供应链修复版（pins.json），断言随之放宽为接受产品层的这两个合法值，仍拒绝 DevTools prefetch 与 webpack 依赖",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "build",
+      "removalCondition": "上游测试改用产品层可配置的 hook/版本断言，或本发行版不再追加 postinstall 步骤/钉 vite 时删除本改动"
     }
   ]
 }

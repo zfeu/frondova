@@ -1,19 +1,17 @@
-# 元多叶产品组合层：关闭官方专属行 + 必要的网络露出面覆盖。
-# 本文件作为独立 bundle 追加在 dsh-base / dsh-web-app 之后，按 id 覆盖生效。
+# 元多叶产品组合层（core）：关闭官方专属行 + 必要的网络露出面覆盖。
+# 本文件作为独立 bundle 追加在 dsh-base 之后，按 id 覆盖生效。
 # 原则：只禁用/覆盖必要行，不删除；上游包保持完整，便于跟随升级。
-
-# ── 官方品牌占位：侧栏标识、品牌名与首页鲸鱼框由自有品牌插件接管 ────────────
-- id: ui-brand-official
-  disabled: true
+#
+# 范围：本文件只含「所有 base-backed profile（web/headless/sdk/acp）都具备的行」。
+# web/desktop 专属的 UI 露出面（侧栏标识、账号页、产品遥测、开发者上下文）在
+# @frondova/dsh-brand 的 patch 内处理——brand 只注入有 UI 的 web/desktop，因此
+# 无 UI 的 headless/sdk/acp 不会对这些不存在的行发 patch 而触发 "entry not found"。
+# sdk-minimal 不应用 dsh-base，刻意保持上游最小化示例，不注入本组合层。
 
 # ── 官方账号体系：产品不提供官方账号登录 ──────────────────────────────────
 - id: deepseek-account
   disabled: true
 - id: llm-deepseek-account
-  disabled: true
-- id: ui-settings-account
-  disabled: true
-- id: ui-account-notifications
   disabled: true
 
 # ── 官方模型路由：出厂不内置任何厂商，用户自行在「设置 → 模型」配置 ──────
@@ -35,7 +33,7 @@
   config:
     userAgent: Frondova
 
-# ── 官方遥测与官方格式回放 ──────────────────────────────────────────────
+# ── 官方遥测与官方格式回放（base-backed profile 均含这些行）───────────────
 - id: otel
   disabled: true
 - id: session-telemetry-otel
@@ -43,17 +41,6 @@
 - id: session-log-deepseek
   disabled: true
 - id: plugin-package-inventory-deepseek
-  disabled: true
-# 桌面产品遥测：桌面 profile 条件行（上游只在 desktop 启用），显式关闭避免依赖缺失「碰巧断路」。
-- id: desktop-product-telemetry
-  disabled: true
-- id: product-analytics
-  disabled: true
-# ── 上游开发者上下文：向会话注入 DeepSeek Harness checkout 与 Web GUI 说明 ──
-# 上游给自家仓库开发者用的上下文插件（随 base bundle 进桌面 profile），产品没有
-# 上游 checkout，纯上游名泄漏进对话上下文（0.1.23 实装会话自述实证）。关闭后
-# 会话仍能正常引用工作目录与 Web GUI 地址（working-directory/host 上下文不受影响）。
-- id: harness-dev-context
   disabled: true
 
 # ── 会话身份开场白：系统提示词第一句的产品名 ──────────────────────────────

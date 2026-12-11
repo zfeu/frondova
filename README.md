@@ -17,7 +17,7 @@ Official desktop installers are provided for Windows x64 only. The table records
 | Platform | Status |
 |---|---|
 | Windows 10 22H2 x64 (build 19045) | Verified |
-| Windows 11 x64 | Not verified yet |
+| Windows 11 x64 (build 26300, 26H2) | Verified (runtime + interactive installer: UI, install, launch, and uninstall) |
 | Windows Server, Windows arm64, macOS, Linux desktop | Not supported |
 
 The `windows-2022` CI runner is a packaging and build-verification environment, not a Windows 11 client support statement. Current binaries are unsigned developer previews.
