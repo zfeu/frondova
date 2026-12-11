@@ -39,11 +39,12 @@ const { values } = parseArgs({
   options: {
     version: { type: 'string' },
     changelog: { type: 'string' },
+    scopes: { type: 'string' },
   },
 })
 
 if (values.version === undefined) {
-  console.error('用法: node product/release/verify-release-notes.mjs --version <版本> [--changelog CHANGELOG.md]')
+  console.error('用法: node product/release/verify-release-notes.mjs --version <版本> [--changelog CHANGELOG.md] [--scopes a,b,c]')
   process.exit(1)
 }
 const version = values.version
@@ -120,7 +121,20 @@ function compareVersions(a, b) {
 
 const { previous, records } = releaseRange()
 
-if (records.length > 0) {
+// `--scopes` 让调用方显式声明区间应覆盖的分组，替代从 git 历史推导。测试用它在
+// 浅克隆（CI 默认 fetch-depth: 1，无 tag）等拿不到真实区间的环境里保持自包含；
+// 显式提供时也不再做「照抄提交标题」检查（那需要真实提交标题）。
+const explicitScopes = values.scopes === undefined
+  ? null
+  : new Set(values.scopes.split(',').map(scope => scope.trim()).filter(Boolean))
+
+if (explicitScopes !== null) {
+  // 每个显式分组都必须在正文出现。
+  const missing = [...explicitScopes].filter(scope => !section.includes(`**${scope}**`))
+  if (missing.length > 0) {
+    failures.push(`正文漏掉变更分组：${missing.join('、')}（--scopes 显式声明）`)
+  }
+} else if (records.length > 0) {
   // 4. 不得照抄提交标题原文。
   const copied = records.filter(subject => section.includes(subject))
   if (copied.length > 0) {

@@ -44,6 +44,30 @@ jobs:
           FRONDOVA_CI_LOG_DIR: ${{ runner.temp }}/frondova-ci
         run: node product/release/ci-local.mjs gates --public
 
+  # Release-tooling unit tests (version gate, feed trust, changelog, stable
+  # candidate, waiver matching, workspace hygiene, locale/asar scanning). These
+  # are platform-neutral Node/child-process checks, so they run on Linux; the
+  # job asserts the collected count so a filter that matches nothing cannot pass.
+  product-suite:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
+      - name: Enable corepack
+        run: corepack enable
+      - name: Install dependencies
+        run: corepack pnpm install --frozen-lockfile
+      - name: Product release tests
+        run: corepack pnpm exec vitest run product/release/tests --reporter=default --reporter=json --outputFile="${{ runner.temp }}/product-suite.json"
+      # A green run proves nothing if the filter collected no files; assert the
+      # real inventory count and zero failures before this job can pass.
+      - name: Assert the product inventory ran
+        run: |
+          node -e "const r=JSON.parse(require('fs').readFileSync(process.argv[1],'utf8'));const total=r.numTotalTests??0;const failed=r.numFailedTests??0;console.log('product-suite tests='+total+' failed='+failed);if(failed!==0){process.exit(1)};if(total<45){console.error('product suite collected too few tests');process.exit(1)}" "${{ runner.temp }}/product-suite.json"
+
   windows-platform:
     runs-on: windows-2022
     timeout-minutes: 30
