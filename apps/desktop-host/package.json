@@ -23,6 +23,7 @@
     "@deepseek-ai/dsh-deepseek-account": "workspace:*",
     "@deepseek-ai/dsh-workspace": "workspace:*",
     "@deepseek-ai/dsh-plugin-manager": "workspace:*",
+    "@deepseek-ai/dsh-official-bundles": "workspace:*",
     "@frondova/dsh-brand": "workspace:*",
     "@frondova/dsh-composition": "workspace:*"
   },

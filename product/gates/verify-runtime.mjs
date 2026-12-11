@@ -359,6 +359,86 @@ try {
     if (UPSTREAM_BRAND.test(cliBoot.html)) failures.push('随附 CLI Web 启动图仍含上游完整品牌名')
     if (UPSTREAM_BRAND.test(cliBoot.stderr)) failures.push('随附 CLI Web 宿主 stderr 仍含上游完整品牌名')
   }
+
+  // 无 UI 形态（headless/sdk/acp）：随附 CLI 的注入必须把会话身份改成产品名，
+  // 且官方账号/模型/遥测行关闭。这些形态没有侧栏/品牌槽，brand 层不注入，只
+  // 校验 composition 的核心行。用 --dump-config 读取生效态（不启动任务，不联网）。
+  const CORE_DISABLED_ROWS = [
+    'deepseek-account', 'llm-deepseek-account',
+    'llm-deepseek', 'deepseek-llm-api-extensions',
+    'web-search-deepseek', 'web-deepseek-api',
+    'otel', 'session-telemetry-otel', 'session-log-deepseek',
+    'plugin-package-inventory-deepseek',
+  ]
+  for (const surface of ['headless', 'sdk', 'acp']) {
+    let surfaceOutput
+    try {
+      surfaceOutput = execFileSync(executable, ['--expose-internals', cli, '--profile', surface, '--dump-config'], {
+        env: { ...hostEnvironment(home), DSH_CLIENT_TITLE: '元多叶' },
+        encoding: 'utf8',
+        maxBuffer: 16 * 1024 * 1024,
+        timeout: 60_000,
+        windowsHide: true,
+      })
+    } catch (error) {
+      failures.push(`随附 CLI ${surface} --dump-config 探针失败：${error instanceof Error ? error.message.split('\n')[0] : String(error)}`)
+      continue
+    }
+    if (UPSTREAM_BRAND.test(surfaceOutput)) failures.push(`随附 CLI ${surface} 组合仍含上游完整品牌名`)
+    const surfaceRows = new Map()
+    const lines = surfaceOutput.split('\n')
+    for (let index = 0; index < lines.length; index++) {
+      const match = /^- id:\s*(\S+)\s*$/u.exec(lines[index])
+      if (match === null) continue
+      const block = []
+      for (let cursor = index; cursor < lines.length; cursor++) {
+        if (cursor > index && /^- id:\s*/u.test(lines[cursor])) break
+        if (!/^\s*#/u.test(lines[cursor])) block.push(lines[cursor])
+      }
+      surfaceRows.set(match[1], block.join('\n'))
+    }
+    const surfacePrompt = surfaceRows.get('system-prompt')
+    if (surfacePrompt === undefined) {
+      failures.push(`随附 CLI ${surface} 缺少 system-prompt 行（会话身份无法产品化）`)
+    } else {
+      const persona = /personaPrefix:\s*(.+)/u.exec(surfacePrompt)?.[1] ?? ''
+      if (!persona.trim().replace(/^['"]|['"]$/gu, '').includes('元多叶')) {
+        failures.push(`随附 CLI ${surface} 的 personaPrefix 未携带产品名（身份会退回上游名）`)
+      }
+      if (!/includeHarnessIdentity:\s*false/u.test(surfacePrompt)) {
+        failures.push(`随附 CLI ${surface} 的 includeHarnessIdentity 未关闭（上游固定身份段会回潮）`)
+      }
+    }
+    for (const id of CORE_DISABLED_ROWS) {
+      const block = surfaceRows.get(id)
+      if (block === undefined) {
+        failures.push(`随附 CLI ${surface} 缺少 ${id} 行（上游可能改名/移除，需同步组合补丁与本断言）`)
+      } else if (!/disabled:\s*true/u.test(block)) {
+        failures.push(`随附 CLI ${surface} 的 ${id} 仍启用（官方能力未关闭）`)
+      }
+    }
+  }
+
+  // sdk-minimal 是刻意保留的极简 SDK 示例：它不挂载 dsh-base，身份由 SDK 调用方经
+  // DSH_SYSTEM_PROMPT 定制。产品层不注入它（不追加 composition/brand），因此它必须
+  // 保持中性——既不回潮上游完整品牌名，也不被误注入产品身份。这条断言锁住该边界：
+  // 若未来有人把它纳入产品化或它回潮上游品牌，门禁即失败。
+  let minimalOutput
+  try {
+    minimalOutput = execFileSync(executable, ['--expose-internals', cli, '--profile', 'sdk-minimal', '--dump-config'], {
+      env: { ...hostEnvironment(home), DSH_CLIENT_TITLE: '元多叶' },
+      encoding: 'utf8',
+      maxBuffer: 16 * 1024 * 1024,
+      timeout: 60_000,
+      windowsHide: true,
+    })
+  } catch (error) {
+    failures.push(`随附 CLI sdk-minimal --dump-config 探针失败：${error instanceof Error ? error.message.split('\n')[0] : String(error)}`)
+  }
+  if (minimalOutput !== undefined) {
+    if (UPSTREAM_BRAND.test(minimalOutput)) failures.push('sdk-minimal 组合仍含上游完整品牌名（极简 SDK 示例应保持中性，不得回潮上游品牌）')
+    if (minimalOutput.includes('元多叶')) failures.push('sdk-minimal 组合含产品身份（极简 SDK 示例不应被注入产品层；身份由 DSH_SYSTEM_PROMPT 定制）')
+  }
   const logHits = logBrandHits(home)
   if (logHits.length > 0) failures.push(`运行时日志仍含上游完整品牌名：${logHits.join(', ')}`)
 
@@ -369,8 +449,8 @@ try {
   }
 
   console.log(`verify-runtime: 通过（配置导出 ${output.split('\n').length} 行；`
-
-    + '自有品牌进入浏览器启动图与随附 CLI 帮助文案，官方占位、账号、模型与遥测行均已关闭）')
+    + '自有品牌进入浏览器启动图与随附 CLI 帮助文案，官方占位、账号、模型与遥测行均已关闭；'
+    + 'headless/sdk/acp 会话身份与官方行关闭已校验；sdk-minimal 保持中性）')
 } finally {
   rmSync(home, { recursive: true, force: true })
 }

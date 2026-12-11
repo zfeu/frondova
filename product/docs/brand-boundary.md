@@ -47,6 +47,13 @@ AI）在改动产品露出面、插件或上游文件之前，先按本文件分
    （如更新源）在接入前不得对外宣称已完成。
 3. 去化命中分两类：可达面必须修；确证不可达的惰性文案才可进 `acceptedHits`，
    并带理由、责任人、复核日期。到期未复核即失败。
+4. 形态总账：上游提供 5 个 profile（`web`/`headless`/`sdk`/`acp`/`sdk-minimal`）加 1 个
+   桌面壳，共 6 种可启动形态。产品化其中 5 种：桌面、web、headless、sdk、acp——它们注入
+   `@frondova/dsh-composition`（UI 形态再加 `@frondova/dsh-brand`），会话身份与会话可见的
+   官方行随之去化。`sdk-minimal` 是刻意保留的中性极简 SDK 示例：不挂载 `dsh-base`，身份由
+   SDK 调用方经 `DSH_SYSTEM_PROMPT` 定制，产品层不注入它；它必须保持中性（不出现上游完整
+   品牌名、也不出现产品身份），由 `verify-runtime` 断言锁定。把它纳入产品化或让它回潮上游
+   品牌都会让该门禁失败。
 
 ## 3. 必须原生（标识符冻结）
 

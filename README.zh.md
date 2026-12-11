@@ -17,7 +17,7 @@
 | 平台 | 状态 |
 |---|---|
 | Windows 10 22H2 x64（build 19045） | 已验证 |
-| Windows 11 x64 | 尚未验证 |
+| Windows 11 x64（build 26300，26H2） | 已验证（运行时 + 交互式安装器：界面、安装、启动、卸载） |
 | Windows Server、Windows arm64、macOS、Linux 桌面 | 不在支持范围 |
 
 `windows-2022` CI 是打包与构建验证环境，不是 Windows 11 客户端支持声明。当前二进制是 unsigned developer preview。
