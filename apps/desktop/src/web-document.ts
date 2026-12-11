@@ -33,6 +33,8 @@ function contentSecurityPolicy(nonce: string): string {
     "frame-src 'self' blob: data: about:",
     "object-src 'none'",
     "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
   ].join('; ')
 }
 
