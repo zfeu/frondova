@@ -2,7 +2,7 @@
 
 English | [中文](user-guide.zh.md)
 
-This guide is for **users** of Frondova (元多叶): installing it, first launch, configuring models,running tasks, and installing plugins. Frondova is built on the upstream DSH engine; engine-level technical details live in [Engine documentation (upstream)](#upstream-engine-docs) at the end. This guide covers only the Frondova layer.
+This guide is for **users** of Frondova (元多叶): installing it, first launch, configuring models, running tasks, and installing plugins. Frondova is built on the upstream DSH engine; engine-level technical details live in [Engine documentation (upstream)](#upstream-engine-docs) at the end. This guide covers only the Frondova layer.
 
 ## 1. Install
 
@@ -44,7 +44,7 @@ Start a session and send a task, for example:
 
 > Summarize this repository and identify its main packages.
 
-The agent can read and edit workspace files, run commands, delegate subtasks, and maintain a plan.Before operations that need approval under the active permission policy, the UI asks you first.
+The agent can read and edit workspace files, run commands, delegate subtasks, and maintain a plan. Before operations that need approval under the active permission policy, the UI asks you first.
 
 ## 6. Install plugins
 

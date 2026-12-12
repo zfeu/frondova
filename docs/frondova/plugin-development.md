@@ -4,7 +4,7 @@ English | [中文](plugin-development.zh.md)
 
 This guide explains how to develop a **distributable standalone plugin** for Frondova (元多叶): a plugin that users install, uninstall, enable, and disable independently and that appears on the Plugins page — not a built-in static card.
 
-Frondova's plugin runtime, loader, and package format are identical to the upstream DSH engine(native, not forked). This guide adds only the **Frondova layer** conventions for naming, packaging,and publishing. For engine-level plugin mechanics (`apply(ctx)`, lifecycle, services, events,config), see [Engine documentation](#engine-docs) at the end — that is the authoritative reference.
+Frondova's plugin runtime, loader, and package format are identical to the upstream DSH engine (native, not forked). This guide adds only the **Frondova layer** conventions for naming, packaging, and publishing. For engine-level plugin mechanics (`apply (ctx)`, lifecycle, services, events, config), see [Engine documentation](#engine-docs) at the end — that is the authoritative reference.
 
 ## 1. Two kinds of plugins
 
@@ -19,7 +19,7 @@ Built-in plugins are part of the product (plugin manager, loader, gateway, web s
 
 ## 2. What a plugin is
 
-A Cordis plugin is a module that named-exports an `apply` function. When Cordis loads it, it calls`apply` with a **context** `ctx`; the plugin registers everything it contributes (tools, services,events, commands, UI) through `ctx`. Registration is an effect and is undone on unload.
+A Cordis plugin is a module that named-exports an `apply` function. When Cordis loads it, it calls`apply` with a **context** `ctx`; the plugin registers everything it contributes (tools, services, events, commands, UI) through `ctx`. Registration is an effect and is undone on unload.
 
 ```ts
 import type { Context } from '@deepseek-ai/cordis'

@@ -3,7 +3,7 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write docs/frondova/user-guide.md
 /frondova-user-guide:
-  en: c90886b1f3dbba3f
+  en: 3bbbd1271920cf64
   zh: fb1eacfda0406c14
 /frondova-user-guide/1-install:
   en: a897901e83fbc97d
@@ -18,7 +18,7 @@
   en: c472158c406c75af
   zh: d53fcbde108b6b63
 /frondova-user-guide/5-run-a-task:
-  en: 6128934273d1e147
+  en: fd54ac63e1989d78
   zh: 216a949c54578362
 /frondova-user-guide/6-install-plugins:
   en: efa30b2846b7c319
