@@ -98,6 +98,12 @@ jobs:
         run: |
           branch="sync/upstream-${{ steps.newer.outputs.latest }}"
           echo "branch=$branch" >> "$GITHUB_OUTPUT"
+          # The upstream tag object lives only in the bare mirror, not in this
+          # checkout's history (the public tree shares the upstream commit as an
+          # additional parent, not the tag). Fetch the tag from the mirror into
+          # this repository before merging, or `git merge <sha>` reports
+          # "not something we can merge".
+          git fetch upstream "refs/tags/${{ steps.newer.outputs.latest }}:refs/tags/${{ steps.newer.outputs.latest }}"
           git fetch origin main
           git checkout -B "$branch" origin/main
           if git merge --no-commit --no-ff '${{ steps.newer.outputs.commit }}'; then
