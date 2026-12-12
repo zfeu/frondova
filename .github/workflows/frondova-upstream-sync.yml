@@ -109,9 +109,45 @@ jobs:
           if git merge --no-commit --no-ff '${{ steps.newer.outputs.commit }}'; then
             echo "conflict=false" >> "$GITHUB_OUTPUT"
           else
-            git merge --abort || true
+            # Keep the conflicted working tree so it can be uploaded for offline
+            # resolution; do not abort yet.
             echo "conflict=true" >> "$GITHUB_OUTPUT"
           fi
+      - name: Upload conflicted merge state
+        if: steps.newer.outputs.skip == 'false' && steps.merge.outputs.conflict == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: upstream-merge-conflict-${{ steps.newer.outputs.latest }}
+          if-no-files-found: ignore
+          path: |
+            .git/MERGE_HEAD
+            .git/MERGE_MSG
+            .git/MERGE_MODE
+          # The full conflicted tree is captured by the diff below.
+      - name: Capture conflict report
+        if: steps.newer.outputs.skip == 'false' && steps.merge.outputs.conflict == 'true'
+        run: |
+          git status --porcelain > "$RUNNER_TEMP/conflict-status.txt" || true
+          git diff --name-only --diff-filter=U > "$RUNNER_TEMP/conflict-files.txt" || true
+          # Per-file unified diff including conflict markers for every unmerged path.
+          : > "$RUNNER_TEMP/conflict.diff"
+          while IFS= read -r path; do
+            printf '===== %s =====\n' "$path" >> "$RUNNER_TEMP/conflict.diff"
+            git diff -- "$path" >> "$RUNNER_TEMP/conflict.diff" 2>&1 || true
+          done < "$RUNNER_TEMP/conflict-files.txt"
+      - name: Upload conflict report
+        if: steps.newer.outputs.skip == 'false' && steps.merge.outputs.conflict == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: upstream-conflict-report-${{ steps.newer.outputs.latest }}
+          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/conflict-status.txt
+            ${{ runner.temp }}/conflict-files.txt
+            ${{ runner.temp }}/conflict.diff
+      - name: Abort conflicted merge
+        if: steps.newer.outputs.skip == 'false' && steps.merge.outputs.conflict == 'true'
+        run: git merge --abort || true
       - name: Install deps and run fast gates
         if: steps.newer.outputs.skip == 'false' && steps.merge.outputs.conflict == 'false'
         run: |
