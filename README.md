@@ -76,6 +76,23 @@ See [product/docs/maintenance.md](product/docs/maintenance.md) for local checks,
 
 The public history contains the reviewed product commits and the official upstream tag attached as an additional parent. Synchronization follows `.github/workflows/frondova-upstream-sync.yml`; private history is never imported. Report Frondova issues to this repository. Report upstream engine issues to the upstream project only when they reproduce in unmodified DSH.
 
+## Documentation
+
+Frondova documentation covers the product layer; engine documentation is upstream and linked as-is.
+
+**Frondova**
+
+- [User guide](docs/frondova/user-guide.md): install, first launch, models, plugins, uninstall.
+- [Plugin development](docs/frondova/plugin-development.md): build a distributable standalone plugin and publish it to a market.
+- [Security](SECURITY.md) and [Safety](SAFETY.md).
+
+**Engine (upstream)**
+
+The upstream engine's user and developer documentation is included verbatim and updated with upstream syncs; Frondova does not modify it. `DSH` there refers to the engine.
+
+- [Web UI guide](docs/user/guide/index.md) · [Models](docs/user/guide/providers.md) · [Plugin market](docs/user/guide/plugin-market.md) · [Network proxy](docs/user/guide/network-proxy.md)
+- [Developer tutorial](docs/cordis-tutorial/index.md) · [Your first plugin](docs/user/develop/basic/index.md) · [Cordis primer](docs/cordis-primer.md)
+
 ## Repository layout
 
 | Path | Role |

@@ -1,0 +1,37 @@
+# Bilingual-pair consistency record for user-guide.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/frondova/user-guide.md
+/frondova-user-guide:
+  en: c90886b1f3dbba3f
+  zh: fb1eacfda0406c14
+/frondova-user-guide/1-install:
+  en: a897901e83fbc97d
+  zh: fba1ddef1f7667a4
+/frondova-user-guide/2-first-launch:
+  en: 145b19e3704c3d06
+  zh: ab41d6ec06550c87
+/frondova-user-guide/3-choose-a-workspace:
+  en: 01c0498a9cb57ee2
+  zh: 955e7d7a2f79f514
+/frondova-user-guide/4-configure-models:
+  en: c472158c406c75af
+  zh: d53fcbde108b6b63
+/frondova-user-guide/5-run-a-task:
+  en: 6128934273d1e147
+  zh: 216a949c54578362
+/frondova-user-guide/6-install-plugins:
+  en: efa30b2846b7c319
+  zh: 0eab9f8523105f28
+/frondova-user-guide/7-uninstall:
+  en: e2db1b2069077949
+  zh: 64cd8d3b1613ff89
+/frondova-user-guide/8-data-and-configuration-locations:
+  en: 021019471edcb395
+  zh: a9199a7cebc598cc
+/frondova-user-guide/engine-documentation-upstream:
+  en: 5a660e7738667e2b
+  zh: eb00448810300f36
+/frondova-user-guide/9-reporting-issues:
+  en: 372f1a69aa4a914c
+  zh: e02f0751d41b5653

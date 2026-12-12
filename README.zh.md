@@ -76,6 +76,23 @@ pnpm run typecheck
 
 公开历史包含经审查的产品提交，并以附加父提交接入官方上游 tag；私有历史永不导入。同步流程见 `.github/workflows/frondova-upstream-sync.yml`。元多叶的问题请提交到本仓库；上游引擎问题只有在未修改的 DSH 中可复现时，才提交给上游项目。
 
+## 文档
+
+元多叶文档覆盖产品层；引擎文档属上游，原样链接。
+
+**元多叶**
+
+- [用户指南](docs/frondova/user-guide.zh.md)：安装、首次启动、模型、插件、卸载。
+- [插件开发](docs/frondova/plugin-development.zh.md)：开发可分发的独立插件并发布到市场。
+- [安全](SECURITY.md)与[安全须知](SAFETY.zh.md)。
+
+**引擎（上游）**
+
+上游引擎的用户与开发者文档原样收录、随上游同步更新，元多叶不修改其内容；其中的 `DSH` 指引擎本身。
+
+- [Web 界面指南](docs/user/guide/index.zh.md) · [模型配置](docs/user/guide/providers.zh.md) · [插件市场](docs/user/guide/plugin-market.zh.md) · [网络代理](docs/user/guide/network-proxy.zh.md)
+- [开发者教程](docs/cordis-tutorial/index.zh.md) · [第一个插件](docs/user/develop/basic/index.zh.md) · [Cordis 入门](docs/cordis-primer.zh.md)
+
 ## 仓库结构
 
 | 路径 | 作用 |

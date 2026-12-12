@@ -2744,6 +2744,60 @@
       "reviewBy": "2027-05-24",
       "category": "build",
       "removalCondition": "上游测试改用产品层可配置的 hook/版本断言，或本发行版不再追加 postinstall 步骤/钉 vite 时删除本改动"
+    },
+    {
+      "path": "docs/frondova/user-guide.md",
+      "reason": "产品层用户文档（元多叶视角）：用户指南/插件开发指南；上游引擎文档保持原样、仅链接并标注归属（Linux 发行版模式）",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-06-12",
+      "category": "product",
+      "removalCondition": "上游提供产品层用户文档机制后，删除本改动"
+    },
+    {
+      "path": "docs/frondova/user-guide.zh.md",
+      "reason": "产品层用户文档（元多叶视角）：用户指南/插件开发指南；上游引擎文档保持原样、仅链接并标注归属（Linux 发行版模式）",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-06-12",
+      "category": "product",
+      "removalCondition": "上游提供产品层用户文档机制后，删除本改动"
+    },
+    {
+      "path": "docs/frondova/user-guide.i18n.yaml",
+      "reason": "产品层用户文档（元多叶视角）：用户指南/插件开发指南；上游引擎文档保持原样、仅链接并标注归属（Linux 发行版模式）",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-06-12",
+      "category": "product",
+      "removalCondition": "上游提供产品层用户文档机制后，删除本改动"
+    },
+    {
+      "path": "docs/frondova/plugin-development.md",
+      "reason": "产品层用户文档（元多叶视角）：用户指南/插件开发指南；上游引擎文档保持原样、仅链接并标注归属（Linux 发行版模式）",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-06-12",
+      "category": "product",
+      "removalCondition": "上游提供产品层用户文档机制后，删除本改动"
+    },
+    {
+      "path": "docs/frondova/plugin-development.zh.md",
+      "reason": "产品层用户文档（元多叶视角）：用户指南/插件开发指南；上游引擎文档保持原样、仅链接并标注归属（Linux 发行版模式）",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-06-12",
+      "category": "product",
+      "removalCondition": "上游提供产品层用户文档机制后，删除本改动"
+    },
+    {
+      "path": "docs/frondova/plugin-development.i18n.yaml",
+      "reason": "产品层用户文档（元多叶视角）：用户指南/插件开发指南；上游引擎文档保持原样、仅链接并标注归属（Linux 发行版模式）",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-06-12",
+      "category": "product",
+      "removalCondition": "上游提供产品层用户文档机制后，删除本改动"
     }
   ]
 }

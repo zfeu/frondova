@@ -1,0 +1,34 @@
+# Bilingual-pair consistency record for plugin-development.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/frondova/plugin-development.md
+/frondova-plugin-development-guide:
+  en: ee51d553f5abc34e
+  zh: b09aab28d9ce5a7b
+/frondova-plugin-development-guide/1-two-kinds-of-plugins:
+  en: 1d711a00651e5a54
+  zh: b6641cae0d8f82e7
+/frondova-plugin-development-guide/2-what-a-plugin-is:
+  en: d0aea69532482e60
+  zh: bb64197e172bef16
+/frondova-plugin-development-guide/3-register-a-tool-minimal-working-example:
+  en: cf08c33b9c5daecb
+  zh: 0ab829b4e6926053
+/frondova-plugin-development-guide/4-make-it-a-distributable-bundle:
+  en: 413b5f44384761ca
+  zh: af1b5db28ac292e2
+/frondova-plugin-development-guide/5-naming-and-ownership-conventions:
+  en: c245ca85de54121b
+  zh: dba0188eae0223df
+/frondova-plugin-development-guide/6-verify-locally:
+  en: 639d44323de80f0a
+  zh: 1fe530d58801acbd
+/frondova-plugin-development-guide/7-publish-and-enter-the-market:
+  en: c3d4b44cbea307f5
+  zh: a9439015ad733c45
+/frondova-plugin-development-guide/8-compatibility:
+  en: b916d232fb08e12c
+  zh: e77fe9d5ca358442
+/frondova-plugin-development-guide/engine-documentation-upstream:
+  en: ad9c1d62a9c8dcaa
+  zh: 5f1178b8b700cc68
