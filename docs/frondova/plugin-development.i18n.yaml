@@ -3,13 +3,13 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write docs/frondova/plugin-development.md
 /frondova-plugin-development-guide:
-  en: ee51d553f5abc34e
+  en: 1766a0eaa7c2d05e
   zh: b09aab28d9ce5a7b
 /frondova-plugin-development-guide/1-two-kinds-of-plugins:
   en: 1d711a00651e5a54
   zh: b6641cae0d8f82e7
 /frondova-plugin-development-guide/2-what-a-plugin-is:
-  en: d0aea69532482e60
+  en: 62f69558954fa2a5
   zh: bb64197e172bef16
 /frondova-plugin-development-guide/3-register-a-tool-minimal-working-example:
   en: cf08c33b9c5daecb
