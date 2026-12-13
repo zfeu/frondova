@@ -316,13 +316,25 @@ function collect(root, out = []) {
  */
 function readAsar(archive) {
   const bytes = readFileSync(archive)
+  // asar 头部是 Pickle：u32@0=4、u32@4=头部总长、u32@8=body 长、u32@12=JSON 字节数；
+  // JSON 精确位于 [16, 16+jsonLength)，其后按 4 字节对齐补齐 NUL。用长度字段定界，
+  // 而不是 indexOf('{')/lastIndexOf('}') 猜边界——后者在头部之后的填充或内容含 '}'
+  // 时会越过真实 JSON 末尾（rc.1 产物实测：JSON.parse 报错并把整段头部倾倒到 stderr，
+  // 撑爆 CI 侧 spawnSync 缓冲导致 ENOBUFS）。
   const headerSize = bytes.readUInt32LE(4)
-  // 头部 JSON 位于 [12, 8 + headerSize)，尾部按 4 字节对齐补齐 NUL，按大括号裁剪后再解析。
-  const region = bytes.subarray(12, 8 + headerSize).toString('utf8')
-  const start = region.indexOf('{')
-  const end = region.lastIndexOf('}')
-  if (start < 0 || end < start) throw new Error(`verify-product: ${archive} has no asar header`)
-  const header = JSON.parse(region.slice(start, end + 1))
+  const jsonLength = bytes.readUInt32LE(12)
+  const headerEnd = 16 + jsonLength
+  if (jsonLength <= 0 || headerEnd > bytes.length) {
+    throw new Error(`verify-product: ${archive} has an invalid asar header length (${String(jsonLength)})`)
+  }
+  let header
+  try {
+    header = JSON.parse(bytes.toString('utf8', 16, headerEnd))
+  } catch (error) {
+    // 绝不把整段头部拼进错误信息：它可能上兆字节，会撑爆调用方缓冲并淹没日志。
+    const detail = error instanceof Error ? error.message.slice(0, 200) : String(error)
+    throw new Error(`verify-product: ${archive} has an unparseable asar header (${detail})`)
+  }
   const base = 8 + headerSize
   const unpackedRoot = `${archive}.unpacked`
   const out = []

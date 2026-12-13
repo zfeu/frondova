@@ -154,4 +154,40 @@ describe('verify-product comment handling', () => {
     expect((await scan('// DeepSeek Harness\n')).status).toBe(0)
     expect((await scan('/*\n * DeepSeek Harness\n */\n')).status).toBe(0)
   })
+
+  it('parses the asar header by its declared JSON length, not brace matching', async () => {
+    // 回归：旧实现用 indexOf('{')/lastIndexOf('}') 在 [12, 8+headerSize) 区间猜 JSON 边界。
+    // 头部 JSON 之后若出现 '}'（对齐填充/后续字段），猜出的区间越过真实 JSON 末尾，
+    // JSON.parse 报错并把整段（rc.1 产物上兆字节）头部倾倒到 stderr，撑爆 CI 侧
+    // spawnSync 缓冲（ENOBUFS）。asar 的权威布局是 u32@12 = JSON 字节数、JSON 精确位于
+    // [16, 16+jsonLength)。这里手工构造一个 JSON 之后带尾随 '}' 的合法归档：
+    // 按长度解析能正确扫描，靠大括号猜边界则会把尾随 '}' 纳入而解析失败。
+    const root = mkdtempSync(join(tmpdir(), 'vp-header-'))
+    try {
+      const body = 'export const t = "DeepSeek Harness"\n'
+      const header = { files: { dsh: { files: { 'node_modules': { files: { '@deepseek-ai': { files: {
+        'dsh-client-ui-foo': { files: { lib: { files: { 'client.js': { size: Buffer.byteLength(body), offset: '0' } } } } },
+      } } } } } } } }
+      const json = Buffer.from(JSON.stringify(header), 'utf8')
+      const aligned = json.length + ((4 - (json.length % 4)) % 4)
+      const headerLength = 8 + aligned + 1 // 8 字节内层头 + 对齐 JSON + 1 字节尾随 '}'
+      const archive = Buffer.alloc(8 + headerLength + Buffer.byteLength(body))
+      archive.writeUInt32LE(4, 0) // 外层 size pickle：payload 长度
+      archive.writeUInt32LE(headerLength, 4) // 外层 payload：headerBuf 长度
+      archive.writeUInt32LE(headerLength - 4, 8) // 内层 pickle payload 长度
+      archive.writeUInt32LE(json.length, 12) // JSON 字节数（权威字段）
+      json.copy(archive, 16)
+      archive.write('}', 8 + headerLength - 1) // 尾随 '}'：旧的大括号猜测会误纳
+      archive.write(body, 8 + headerLength)
+      mkdirSync(join(root, 'artifact/resources'), { recursive: true })
+      writeFileSync(join(root, 'artifact/resources/app.asar'), archive)
+      const result = spawnSync(process.execPath, [gate, join(root, 'artifact')], { encoding: 'utf8' })
+      const output = `${result.stdout ?? ''}${result.stderr ?? ''}`
+      expect(result.status).toBe(1)
+      expect(output).toContain('dsh-client-ui-foo/lib/client.js')
+      expect(output).toContain('登记册未收录')
+    } finally {
+      rmSync(root, { recursive: true, force: true })
+    }
+  })
 })
