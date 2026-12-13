@@ -5,6 +5,7 @@ import { DESKTOP_HOST_PROTOCOL_VERSION } from '../src/host-protocol.ts'
 import { parseDesktopRelease } from '../src/release.ts'
 import type { DesktopUpdateState } from '../src/ipc.ts'
 import { DesktopUpdatePreparationError } from '../src/update-error.ts'
+import type { DesktopUpdateConfigVersion } from '../src/update-settings.ts'
 import { zh } from '../src/locale.ts'
 
 vi.mock('electron', () => ({ app: { isPackaged: false } }))
@@ -47,7 +48,7 @@ describe('desktop release metadata', () => {
 const coordinators: InstanceType<typeof DesktopUpdateCoordinator>[] = []
 afterEach(() => { for (const item of coordinators.splice(0)) item.dispose() })
 
-function fixture(channel: 'nightly' | 'stable' = 'nightly', version = '1.1.0-alpha.1', discard?: (updater: AppUpdater) => Promise<void>, verifyFeed?: (info: { version: string }, channel: 'nightly' | 'stable') => Promise<boolean>, avoidVersion?: () => string | undefined) {
+function fixture(channel: 'nightly' | 'stable' | 'develop' = 'nightly', version = '1.1.0-alpha.1', discard?: (updater: AppUpdater) => Promise<void>, verifyFeed?: (info: { version: string }, channel: 'nightly' | 'stable' | 'develop') => Promise<boolean>, avoidVersion?: () => string | undefined, feedState?: () => { readonly configVersion: DesktopUpdateConfigVersion; readonly unlocked: boolean; readonly bundledDshVersion?: string }) {
   const events = new EventEmitter()
   const checkForUpdates = vi.fn(async () => ({
     isUpdateAvailable: true,
@@ -66,7 +67,7 @@ function fixture(channel: 'nightly' | 'stable' = 'nightly', version = '1.1.0-alp
   const updater = Object.assign(events, { checkForUpdates, downloadUpdate, quitAndInstall }) as unknown as AppUpdater
   const coordinator = new DesktopUpdateCoordinator(
     (state) => { states.push(state); return state },
-    beforeRestart, updater, () => true, () => version, downloadResult, channel, discard, verifyFeed, avoidVersion,
+    beforeRestart, updater, () => true, () => version, downloadResult, channel, discard, verifyFeed, avoidVersion, feedState,
   )
   coordinators.push(coordinator)
   return { coordinator, updater, events, states, checkForUpdates, downloadUpdate, quitAndInstall, beforeRestart, downloadResult }
@@ -97,7 +98,7 @@ describe('desktop update coordinator', () => {
   })
 
   it('blocks an available update when feed signature verification fails', async () => {
-    const verifyFeed = vi.fn(async (_info: { version: string }, _channel: 'nightly' | 'stable'): Promise<boolean> => false)
+    const verifyFeed = vi.fn(async (_info: { version: string }, _channel: 'nightly' | 'stable' | 'develop'): Promise<boolean> => false)
     const f = fixture('nightly', '1.1.0-alpha.1', undefined, verifyFeed)
     const state = await f.coordinator.check()
     expect(verifyFeed).toHaveBeenCalledTimes(1)
@@ -281,7 +282,7 @@ it.each([new DesktopUpdatePreparationError('stop-failed', 'private diagnostic'),
 })
 
 
-it.each(['nightly', 'stable'] as const)('accepts newer prereleases on the selected %s channel', async (channel) => {
+it.each(['nightly', 'stable', 'develop'] as const)('accepts newer prereleases on the selected %s channel', async (channel) => {
   const f = fixture(channel, '1.0.0')
   expect(f.updater.channel).toBe(channel)
   expect(f.updater.allowPrerelease).toBe(true)
@@ -293,7 +294,7 @@ it.each(['nightly', 'stable'] as const)('accepts newer prereleases on the select
   }
 })
 
-it.each(['nightly', 'stable'] as const)('rejects older, equal and malformed versions on %s', async (channel) => {
+it.each(['nightly', 'stable', 'develop'] as const)('rejects older, equal and malformed versions on %s', async (channel) => {
   for (const version of ['0.9.0', '1.0.0-rc.1', '1.0.0', 'invalid']) {
     const f = fixture(channel, '1.0.0')
     f.checkForUpdates.mockResolvedValueOnce({ isUpdateAvailable: true, updateInfo: { version } })

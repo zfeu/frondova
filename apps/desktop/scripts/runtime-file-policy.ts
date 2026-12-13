@@ -31,6 +31,9 @@ export function desktopRuntimeFileExclusion(
   const packageParts = parts.slice(parts.lastIndexOf('node_modules') + 1)
   const nameParts = packageParts[0]?.startsWith('@') ? 2 : 1
   const name = packageParts.slice(0, nameParts).join('/')
+  if (target.platform === 'linux' && target.arch === 'x64' && ['sharp', '@img/sharp-linux-x64', '@img/sharp-libvips-linux-x64'].includes(name)) {
+    return 'replaced by the Linux Electron sharp distribution'
+  }
   const entry = packageParts.slice(nameParts).join('/')
   const payloadResource = /^(?:skills|references|assets)(?:\/|$)/u.test(entry)
     || /^lib\/devtools(?:\/|$)/u.test(entry)
