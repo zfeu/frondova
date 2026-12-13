@@ -120,7 +120,7 @@ export function directoryUninstaller(source) {
   let normalized = source.replaceAll('\r\n', '\n')
   normalized = normalized.replaceAll('"$INSTDIR$R0', '"\\\\?\\$INSTDIR$R0')
     .replaceAll('"$PLUGINSDIR\\old-install', '"\\\\?\\$PLUGINSDIR\\old-install')
-  normalized = replaceOnce(normalized, 'Function un.onInit\n', 'Var dshUninstallDirectory\nFunction un.onInit\n  StrCpy $dshUninstallDirectory $INSTDIR\n')
+  normalized = replaceOnce(normalized, 'Function un.onInit\n', 'Var dshUninstallDirectory\nVar UnDirectoryOnly\nVar UnSession\nFunction un.onInit\n  StrCpy $dshUninstallDirectory $INSTDIR\n')
   normalized = replaceOnce(normalized, '  !insertmacro initMultiUser', `  !insertmacro initMultiUser
   StrCpy $INSTDIR $dshUninstallDirectory
   \${If} \${isUpdated}
