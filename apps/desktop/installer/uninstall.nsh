@@ -4,6 +4,9 @@ Var UnTarget
 Var UnHome
 ; 1 = 用户在卸载首页保留了应用数据(默认),0 = 明确要求删除。
 Var UnKeepData
+; 上游 0.3 的 directory-installer 注入片段引用此变量（directory-only 卸载路径）；
+; 产品自绘卸载器不使用 directory-only 模式，恒为 0，注入的跳转分支不生效。
+Var UnDirectoryOnly
 
 ; The helper refuses unsafe roots, the installation and the engine home, and never descends into reparse points;
 ; a locked file leaves residue and never fails the uninstall. customCheckAppRunning extracts window-frame.dll first.
