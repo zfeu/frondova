@@ -761,6 +761,15 @@
       "removalCondition": "上游提供 unsigned 打包的等效策略开关后删除本改动"
     },
     {
+      "path": "apps/desktop/tests/retain-desktop-ci.spec.ts",
+      "reason": "用例显式固定 stable 更新通道：产品默认通道由上游 rc.1 的 stable 与首发 nightly 策略共同决定，固定后与硬编码 stable.yml/stable-mac.yml fixture 自洽，隔离于产品打包侧 nightly 注入",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "build",
+      "removalCondition": "上游用例自带通道参数或不再硬编码 stable 元数据文件名后删除本改动"
+    },
+    {
       "path": "apps/desktop-publisher/tests/desktop-auto-update-environment.spec.ts",
       "reason": "测试随去化调整：production 改用 DOWNLOAD_PROD_ORIGIN、website URL 从 env 取 origin，并断言未配置时明确失败不回落到上游域名",
       "upstreamStatus": "inappropriate",

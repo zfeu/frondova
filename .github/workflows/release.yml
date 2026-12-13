@@ -152,6 +152,8 @@ jobs:
       - name: Build Windows installer
         env:
           FRONDOVA_RELEASE_PUBLIC_KEY: ${{ vars.FRONDOVA_RELEASE_PUBLIC_KEY }}
+          # 产品首发 nightly（app-update.yml 通道与 smoke 校验一致）；stable 由 promote 工作流 7 天后提升。
+          DSH_DESKTOP_UPDATE_CHANNEL: nightly
         run: node product/release/build-windows.mjs
 
       - name: Smoke test Windows installer
