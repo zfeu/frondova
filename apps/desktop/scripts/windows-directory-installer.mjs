@@ -52,17 +52,6 @@ export function directoryInstallerExits(source) {
   return source.replaceAll(/^(\s*)Quit\s*$/gm, '$1!ifndef BUILD_UNINSTALLER\n$1Call dshCleanupDirectories\n$1!endif\n$1Quit')
 }
 
-/**
- * Preserve data but clean old registrations when replacing another installation directory.
- * @param {string} source - Pinned NSIS installUtil.nsh contents.
- * @returns {string} Helper reserving --updated for replacement at the same path.
- */
-export function directoryInstallUtil(source) {
-  return replaceOnce(source.replaceAll('\r\n', '\n'),
-    '    # always pass --updated flag - to ensure that if DELETE_APP_DATA_ON_UNINSTALL is defined, user data will be not removed\n    StrCpy $0 "$0 --updated"',
-    '    # /KEEP_APP_DATA retains data during relocation; old path registrations must be removed.\n    ${if} $installationDir == $INSTDIR\n      StrCpy $0 "$0 --updated"\n    ${endif}')
-}
-
 /** Install the build-only NSIS adapter without replacing electron-builder's signed bootstrap path. */
 
 /**
@@ -100,8 +89,7 @@ export function installWindowsDirectoryInstaller() {
     let adapted = replaceOnce(source, '!include "installSection.nsh"', `!include "${section}"`)
     for (const helper of ['allowOnlyOneInstallerInstance.nsh', 'installUtil.nsh']) {
       const path = join(directory, helper)
-      const original = await readFile(join(templates, 'include', helper), 'utf8')
-      await writeFile(path, directoryInstallerExits(helper === 'installUtil.nsh' ? directoryInstallUtil(original) : original))
+      await writeFile(path, directoryInstallerExits(await readFile(join(templates, 'include', helper), 'utf8')))
       adapted = replaceOnce(adapted, `!include "${helper}"`, `!include "${path}"`)
     }
     const uninstaller = join(directory, 'uninstaller.nsh')
@@ -112,40 +100,20 @@ export function installWindowsDirectoryInstaller() {
 }
 
 /**
- * Retain the original uninstall directory and bypass shared cleanup for directory-only removal.
+ * Keep user-data removal in the native helper, which refuses unsafe roots and never follows links.
+ *
+ * 产品自绘卸载器（apps/desktop/installer/uninstall.nsh + window-frame.dll 的 UninstallRemoveData）
+ * 不使用上游 0.3 新增的 directory-only 卸载/UninstallNote 报告/FinishCleanup 路径；这些注入片段
+ * 依赖上游 uninstall.nsh 的 UnSession/UnDirectoryOnly/un.FinishCleanup，产品模板没有，会让 makensis
+ * 报未知变量/未定义函数。因此卸载器只做与 rc.5 一致的改动：去掉内置数据删除段（数据由原生 helper 处理）
+ * 并给 RMDir 加长路径前缀。
  * @param {string} source - Pinned upstream uninstaller source.
- * @returns {string} Uninstaller with long-path removal, native data cleanup, and upgrade rollback; updated-mode ownership mismatches exit with code 2.
+ * @returns {string} Uninstaller with long-path application removal and no upstream RMDir data removal.
  */
 export function directoryUninstaller(source) {
-  let normalized = source.replaceAll('\r\n', '\n')
-  normalized = normalized.replaceAll('"$INSTDIR$R0', '"\\\\?\\$INSTDIR$R0')
-    .replaceAll('"$PLUGINSDIR\\old-install', '"\\\\?\\$PLUGINSDIR\\old-install')
-  normalized = replaceOnce(normalized, 'Function un.onInit\n', 'Var dshUninstallDirectory\nVar UnDirectoryOnly\nVar UnSession\nFunction un.onInit\n  StrCpy $dshUninstallDirectory $INSTDIR\n')
-  normalized = replaceOnce(normalized, '  !insertmacro initMultiUser', `  !insertmacro initMultiUser
-  StrCpy $INSTDIR $dshUninstallDirectory
-  \${If} \${isUpdated}
-    ReadRegStr $R0 SHELL_CONTEXT "\${INSTALL_REGISTRY_KEY}" InstallLocation
-    GetFullPathName $R0 "$R0\\."
-    GetFullPathName $R1 "$INSTDIR\\."
-    \${If} $R0 != $R1
-      SetErrorLevel 2
-      Quit
-    \${EndIf}
-  \${EndIf}`)
-  const payloadStart = normalized.indexOf('  # delete the installed files\n')
-  const payloadEnd = normalized.indexOf('  ${ifNot} ${isKeepShortcuts}', payloadStart)
-  if (payloadStart < 0 || payloadEnd < 0) throw new Error('NSIS uninstaller payload template changed')
-  normalized = normalized.slice(0, payloadStart) + '  ${If} ${isUpdated}\n'
-    + normalized.slice(payloadStart, payloadEnd) + '  ${EndIf}\n'
-    + '  ${If} $UnDirectoryOnly == 1\n    Goto dshUninstallFinished\n  ${EndIf}\n'
-    + normalized.slice(payloadEnd)
-  normalized = replaceOnce(normalized, '  !ifdef ONE_CLICK\n    !insertmacro quitSuccess',
-    'dshUninstallFinished:\n  Call un.FinishCleanup\n  !ifdef ONE_CLICK\n    !insertmacro quitSuccess')
+  const normalized = source.replaceAll('\r\n', '\n')
   const start = normalized.indexOf('  Var /GLOBAL isDeleteAppData\n')
   const end = normalized.indexOf('  DeleteRegKey SHELL_CONTEXT "${UNINSTALL_REGISTRY_KEY}"', start)
   if (start < 0 || end < 0) throw new Error('NSIS uninstaller data removal template changed')
-  normalized = normalized.slice(0, start) + normalized.slice(end)
-  normalized = normalized.replaceAll(/^(\s*)(DeleteRegKey SHELL_CONTEXT "[^"]+"|Delete "\$old(?:Desktop|StartMenu)Link")$/gm, (_, indent, operation) =>
-    `${indent}ClearErrors\n${indent}${operation}\n${indent}\${If} \${Errors}\n${indent}  \${IfNot} \${isUpdated}\n${indent}    System::Call '$PLUGINSDIR\\window-frame.dll::UninstallNote(p $UnSession, w "[unverified] ${operation.replaceAll('"', '')}") ?c'\n${indent}  \${EndIf}\n${indent}\${EndIf}`)
-  return replaceOnce(normalized, 'RMDir /r $INSTDIR', 'RMDir /r "\\\\?\\$INSTDIR"')
+  return replaceOnce(normalized.slice(0, start) + normalized.slice(end), 'RMDir /r $INSTDIR', 'RMDir /r "\\\\?\\$INSTDIR"')
 }

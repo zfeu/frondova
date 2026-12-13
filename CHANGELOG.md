@@ -3,6 +3,19 @@
 本文件由 `product/release/changelog.mjs` 在发布时自动维护：每个版本一节，
 按提交类型分组。版本号规则见 `VERSIONING.md`。
 
+## 0.1.94（2026-12-13）
+
+对比基数：`v0.1.93` → `v0.1.94`
+
+### 修复
+
+- **desktop**：安装器不再注入上游 0.3 目录安装器针对其自身卸载脚本（`UnSession`/`UnDirectoryOnly`/`un.FinishCleanup`/`UninstallNote` 未验证报告）的卸载改写——产品自绘卸载器（window-frame.dll 的原生数据清理）不使用这条路径，注入会让 makensis 报未知变量/未定义函数而中止。卸载器保留长路径处理，数据清理仍由原生 helper 完成。
+
+### 已知边界
+
+- Windows 二进制仍为 unsigned developer preview，首次运行会有 SmartScreen 提示。
+- 平台支持范围不变：仅 Windows x64，Windows 10 22H2 与 Windows 11 已验证。
+
 ## 0.1.93（2026-12-13）
 
 对比基数：`v0.1.92` → `v0.1.93`
