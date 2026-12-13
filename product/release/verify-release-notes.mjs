@@ -98,7 +98,9 @@ function releaseRange() {
   // 后续提交漂移，让旧版本的正文校验被新提交的 scope 误判失败。tag 不存在
   // （本地预检、尚未打 tag）时才回退到 HEAD。
   const upper = names.includes(`v${version}`) ? `v${version}` : 'HEAD'
-  const log = spawnSync(GIT, ['log', `${previous}..${upper}`, '--pretty=format:%s', '--no-merges'], {
+  // --first-parent：产品发布正文只覆盖本产品第一父链的变更；同步 merge 引入的上游
+  // 5000+ 内部提交（scope 面向上游仓库）不要求出现在产品 CHANGELOG 正文。
+  const log = spawnSync(GIT, ['log', '--first-parent', `${previous}..${upper}`, '--pretty=format:%s', '--no-merges'], {
     cwd: REPO_ROOT, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024,
   })
   return { previous, records: (log.stdout ?? '').split('\n').map(line => line.trim()).filter(Boolean) }

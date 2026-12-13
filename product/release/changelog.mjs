@@ -129,7 +129,9 @@ let comparisonLabel
 let records
 if (previous !== undefined) {
   comparisonLabel = previous
-  const logArgs = ['log', `${previous}..HEAD`, '--pretty=format:%s%x09%h%x09%b%x1e', '--no-merges']
+  // --first-parent 排除同步 merge 引入的上游提交历史：产品发布说明只描述本产品第一父链上的变更，
+  // 上游 5000+ 内部提交（其标题面向上游仓库）不进入产品 CHANGELOG。
+  const logArgs = ['log', '--first-parent', `${previous}..HEAD`, '--pretty=format:%s%x09%h%x09%b%x1e', '--no-merges']
   records = git(logArgs).split('\x1e').map(item => item.trim()).filter(Boolean)
 } else {
   const base = readFallbackBase()
