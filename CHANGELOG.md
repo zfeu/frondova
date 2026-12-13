@@ -3,6 +3,19 @@
 本文件由 `product/release/changelog.mjs` 在发布时自动维护：每个版本一节，
 按提交类型分组。版本号规则见 `VERSIONING.md`。
 
+## 0.1.93（2026-12-13）
+
+对比基数：`v0.1.92` → `v0.1.93`
+
+### 修复
+
+- **desktop**：安装器补齐上游 0.3 目录安装器注入片段引用的 `UnSession` 变量声明（与 `UnDirectoryOnly` 一并），修复 Windows 安装包在 NSIS 编译阶段因「未知变量」警告被当作错误而构建失败的问题。产品自绘卸载器不使用 directory-only 模式，注入的跳转与提示分支不生效。
+
+### 已知边界
+
+- Windows 二进制仍为 unsigned developer preview，首次运行会有 SmartScreen 提示。
+- 平台支持范围不变：仅 Windows x64，Windows 10 22H2 与 Windows 11 已验证。
+
 ## 0.1.92（2026-12-13）
 
 对比基数：`v0.1.91` → `v0.1.92`
