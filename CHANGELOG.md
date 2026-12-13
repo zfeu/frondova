@@ -3,6 +3,19 @@
 本文件由 `product/release/changelog.mjs` 在发布时自动维护：每个版本一节，
 按提交类型分组。版本号规则见 `VERSIONING.md`。
 
+## 0.1.95（2026-12-13）
+
+对比基数：`v0.1.94` → `v0.1.95`
+
+### 修复
+
+- **release**：修正 Windows 安装包内置的更新通道，使其与首发的 nightly 通道一致，应用内「检查更新」可正常连通；稳定版（stable）仍按 7 天观察期后单独提升。
+
+### 已知边界
+
+- Windows 二进制仍为 unsigned developer preview，首次运行会有 SmartScreen 提示。
+- 平台支持范围不变：仅 Windows x64，Windows 10 22H2 与 Windows 11 已验证。
+
 ## 0.1.94（2026-12-13）
 
 对比基数：`v0.1.93` → `v0.1.94`
