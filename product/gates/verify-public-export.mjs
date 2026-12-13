@@ -676,7 +676,7 @@ function runSelfCheck(policy) {
   }
   try {
     const fakeHome = 'C:' + '\\Users\\' + '张三'
-    const lowercaseHome = 'c:' + '\\users\\' + 'alice'
+    const lowercaseHome = 'c:' + '\\users\\' + 'negcheckuser'
     const fakeToken = 'gh' + 'p_' + 'A'.repeat(36)
     const fakeDir = '~' + '/.frondova'
     const fakeProfileDir = '%' + 'USERPROFILE%' + '\\' + '.frondova'

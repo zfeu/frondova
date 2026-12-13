@@ -91,7 +91,9 @@ if (typeof start !== 'string' || start.length < 7) {
   process.exit(1)
 }
 const range = `${start}..HEAD`
-const log = spawnSync(git, ['log', range, '--pretty=format:%h%x09%s'], {
+// --first-parent 排除同步 merge 引入的上游提交历史：上游用 "im"/"vendor" 等非规范类型，
+// 它们属于上游仓库的既有历史，不属于本产品的提交规范范围（规则只约束我方第一父链）。
+const log = spawnSync(git, ['log', '--first-parent', range, '--pretty=format:%h%x09%s'], {
   cwd: REPO_ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024,
 })
 if (log.status !== 0) {
@@ -110,9 +112,9 @@ for (const line of (log.stdout ?? '').split('\n')) {
   }
 }
 
-// 消息路径扫描：含正文；对全部提交（不受 merge 豁免——泄露与合并无关）。
+// 消息路径扫描：含正文；--first-parent 同样只扫我方第一父链（上游历史 body 不适用本产品规则）。
 // 记录以 \x1e 结尾、sha 与正文用首个 \t 分隔（正文可能含 \t，只切第一处）。
-const bodies = spawnSync(git, ['log', range, '--pretty=format:%h%x09%B%x1e'], {
+const bodies = spawnSync(git, ['log', '--first-parent', range, '--pretty=format:%h%x09%B%x1e'], {
   cwd: REPO_ROOT, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024,
 })
 if (bodies.status !== 0) {

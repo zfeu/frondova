@@ -1,5 +1,5 @@
 {
-  "baseline": "dsh-v0.2.2-rc.5",
+  "baseline": "dsh-v0.3.0-rc.1",
   "note": "唯一允许偏离上游基线的路径清单。条目为 { path, reason, upstreamStatus, owner, reviewBy }：path 以 / 结尾表示前缀目录；reason 记录偏离原因（配合内部维护笔记与提交历史）；upstreamStatus 取值 inappropriate（自有产品层/品牌，不应上游化）或 pending（规避上游问题，上游修复后可撤或可上报）；owner 是豁免责任人，reviewBy 是复核到期日（YYYY-MM-DD），到期未复核即失败。新增偏离必须带理由/责任人/复核日期（verify-allowlist 默认严格校验，--allow-legacy-entries 仅供迁移旧格式）。运行时基线自 2026-11-15 起从 product/version.json 的 upstream.tag 自动跟随（baseline 字段仅为人工对照记录，最后一次随 2026-11-21 rc.3→rc.5 同步推进）。2026-11-23 清理：删除 3 条零偏离陈旧条目（apps/cli/package.json、apps/desktop/electron-builder.config.mjs、root package.json），并把仅尾行空白差异的 deepseek-chat-import/mount.ts 还原基线后除名——清单只保留真实偏离。2026-11-24 增补：116 条全部补 owner/reviewBy（pending 2027-02-24，inappropriate 2027-05-24）。2026-11-24 CSP 方案 A：新增 9 条 host/webserver/client/desktop 的 CSP 响应头与 nonce 改动（条目数以 allow.length 现场为准）。",
   "allow": [
     {
@@ -170,15 +170,6 @@
       "upstreamStatus": "inappropriate",
       "owner": "frondova-product",
       "reviewBy": "2027-05-24",
-      "category": "defect",
-      "removalCondition": "上游修复该缺陷（或升级到已修复版本）后，删除本改动"
-    },
-    {
-      "path": "THIRD_PARTY_NOTICES.md",
-      "reason": "重新基线：@modelcontextprotocol/client 钉到 2.3.0（GHSA 修复版）后其声明许可证为 Apache-2.0（原 MIT），生成器如实更新；上游同步后需重跑 gen-third-party-notices",
-      "upstreamStatus": "pending",
-      "owner": "frondova-product",
-      "reviewBy": "2027-02-24",
       "category": "defect",
       "removalCondition": "上游修复该缺陷（或升级到已修复版本）后，删除本改动"
     },
@@ -354,7 +345,7 @@
       "removalCondition": "上游提供等效的构建期开关，或生成器自动覆盖该生成物后，删除本改动"
     },
     {
-      "path": "apps/desktop/scripts/desktop-auto-update-environment.d.mts",
+      "path": "apps/desktop-publisher/src/desktop-auto-update-environment.d.mts",
       "reason": "更新源去化的类型面同步：desktopWebsiteInstallerUrl 增加 env 参数、新增 resolveDesktopAutoUpdateEnabled 声明",
       "upstreamStatus": "inappropriate",
       "owner": "frondova-product",
@@ -363,7 +354,7 @@
       "removalCondition": "随平铺 feed 补丁一并删除"
     },
     {
-      "path": "apps/desktop/scripts/desktop-auto-update-environment.mjs",
+      "path": "apps/desktop-publisher/src/desktop-auto-update-environment.mjs",
       "reason": "更新源去化：production 不再硬编码上游 download.deepseek.com，改由 DOWNLOAD_PROD_ORIGIN 提供唯一真源（未配置即失败，无回落路径）",
       "upstreamStatus": "inappropriate",
       "owner": "frondova-product",
@@ -381,7 +372,7 @@
       "removalCondition": "随 unsigned 生成 feed 的补丁一并删除"
     },
     {
-      "path": "apps/desktop/scripts/desktop-publish-config.ts",
+      "path": "apps/desktop-publisher/src/desktop-publish-config.ts",
       "reason": "发布配置去化：production 校验不再绑定上游固定 origin，只要求 origin 与 GitHub App 配置",
       "upstreamStatus": "inappropriate",
       "owner": "frondova-product",
@@ -770,7 +761,7 @@
       "removalCondition": "上游提供 unsigned 打包的等效策略开关后删除本改动"
     },
     {
-      "path": "apps/desktop/tests/desktop-auto-update-environment.spec.ts",
+      "path": "apps/desktop-publisher/tests/desktop-auto-update-environment.spec.ts",
       "reason": "测试随去化调整：production 改用 DOWNLOAD_PROD_ORIGIN、website URL 从 env 取 origin，并断言未配置时明确失败不回落到上游域名",
       "upstreamStatus": "inappropriate",
       "owner": "frondova-product",
@@ -1149,33 +1140,6 @@
       "removalCondition": "上游把该露出层字符串/资源改为可配置或可由产品外部注入后，删除本改动"
     },
     {
-      "path": "packages/client/ui-settings-plugin-inventory/src/client/PluginInventorySettingsTab.tsx",
-      "reason": "去化副作用：把\"出厂停用且无预设提供\"的系统行折叠进「已停用的插件」子组，避免关了 16 条官方行后插件列表全是停用项",
-      "upstreamStatus": "inappropriate",
-      "owner": "frondova-product",
-      "reviewBy": "2027-05-24",
-      "category": "product",
-      "removalCondition": "上游把该露出层字符串/资源改为可配置或可由产品外部注入后，删除本改动"
-    },
-    {
-      "path": "packages/client/ui-settings-plugin-inventory/src/client/locales.ts",
-      "reason": "去化副作用：已停用的插件分组标题八语言 + 西语误译修正（Discapacitado→Desactivado）",
-      "upstreamStatus": "inappropriate",
-      "owner": "frondova-product",
-      "reviewBy": "2027-05-24",
-      "category": "product",
-      "removalCondition": "上游把该露出层字符串/资源改为可配置或可由产品外部注入后，删除本改动"
-    },
-    {
-      "path": "packages/client/ui-settings-plugin-inventory/tests/components.client.spec.tsx",
-      "reason": "去化副作用：已停用的插件分组的渲染与搜索行为测试",
-      "upstreamStatus": "inappropriate",
-      "owner": "frondova-product",
-      "reviewBy": "2027-05-24",
-      "category": "product",
-      "removalCondition": "上游把该露出层字符串/资源改为可配置或可由产品外部注入后，删除本改动"
-    },
-    {
       "path": "packages/experimental/inspector/scripts/devtools/vite.ts",
       "reason": "发布卫生：devtools 构建的 .css.js 虚拟模块 id 改用相对路径，并剥离 Rolldown //#region 注释，避免构建机绝对路径/pnpm 依赖布局泄漏进随包 devtools",
       "upstreamStatus": "inappropriate",
@@ -1363,16 +1327,6 @@
       "securityPatch": true
     },
     {
-      "path": "packages/experimental/subagent-oar/package.json",
-      "reason": "供应链漏洞修复钉死（undici 8.12.2）",
-      "upstreamStatus": "pending",
-      "owner": "frondova-product",
-      "reviewBy": "2027-02-24",
-      "category": "defect",
-      "removalCondition": "上游把 undici 升到 >= 8.12.2 后删除本钉死",
-      "securityPatch": true
-    },
-    {
       "path": "packages/extensions/ui-cordis/src/client/locales.ts",
       "reason": "运行态西语文案修正（corriendo→en ejecución）",
       "upstreamStatus": "pending",
@@ -1501,26 +1455,6 @@
       "securityPatch": true
     },
     {
-      "path": "packages/util/http-proxy/package.json",
-      "reason": "供应链漏洞修复钉死（undici 8.12.2）",
-      "upstreamStatus": "pending",
-      "owner": "frondova-product",
-      "reviewBy": "2027-02-24",
-      "category": "defect",
-      "removalCondition": "上游把 undici 升到 >= 8.12.2 后删除本钉死",
-      "securityPatch": true
-    },
-    {
-      "path": "packages/web/web-fetch-http/package.json",
-      "reason": "供应链漏洞修复钉死（undici 8.12.2）",
-      "upstreamStatus": "pending",
-      "owner": "frondova-product",
-      "reviewBy": "2027-02-24",
-      "category": "defect",
-      "removalCondition": "上游把 undici 升到 >= 8.12.2 后删除本钉死",
-      "securityPatch": true
-    },
-    {
       "path": "pnpm-lock.yaml",
       "reason": "锁定产品工作区与供应链 overrides 的解析结果",
       "upstreamStatus": "inappropriate",
@@ -1611,7 +1545,7 @@
       "removalCondition": "CSP 补丁撤销后重跑生成器即回到上游原文；上游原生提供 CSP 时同样删除本条目"
     },
     {
-      "path": "packages/extensions/tool-cordis/src/api-catalog.ts",
+      "path": "packages/extensions/cordis-host-runner/src/api-catalog.ts",
       "category": "build",
       "upstreamStatus": "inappropriate",
       "owner": "frondova-product",
@@ -1656,7 +1590,7 @@
       "removalCondition": "上游把生产 origin 作为显式函数参数/配置传入后，删除本改动"
     },
     {
-      "path": "apps/desktop/scripts/desktop-website-installer.ts",
+      "path": "apps/desktop-publisher/src/desktop-website-installer.ts",
       "category": "defect",
       "upstreamStatus": "inappropriate",
       "owner": "frondova-product",
@@ -1674,7 +1608,7 @@
       "removalCondition": "上游统一生产 origin 的传递方式（不再由各调用点重建环境）后，删除本改动"
     },
     {
-      "path": "apps/desktop/scripts/publish-desktop-rollout-ci.ts",
+      "path": "apps/desktop-publisher/src/publish-desktop-rollout-ci.ts",
       "category": "defect",
       "upstreamStatus": "inappropriate",
       "owner": "frondova-product",
@@ -1683,7 +1617,7 @@
       "removalCondition": "上游统一生产 origin 的传递方式（不再由各调用点重建环境）后，删除本改动"
     },
     {
-      "path": "apps/desktop/scripts/publish-website-ci.ts",
+      "path": "apps/desktop-publisher/src/publish-website-ci.ts",
       "category": "defect",
       "upstreamStatus": "inappropriate",
       "owner": "frondova-product",
@@ -1746,7 +1680,7 @@
       "removalCondition": "上游提供等价的 origin 注入契约后，删除本改动"
     },
     {
-      "path": "apps/desktop/tests/desktop-website-installer.spec.ts",
+      "path": "apps/desktop-publisher/tests/desktop-website-installer.spec.ts",
       "category": "build",
       "upstreamStatus": "inappropriate",
       "owner": "frondova-product",
@@ -1755,7 +1689,7 @@
       "removalCondition": "上游提供等价的 origin 注入契约后，删除本改动"
     },
     {
-      "path": "apps/desktop/tests/publish-website-ci.spec.ts",
+      "path": "apps/desktop-publisher/tests/publish-website-ci.spec.ts",
       "category": "build",
       "upstreamStatus": "inappropriate",
       "owner": "frondova-product",
@@ -2034,7 +1968,7 @@
       "removalCondition": "上游将插件市场生成器迁移到 tar >= 8 后删除本改动"
     },
     {
-      "path": "packages/experimental/action-cards/src/index.ts",
+      "path": "packages/interaction/action-cards/src/index.ts",
       "reason": "Typert/TypeScript 在 2-CPU CI 上对 type-only zod 导入解析不稳定（type symbol unknown）；改用命名空间 z.ZodType 保持同一类型，规避别名符号解析",
       "upstreamStatus": "pending",
       "owner": "frondova-product",
@@ -2160,15 +2094,6 @@
       "removalCondition": "上游提供等效产品门面机制后删除本改动"
     },
     {
-      "path": "packages/experimental/client-ui-cot-translation/src/index.ts",
-      "reason": "移除失效的 oxlint-disable 注释（prefer-promise-reject-errors 已不再触发），无行为变化",
-      "upstreamStatus": "pending",
-      "owner": "frondova-product",
-      "reviewBy": "2027-05-24",
-      "category": "product",
-      "removalCondition": "上游同步移除该失效注释后删除本改动"
-    },
-    {
       "path": "scripts/safe-unzip.ts",
       "reason": "以 yauzl 3.4.0 实现安全 ZIP 解压，替代无修复版的 extract-zip；拒绝绝对/.. 路径、忽略 symlink、拒绝特殊文件与重复覆盖、保留 Unix 权限",
       "upstreamStatus": "pending",
@@ -2271,16 +2196,6 @@
       "reviewBy": "2027-05-24",
       "category": "build",
       "removalCondition": "上游提供等效发布流水线后删除本改动"
-    },
-    {
-      "path": ".github/review-ownership/README.md",
-      "reason": "Python SDK 最低版本提升到 3.11（Pillow 13 要求）",
-      "upstreamStatus": "pending",
-      "owner": "frondova-product",
-      "reviewBy": "2027-02-24",
-      "category": "defect",
-      "removalCondition": "上游将 Python 最低版本提升到 >=3.11 后删除本改动",
-      "securityPatch": true
     },
     {
       "path": "docs/user/guide/python-sdk.md",
@@ -2566,15 +2481,6 @@
       "removalCondition": "上游提供跨平台版本资格门禁后删除本改动"
     },
     {
-      "path": "apps/desktop/tests/updates/electron-updater/verified-versions.json",
-      "reason": "Windows 原生资格记录更新到实际发布的 Electron 44.11.5；macOS 记录保留待原生资格",
-      "upstreamStatus": "inappropriate",
-      "owner": "frondova-product",
-      "reviewBy": "2027-05-24",
-      "category": "product",
-      "removalCondition": "上游更新对应的平台资格记录后删除本改动"
-    },
-    {
       "path": "apps/desktop/tests/updates/electron-updater/versions.test.mjs",
       "reason": "负向控制同步为按当前平台校验，避免 Windows CI 误判 macOS 记录",
       "upstreamStatus": "inappropriate",
@@ -2798,6 +2704,96 @@
       "reviewBy": "2027-06-12",
       "category": "product",
       "removalCondition": "上游提供产品层用户文档机制后，删除本改动"
+    },
+    {
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "path": "apps/desktop-publisher/tests/expected/website-purge-accepted.md",
+      "reason": "去化测试快照：官网清理示例改用非上游示例域",
+      "category": "build",
+      "removalCondition": "上游测试快照不再硬编码上游域名后删除"
+    },
+    {
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "path": "apps/desktop-publisher/tests/expected/website-purge-unconfirmed.md",
+      "reason": "去化测试快照：官网清理示例改用非上游示例域",
+      "category": "build",
+      "removalCondition": "上游测试快照不再硬编码上游域名后删除"
+    },
+    {
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "path": "apps/desktop/scripts/desktop-build-paths.mjs",
+      "reason": "unpackedDesktopPaths 从 package.json 读 productName，去掉硬编码上游名",
+      "category": "debrand",
+      "removalCondition": "上游该辅助函数改为读 productName 后删除"
+    },
+    {
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "path": "packages/bundle/sdk-preset/presets/standard.patch.yml",
+      "reason": "sdk-preset 生成物：随源声明重建（gen-sdk-preset-patches）",
+      "category": "build",
+      "removalCondition": "生成物与上游一致时删除"
+    },
+    {
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "path": "packages/bundle/sdk-preset/presets/ptc.patch.yml",
+      "reason": "sdk-preset 生成物：随源声明重建（gen-sdk-preset-patches）",
+      "category": "build",
+      "removalCondition": "生成物与上游一致时删除"
+    },
+    {
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "path": "packages/bundle/sdk-preset/presets/cordis.patch.yml",
+      "reason": "sdk-preset 生成物：随源声明重建（gen-sdk-preset-patches）",
+      "category": "build",
+      "removalCondition": "生成物与上游一致时删除"
+    },
+    {
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "path": "packages/connector/upstream-skills/src/archive.ts",
+      "reason": "tar 8.0.5 安全钉与上游新包 tar 7 API 不兼容：重写为 tar 8 Parser 范式（收集流→gunzip→Parser 事件循环），保留全部路径校验/大小/去重",
+      "category": "defect",
+      "removalCondition": "上游改用 tar 8 API 或降级钉后删除"
+    },
+    {
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "path": "packages/connector/upstream-skills/tests/harness.ts",
+      "reason": "tar 8 适配：header.block（Uint8Array）经 Buffer.from 转 Buffer",
+      "category": "defect",
+      "removalCondition": "上游测试适配 tar 8 后删除"
+    },
+    {
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "path": "apps/desktop/tests/desktop-publication-preflight.spec.ts",
+      "reason": "去化测试适配：production 场景补 DOWNLOAD_PROD_ORIGIN（产品更新源唯一真源），desktopPublicationSummary 传 env",
+      "category": "build",
+      "removalCondition": "上游测试改为不依赖固定域名后删除"
+    },
+    {
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "path": "apps/desktop/tests/desktop-rollback.spec.ts",
+      "reason": "去化测试适配：production 场景补 DOWNLOAD_PROD_ORIGIN（产品更新源唯一真源）",
+      "category": "build",
+      "removalCondition": "上游测试改为不依赖固定域名后删除"
     }
   ]
 }
