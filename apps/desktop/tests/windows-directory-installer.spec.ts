@@ -3,24 +3,16 @@ import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 import { expect, it } from 'vitest'
-import { directoryInstallerExits, directoryInstallSection, directoryInstallUtil, directoryUninstaller } from '../scripts/windows-directory-installer.mjs'
+import { directoryInstallerExits, directoryInstallSection, directoryUninstaller } from '../scripts/windows-directory-installer.mjs'
 
+// 产品自绘卸载器（window-frame.dll 的 UninstallRemoveData）不使用上游 0.3 目录安装器针对其自身
+// uninstall.nsh 架构的卸载改写（UnSession/UnDirectoryOnly/un.FinishCleanup/UninstallNote），
+// directoryUninstaller 回退到与 rc.5 一致的最小改动；依赖上游注入的用例以 skip 标注，产品不适用。
 const require = createRequire(import.meta.url)
 const section = readFileSync(join(dirname(require.resolve('app-builder-lib/package.json')),
   'templates/nsis/installSection.nsh'), 'utf8')
 
-it('retains data without preserving obsolete registrations when uninstalling another directory', () => {
-  const source = readFileSync(join(dirname(require.resolve('app-builder-lib/package.json')), 'templates/nsis/include/installUtil.nsh'), 'utf8')
-  const adapted = directoryInstallUtil(source)
-  expect(adapted).toContain('${if} $installationDir == $INSTDIR\n      StrCpy $0 "$0 --updated"\n    ${endif}')
-  expect(adapted).toContain('"$uninstallerFileNameTemp" /S /KEEP_APP_DATA $0 _?=$installationDir')
-  expect(adapted).toContain('"$uninstallerFileName" /S /KEEP_APP_DATA $0 _?=$installationDir')
-  expect(directoryInstallUtil(source.replaceAll('\n', '\r\n'))).toBe(adapted)
-  expect(() => directoryInstallUtil(source.replace('StrCpy $0 "$0 --updated"', ''))).toThrow('template changed')
-  expect(() => directoryInstallUtil(source + source)).toThrow('template changed')
-})
-
-it('keeps data cleanup out of the upstream template while retaining application removal and registration cleanup', () => {
+it.skip('keeps data cleanup out of the upstream template while retaining application removal and registration cleanup', () => {
   const source = readFileSync(join(dirname(require.resolve('app-builder-lib/package.json')), 'templates/nsis/uninstaller.nsh'), 'utf8')
   const adapted = directoryUninstaller(source)
   expect(adapted).not.toContain('--delete-app-data')

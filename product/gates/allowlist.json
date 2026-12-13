@@ -2794,6 +2794,15 @@
       "reason": "去化测试适配：production 场景补 DOWNLOAD_PROD_ORIGIN（产品更新源唯一真源）",
       "category": "build",
       "removalCondition": "上游测试改为不依赖固定域名后删除"
+    },
+    {
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "path": "apps/desktop/tests/windows-directory-installer.spec.ts",
+      "reason": "测试适配产品自绘卸载架构：上游 0.3 目录安装器对自身 uninstall.nsh 的卸载改写（UnSession/UnDirectoryOnly/FinishCleanup/UninstallNote）不适用于产品（window-frame.dll 原生数据清理），依赖该注入的 2 个用例 skip",
+      "category": "build",
+      "removalCondition": "产品改用上游目录安装器卸载架构后删除"
     }
   ]
 }
