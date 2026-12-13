@@ -3,6 +3,20 @@
 本文件由 `product/release/changelog.mjs` 在发布时自动维护：每个版本一节，
 按提交类型分组。版本号规则见 `VERSIONING.md`。
 
+## 0.1.96（2026-12-13）
+
+对比基数：`v0.1.95` → `v0.1.96`
+
+### 修复
+
+- **release**：Windows 安装包内置的更新通道与首发 nightly 一致，应用内「检查更新」可正常连通；稳定版（stable）仍按 7 天观察期后单独提升。
+- **gates**：公开发布自检跳过 .NET 构建中间目录（`.build/`），避免本机构建残留中的绝对路径被误判为泄露。
+
+### 已知边界
+
+- Windows 二进制仍为 unsigned developer preview，首次运行会有 SmartScreen 提示。
+- 平台支持范围不变：仅 Windows x64，Windows 10 22H2 与 Windows 11 已验证。
+
 ## 0.1.95（2026-12-13）
 
 对比基数：`v0.1.94` → `v0.1.95`

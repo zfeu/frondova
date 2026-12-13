@@ -214,6 +214,7 @@
       ".git",
       "node_modules",
       ".desktop-build",
+      ".build",
       "lib",
       "dist",
       "build"
