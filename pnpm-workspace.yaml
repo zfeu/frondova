@@ -96,6 +96,13 @@ overrides:
   # katex 0.16.47 仅由 mermaid 的 markdown 链路带入，统一到已锁定的 0.18.7。
   'dompurify@<3.5.0': '3.5.0'
   'katex@0.16.47': '0.18.7'
+  # 供应链漏洞修复（2026-12-14，上游 0.3 依赖带入的新公告）。fast-uri / minimatch 为补丁级
+  # 抬升；file-type 由上游 vendor/fetch-file 运行时依赖（^20.4.1）带入，20.x 线无修复版，
+  # 21.3.2 保留 fileTypeFromStream API（fetch-file 唯一用法）、Node≥20、ESM，故范围化抬升到
+  # 已修复的 21.3.x；fetch-file 的 node.spec 覆盖真实嗅探以复核。
+  'fast-uri@<3.1.9': '3.1.9'
+  'minimatch@11.0.9': '11.0.10'
+  'file-type@<21.3.2': '21.3.4'
 
 peerDependencyRules:
   allowedVersions:

@@ -362,6 +362,21 @@
       "file": "pnpm-workspace.yaml",
       "pattern": "^\\s+'undici@\\^8': '8\\.12\\.4'\\s*$",
       "reason": "上游 rc.1 引入：undici 8.x 线固定到 8.12.4（最新安全版）"
+    },
+    {
+      "file": "pnpm-workspace.yaml",
+      "pattern": "^\\s+'fast-uri@<3\\.1\\.9': '3\\.1\\.9'\\s*$",
+      "reason": "fast-uri <3.1.9 多条公告修复版 3.1.9（ajv 8.20 传递依赖，2026-12-14 供应链轮）"
+    },
+    {
+      "file": "pnpm-workspace.yaml",
+      "pattern": "^\\s+'minimatch@11\\.0\\.9': '11\\.0\\.10'\\s*$",
+      "reason": "minimatch 11.0.9 公告修复版 11.0.10（glob@14 传递依赖，范围化 selector）"
+    },
+    {
+      "file": "pnpm-workspace.yaml",
+      "pattern": "^\\s+'file-type@<21\\.3\\.2': '21\\.3\\.4'\\s*$",
+      "reason": "file-type 20.x 无修复版，抬升到 21.3.4（保留 fileTypeFromStream、Node≥20、ESM；vendor/fetch-file node.spec 覆盖嗅探复核）"
     }
   ]
 }
