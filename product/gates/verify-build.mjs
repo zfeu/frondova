@@ -450,9 +450,14 @@ if (existsSync(vendorRoot)) {
   for (const entry of readdirSync(vendorRoot, { withFileTypes: true })) {
     if (!entry.isDirectory()) continue
     const directory = join(vendorRoot, entry.name)
-    const license = readdirSync(directory).find(name => /^LICENSE(?:\..+)?$/iu.test(name))
-    if (license === undefined) failures.push(`vendor/${entry.name} 缺少 LICENSE（上游 MIT 归因）`)
-    else vendorLicenseCount += 1
+    const hasLicense = names => names.some(name => /^LICENSE(?:\..+)?$/iu.test(name))
+    if (hasLicense(readdirSync(directory))) { vendorLicenseCount += 1; continue }
+    // 容器目录（如上游 0.3 的 vendor/im）：顶层不直接放 LICENSE，而是由各子包各自携带。
+    // 只要存在带 LICENSE 的子目录即视为归因完整，避免把合法的多包布局误判为缺失。
+    const subdirs = readdirSync(directory, { withFileTypes: true }).filter(item => item.isDirectory())
+    const licensedSubdirs = subdirs.filter(item => hasLicense(readdirSync(join(directory, item.name))))
+    if (licensedSubdirs.length > 0) { vendorLicenseCount += 1; continue }
+    failures.push(`vendor/${entry.name} 缺少 LICENSE（上游 MIT 归因）`)
   }
 }
 
