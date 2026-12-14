@@ -2902,6 +2902,15 @@
       "reason": "补测产品去化分支：webCommand 的 surfaceName 对注入标题渲染、并把随包 ASCII 品牌 Frondova 映射为「元多叶」。产品在 startup.ts 引入这些分支（allowlist 已登记该源文件），此处补测试以维持 per-file 100% 覆盖率门槛。",
       "category": "product",
       "removalCondition": "上游原生支持产品表面名注入与品牌映射后删除本改动"
+    },
+    {
+      "upstreamStatus": "pending",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "path": "packages/client/ui-primitives/tests/markdown-math.client.spec.ts",
+      "reason": "解析工作量上界断言的环境感知：上游用自建快 runner，托管 CI runner + 覆盖率插桩使单 opener 耗时达 4.5s 超过 3s 阈值（上游在该快机器上 3s 内）。CI 环境下阈值放宽到 10s，仍远低于真实解析爆炸（分钟级），不削弱防 ReDoS 意图。",
+      "category": "defect",
+      "removalCondition": "上游把该性能上界改为按机器能力/插桩开销缩放后删除本改动"
     }
   ]
 }
