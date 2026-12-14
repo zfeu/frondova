@@ -1707,6 +1707,15 @@
       "removalCondition": "上游提供等价的 origin 注入契约后，删除本改动"
     },
     {
+      "path": "apps/desktop-publisher/tests/workflow.spec.ts",
+      "category": "build",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "reason": "该测试校验上游两阶段发布 workflow（desktop-rollout.yml / desktop-publish.yml），产品用自建单流水线 release.yml（build→gates→sign→CNB→GitHub Release→postflight）替代，两阶段 workflow 不存在，故 describe.skip 并保留文件以记录偏离。",
+      "removalCondition": "产品改用上游两阶段发布 workflow 时删除本改动"
+    },
+    {
       "path": "apps/desktop/tests/upload-target.spec.ts",
       "category": "build",
       "upstreamStatus": "inappropriate",
