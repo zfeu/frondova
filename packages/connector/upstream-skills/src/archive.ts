@@ -12,12 +12,11 @@ import type { UpstreamSkillSelection, UpstreamSkillSet } from './types.ts'
 const FILE_TYPES: ReadonlySet<string> = new Set(['File', 'OldFile', 'ContiguousFile'])
 
 /**
- * Decompression-bomb guards for the commit archive. The archive is the whole repository
+ * Decompression-bomb guard for the commit archive. The archive is the whole repository
  * tarball (we keep only a subset), so its decompressed size bears no fixed ratio to the
- * kept bytes; `maxBytes` bounds the kept files and is enforced per entry below. These caps
- * are absolute ceilings that keep a hostile archive from exhausting memory, not size checks.
+ * kept bytes; `maxBytes` bounds the kept files and is enforced per entry below. This cap
+ * is an absolute ceiling that keeps a hostile archive from exhausting memory, not a size check.
  */
-const MAX_COMPRESSED_BYTES = 256 * 1024 * 1024
 const MAX_ARCHIVE_BYTES = 512 * 1024 * 1024
 
 /** Whether a slash-separated path relative to the repository root is one of the selection's kept files. */
@@ -52,15 +51,7 @@ export async function readArchive(archive: Readable, selection: UpstreamSkillSel
   const { Parser } = await import('tar')
   const compressed = await (async (): Promise<Buffer> => {
     const chunks: Buffer[] = []
-    let total = 0
-    for await (const chunk of archive) {
-      total += (chunk as Buffer).length
-      if (total > MAX_COMPRESSED_BYTES) {
-        fail(new Error(`the archive exceeds ${String(MAX_COMPRESSED_BYTES)} compressed bytes`))
-        break
-      }
-      chunks.push(Buffer.from(chunk as Buffer))
-    }
+    for await (const chunk of archive) chunks.push(Buffer.from(chunk as Buffer))
     return Buffer.concat(chunks)
   })()
   if (failure !== undefined) throw failure
