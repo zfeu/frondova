@@ -43,7 +43,7 @@ const RELEASE_WORKFLOW = '.github/workflows/release.yml'
 const PROMOTE_WORKFLOW = '.github/workflows/promote.yml'
 
 // 1. 更新环境解析器：不得含上游域名，production 必须走 env。
-const environmentPath = 'apps/desktop/scripts/desktop-auto-update-environment.mjs'
+const environmentPath = 'apps/desktop-publisher/src/desktop-auto-update-environment.mjs'
 const environment = readText(environmentPath)
 if (UPSTREAM_DOWNLOAD_DOMAIN.test(environment)) {
   failures.push(`${environmentPath}: 仍引用上游下载域（去化回潮）`)
@@ -163,8 +163,12 @@ const builderConfig = readText('apps/desktop/scripts/electron-builder-config.mjs
 if (!builderConfig.includes('unsigned builds must omit the mandatory update policy')) {
   failures.push('apps/desktop/scripts/electron-builder-config.mjs: 缺少 unsigned 构建必须 omit policy 的硬校验')
 }
-if (!builderConfig.includes('(packagesMacOS || packagesWindows) && unsigned')) {
-  failures.push('apps/desktop/scripts/electron-builder-config.mjs: unsigned Windows 尚未 omit 强制更新策略')
+// unsigned 预览（任意平台）都必须 omit 强制更新策略：0.3 起统一写成 `unsigned ? undefined`
+// 并加显式 throw 兜底，取代旧的 `(packagesMacOS || packagesWindows) && unsigned` 条件。
+const omitPolicy = builderConfig.includes('const policy = unsigned ? undefined :')
+  || builderConfig.includes('(packagesMacOS || packagesWindows) && unsigned')
+if (!omitPolicy) {
+  failures.push('apps/desktop/scripts/electron-builder-config.mjs: unsigned 尚未 omit 强制更新策略')
 }
 
 // 4. env 示例必须记录接入点与关闭开关。
