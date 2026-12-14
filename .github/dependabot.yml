@@ -11,7 +11,14 @@ version: 2
 #
 # 不能用 `updates: []`：GitHub 对空列表不生效，2026-11-26 实测仍会开出 npm/uv/
 # github-actions 的版本更新 PR。这里用官方支持的 open-pull-requests-limit: 0 关闭版本更新；
-# 仓库设置中的 automated-security-fixes 保持关闭，只保留安全公告页面被动提示。
+# 仓库设置中的 automated-security-fixes 必须保持 disabled（2026-12-14 核对并校正：
+# 此前仓库误为 enabled，导致对上游文件开出 4 个违反非分叉原则的自动升级 PR，已关闭）。
+#
+# 供应链漏洞的正式管控路径（替代 Dependabot 自动 PR）：
+#   1. 传递依赖漏洞 → 产品层 pnpm-workspace.yaml overrides 钉到修复版（不碰上游声明）；
+#   2. 每条 override 在 product/gates/pins.json 登记理由与复核日期（verify-pins/verify-overrides 校验）；
+#   3. CI 的 verify-audit 跑 `pnpm audit --prod` 直连公告源，基线外新漏洞即红灯；
+#   4. 无法修复的告警带理由留档于 audit-baseline.json（到期复核，不静默忽略）。
 updates:
   - package-ecosystem: "npm"
     directory: "/"
