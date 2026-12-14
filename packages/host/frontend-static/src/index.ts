@@ -90,8 +90,11 @@ function bytesBody(bytes: Uint8Array): ReadableStream<Uint8Array> {
  */
 async function serveStatic(
   request: Request, distRoot: string, distIndex: string,
-  renderIndex?: (html: string, nonce: string) => string,
-  csp?: { createIndexNonce: () => string; contentSecurityPolicy: (nonce: string) => string },
+  index?: {
+    render: (html: string, nonce: string) => string
+    createNonce: () => string
+    policy: (nonce: string) => string
+  },
 ): Promise<Response> {
   const target = resolve(normalize(join(distRoot, decodeURIComponent(new URL(request.url).pathname))))
   // Traversal rejection: the target must be distRoot itself (`/`) or stay under
@@ -101,20 +104,17 @@ async function serveStatic(
   let body: string | Uint8Array<ArrayBuffer>
   let headers: Record<string, string>
   try {
-    if (renderIndex !== undefined) {
+    if (index !== undefined) {
       const html = await readFile(distIndex, 'utf8')
       request.signal.throwIfAborted()
       // Nonce and policy come from the webServer service: the webserver plugin
       // entry may not export helper values, and shipping `.ts` under
-      // node_modules breaks the packaged runtime.
-      if (csp !== undefined) {
-        const nonce = csp.createIndexNonce()
-        body = renderIndex(html, nonce)
-        headers = { 'content-type': HTML_MIME, 'content-security-policy': csp.contentSecurityPolicy(nonce) }
-      } else {
-        body = renderIndex(html, '')
-        headers = { 'content-type': HTML_MIME }
-      }
+      // node_modules breaks the packaged runtime. Bundling them with render in
+      // one optional object makes "render implies nonce and policy" a type fact,
+      // so there is no unpaired branch to cover.
+      const nonce = index.createNonce()
+      body = index.render(html, nonce)
+      headers = { 'content-type': HTML_MIME, 'content-security-policy': index.policy(nonce) }
     } else {
       body = await readFile(target)
       // Weak: gzip changes the transferred bytes.
@@ -157,9 +157,10 @@ export function apply(ctx: Context, config: Config): void {
         return ctx.webServer.renderIndex(html, pagePeer, nonce)
           .replace(/<head(?:\s[^>]*)?>/i, open => `${open}<base href="./">`)
       }
-      return serveStatic(request, distRoot, distIndex, render, {
-        createIndexNonce: () => ctx.webServer.createIndexNonce(),
-        contentSecurityPolicy: nonce => ctx.webServer.contentSecurityPolicy(nonce),
+      return serveStatic(request, distRoot, distIndex, {
+        render,
+        createNonce: () => ctx.webServer.createIndexNonce(),
+        policy: nonce => ctx.webServer.contentSecurityPolicy(nonce),
       })
     },
   }), 'frontend-static: fallback seat')

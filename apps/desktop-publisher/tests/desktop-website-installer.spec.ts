@@ -18,7 +18,7 @@ async function fixture(target: DesktopPublishRoute['target'] = 'mac-arm64') {
   roots.push(directory)
   const bytes = Buffer.from('final installer bytes')
   const route: DesktopPublishRoute = { runId: '12', attempt: '1', commit: 'a'.repeat(40), sourceRef: 'master',
-    channel: 'nightly', runnerName: 'mini', runnerLabel: 'dsh-mini', target, preset: 'production' }
+    channel: 'stable', runnerName: 'mini', runnerLabel: 'dsh-mini', target, preset: 'production' }
   const filename = `deepseek-harness-0.2.1-rc.5-${target}.${target === 'win-x64' ? 'exe' : 'dmg'}`
   await writeFile(join(directory, filename), bytes)
   const manifest: DesktopRetainedManifest = { schemaVersion: 1, source: {
@@ -59,7 +59,7 @@ it.each(['preset', 'qualification', 'attempt', 'commit', 'target', 'repository',
   if (field === 'runId') source.runId = '13'
   if (field === 'runnerName') source.runnerName = 'other'
   if (field === 'sourceRef') source.sourceRef = 'dsh-v0.2.1'
-  if (field === 'channel') source.channel = 'stable'
+  if (field === 'channel') source.channel = 'nightly'
   await expect(prepareWebsiteInstaller(f.directory, { ...f.manifest, source }, f.route, 'owner/repo', 'production-123', productionEnvironment)).rejects.toThrow('identity or production qualification mismatch')
 })
 

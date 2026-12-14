@@ -22,4 +22,10 @@ DSH_CLIENT_TITLE="${DSH_CLIENT_TITLE:-Frondova}"
 export DSH_CLIENT_TITLE
 DSH_WORKSPACE_BRAND_DIRECTORY="${DSH_WORKSPACE_BRAND_DIRECTORY:-frondova}"
 export DSH_WORKSPACE_BRAND_DIRECTORY
-ELECTRON_RUN_AS_NODE=1 exec "$resources/../MacOS/Frondova" --expose-internals "$resources/app.asar/dsh/node_modules/@deepseek-ai/dsh-desktop-host/lib/cli.js" "$@"
+# The installed Electron binary sits beside the app bundle on macOS and beside the
+# resources directory on Linux; resolve it per platform (upstream keys this on uname).
+case "$(uname -s)" in
+  Linux) executable="$resources/../frondova" ;;
+  *) executable="$resources/../MacOS/Frondova" ;;
+esac
+ELECTRON_RUN_AS_NODE=1 exec "$executable" --expose-internals "$resources/app.asar/dsh/node_modules/@deepseek-ai/dsh-desktop-host/lib/cli.js" "$@"

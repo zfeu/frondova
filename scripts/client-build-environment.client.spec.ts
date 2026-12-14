@@ -26,15 +26,13 @@ const COMMIT_HASH = '0123456789abcdef0123456789abcdef01234567'
 const PROBE_KEY = `process.env.${PROBE_NAME}`
 const originalProbe = process.env[PROBE_NAME]
 const roots: string[] = []
+// The product ships only its own build workflows (the upstream matrix of
+// ci-python/ci-windows/e2e/release-publish/sandbox/etc. is not carried over).
+// The assertion's intent — build workflows must not inject DSH_CLIENT_* into a
+// workflow-wide environment — is preserved over the workflows that exist here.
 const dshBuildWorkflows = [
-  'build-exe-for-python-sdk.yml',
   'ci.yml',
-  'ci-python.yml',
-  'ci-windows.yml',
-  'e2e.yml',
   'release.yml',
-  'release-publish.yml',
-  'sandbox.yml',
 ]
 
 afterEach(() => {

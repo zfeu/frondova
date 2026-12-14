@@ -165,6 +165,15 @@
       "removalCondition": "上游生成器原生覆盖随包字体许可后，删除本改动"
     },
     {
+      "path": "THIRD_PARTY_NOTICES.md",
+      "reason": "由 scripts/gen-third-party-notices.ts 生成（该生成器为产品偏离，补列随包字体许可）；内容随生成器输出，故登记生成物本身",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "product",
+      "removalCondition": "上游生成器原生覆盖随包字体许可后，重新生成并与上游一致时删除本条目"
+    },
+    {
       "path": "SECURITY.md",
       "reason": "产品层新增：漏洞报告流程、支持范围与已知安全边界（未签名/更新完整性依赖 feed 哈希等）",
       "upstreamStatus": "inappropriate",
@@ -1707,6 +1716,15 @@
       "removalCondition": "上游提供等价的 origin 注入契约后，删除本改动"
     },
     {
+      "path": "apps/desktop-publisher/tests/workflow.spec.ts",
+      "category": "build",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "reason": "该测试校验上游两阶段发布 workflow（desktop-rollout.yml / desktop-publish.yml），产品用自建单流水线 release.yml（build→gates→sign→CNB→GitHub Release→postflight）替代，两阶段 workflow 不存在，故 describe.skip 并保留文件以记录偏离。",
+      "removalCondition": "产品改用上游两阶段发布 workflow 时删除本改动"
+    },
+    {
       "path": "apps/desktop/tests/upload-target.spec.ts",
       "category": "build",
       "upstreamStatus": "inappropriate",
@@ -2812,6 +2830,87 @@
       "reason": "测试适配产品自绘卸载架构：上游 0.3 目录安装器对自身 uninstall.nsh 的卸载改写（UnSession/UnDirectoryOnly/FinishCleanup/UninstallNote）不适用于产品（window-frame.dll 原生数据清理），依赖该注入的 2 个用例 skip",
       "category": "build",
       "removalCondition": "产品改用上游目录安装器卸载架构后删除"
+    },
+    {
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "path": "apps/web/tests/app-icons.spec.ts",
+      "reason": "describe.skip：该 spec 测上游图标渲染器 render-app-icons.ts（按上游 SVG 的 filter0/filter1 组裁剪），产品 icon.svg 是品牌重绘（tray-glyph 叶形、无上游组），且产品 web 图标为已提交的 public 品牌图标、不走该渲染器（仅手动 pnpm run render:app-icons）",
+      "category": "build",
+      "removalCondition": "产品图标改回上游 SVG 结构或渲染器适配产品图标后删除"
+    },
+    {
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "path": "scripts/client-build-environment.client.spec.ts",
+      "reason": "dshBuildWorkflows 收窄为产品实际构建 workflow（ci.yml/release.yml）：上游矩阵（ci-python/ci-windows/e2e/release-publish/sandbox 等）产品未移植，断言意图（构建 workflow 不得注入 DSH_CLIENT_*）保留",
+      "category": "build",
+      "removalCondition": "产品移植对应上游 workflow 后恢复完整列表"
+    },
+    {
+      "upstreamStatus": "pending",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "path": "packages/experimental/exec-host/tests/sandbox.spec.ts",
+      "reason": "上游测试 bug：writableRoots 实现用 new Set 去重，但测试期望未去重；在 tmpdir() 规范化为 /tmp 的 Linux CI 上两个尾根坍缩为一个而失败（本地 Windows tmpdir≠/tmp 故不复现）。期望改为同样的 new Set 去重表达。可上游化：上游同样受益。",
+      "category": "defect",
+      "removalCondition": "上游修复该测试的 tmpdir=/tmp 去重期望后删除本改动"
+    },
+    {
+      "upstreamStatus": "pending",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "path": "packages/experimental/exec-host/tests/fixtures/bwrap-probe.ts",
+      "reason": "测试辅助：探测本机 bwrap 能否真正隔离 workspace-write 的只读父目录写（probeRunner 只测启动）。上游 coverage 跑自建 runner（tmpdir 在普通 fs，--ro-bind / / 生效）；GitHub 托管 runner 的 temp 目录在 bind-mount 父下，--ro-bind / / 无法使 workspace 的兄弟只读，写不被拒。受影响用例据此 skip，在能隔离的环境照跑。",
+      "category": "defect",
+      "removalCondition": "GitHub 托管 runner 的 bwrap 写隔离与自建 runner 一致，或上游提供等效能力探测后删除"
+    },
+    {
+      "upstreamStatus": "pending",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "path": "packages/experimental/exec-host/tests/daemon.spec.ts",
+      "reason": "confined 写拒绝用例的 skip 条件从 probeRunner 升级为 bwrapConfinesWrites()（真实写隔离探测）：GitHub 托管 runner 上 bwrap 启动但只读父目录写不被拒，用例改按能力 skip，可隔离环境照跑。",
+      "category": "defect",
+      "removalCondition": "GitHub 托管 runner 的 bwrap 写隔离与自建 runner 一致后恢复原 skip 条件"
+    },
+    {
+      "upstreamStatus": "pending",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "path": "packages/experimental/exec-host/tests/loader-composition.spec.ts",
+      "reason": "同上：confined 写拒绝用例 skip 条件升级为 bwrapConfinesWrites()，按真实写隔离能力 skip。",
+      "category": "defect",
+      "removalCondition": "GitHub 托管 runner 的 bwrap 写隔离与自建 runner 一致后恢复原 skip 条件"
+    },
+    {
+      "upstreamStatus": "pending",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "path": "packages/experimental/exec-host-local/tests/loader-composition.spec.ts",
+      "reason": "active-pid 用例：子进程写 pid 文件在满载托管 runner 上超过 vi.waitFor 默认 1s，读 active-pid 的 waitFor 显式放宽到 10s（不削弱断言，只给 spawn 预算）。",
+      "category": "defect",
+      "removalCondition": "上游为该 waitFor 提供与环境负载匹配的超时后删除本改动"
+    },
+    {
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "path": "packages/bundle/web-app/tests/startup.spec.ts",
+      "reason": "补测产品去化分支：webCommand 的 surfaceName 对注入标题渲染、并把随包 ASCII 品牌 Frondova 映射为「元多叶」。产品在 startup.ts 引入这些分支（allowlist 已登记该源文件），此处补测试以维持 per-file 100% 覆盖率门槛。",
+      "category": "product",
+      "removalCondition": "上游原生支持产品表面名注入与品牌映射后删除本改动"
+    },
+    {
+      "upstreamStatus": "pending",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "path": "packages/client/ui-primitives/tests/markdown-math.client.spec.ts",
+      "reason": "解析工作量上界断言的环境感知：上游用自建快 runner，托管 CI runner + 覆盖率插桩使单 opener 耗时达 4.5s 超过 3s 阈值（上游在该快机器上 3s 内）。CI 环境下阈值放宽到 10s，仍远低于真实解析爆炸（分钟级），不削弱防 ReDoS 意图。",
+      "category": "defect",
+      "removalCondition": "上游把该性能上界改为按机器能力/插桩开销缩放后删除本改动"
     }
   ]
 }

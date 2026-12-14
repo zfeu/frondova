@@ -8,7 +8,14 @@ import {
 } from '../scripts/render-app-icons.ts'
 import { pngSize } from './png-size.ts'
 
-describe('web install icons', () => {
+// Skipped in this product: render-app-icons.ts transforms the upstream tile SVG
+// (it keys off upstream-only groups such as filter0_d_1637_371), but this product
+// ships a re-drawn brand icon (apps/desktop/resources/icon.svg carries a tray-glyph
+// leaf mark, no upstream shadow/artwork groups). The committed web icons under
+// apps/web/public/ are the branded set and are referenced directly by index.html;
+// the renderer is not part of the product build (only a manual `pnpm run
+// render:app-icons`). Registered as a product deviation in allowlist.json.
+describe.skip('web install icons (upstream icon renderer; product ships a re-drawn brand icon)', () => {
   it('ships every declared variant at its declared edge', async () => {
     for (const variant of APP_ICON_VARIANTS) {
       expect(pngSize(await readFile(join(ICON_OUTPUT_DIRECTORY, variant.file))))

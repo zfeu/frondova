@@ -481,7 +481,11 @@ describe('math among other Markdown', () => {
     for (const opener of openers) {
       const startedAt = performance.now()
       expect(formulas(opener.repeat(6_400))).toEqual([])
-      expect(performance.now() - startedAt).toBeLessThan(3_000)
+      // The bound catches runaway parsing (which would take minutes), not absolute
+      // speed. A hosted CI runner under coverage instrumentation is several times
+      // slower than the self-hosted runners upstream qualifies on, so the per-opener
+      // ceiling is widened there while staying far below an actual blow-up.
+      expect(performance.now() - startedAt).toBeLessThan(process.env.CI ? 10_000 : 3_000)
     }
     // The bound is per opener; coverage instrumentation takes the whole loop past the default test timeout.
   }, 30_000)
