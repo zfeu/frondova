@@ -2857,6 +2857,42 @@
       "reason": "上游测试 bug：writableRoots 实现用 new Set 去重，但测试期望未去重；在 tmpdir() 规范化为 /tmp 的 Linux CI 上两个尾根坍缩为一个而失败（本地 Windows tmpdir≠/tmp 故不复现）。期望改为同样的 new Set 去重表达。可上游化：上游同样受益。",
       "category": "defect",
       "removalCondition": "上游修复该测试的 tmpdir=/tmp 去重期望后删除本改动"
+    },
+    {
+      "upstreamStatus": "pending",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "path": "packages/experimental/exec-host/tests/fixtures/bwrap-probe.ts",
+      "reason": "测试辅助：探测本机 bwrap 能否真正隔离 workspace-write 的只读父目录写（probeRunner 只测启动）。上游 coverage 跑自建 runner（tmpdir 在普通 fs，--ro-bind / / 生效）；GitHub 托管 runner 的 temp 目录在 bind-mount 父下，--ro-bind / / 无法使 workspace 的兄弟只读，写不被拒。受影响用例据此 skip，在能隔离的环境照跑。",
+      "category": "defect",
+      "removalCondition": "GitHub 托管 runner 的 bwrap 写隔离与自建 runner 一致，或上游提供等效能力探测后删除"
+    },
+    {
+      "upstreamStatus": "pending",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "path": "packages/experimental/exec-host/tests/daemon.spec.ts",
+      "reason": "confined 写拒绝用例的 skip 条件从 probeRunner 升级为 bwrapConfinesWrites()（真实写隔离探测）：GitHub 托管 runner 上 bwrap 启动但只读父目录写不被拒，用例改按能力 skip，可隔离环境照跑。",
+      "category": "defect",
+      "removalCondition": "GitHub 托管 runner 的 bwrap 写隔离与自建 runner 一致后恢复原 skip 条件"
+    },
+    {
+      "upstreamStatus": "pending",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "path": "packages/experimental/exec-host/tests/loader-composition.spec.ts",
+      "reason": "同上：confined 写拒绝用例 skip 条件升级为 bwrapConfinesWrites()，按真实写隔离能力 skip。",
+      "category": "defect",
+      "removalCondition": "GitHub 托管 runner 的 bwrap 写隔离与自建 runner 一致后恢复原 skip 条件"
+    },
+    {
+      "upstreamStatus": "pending",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "path": "packages/experimental/exec-host-local/tests/loader-composition.spec.ts",
+      "reason": "active-pid 用例：子进程写 pid 文件在满载托管 runner 上超过 vi.waitFor 默认 1s，读 active-pid 的 waitFor 显式放宽到 10s（不削弱断言，只给 spawn 预算）。",
+      "category": "defect",
+      "removalCondition": "上游为该 waitFor 提供与环境负载匹配的超时后删除本改动"
     }
   ]
 }

@@ -41,6 +41,7 @@ import {
 } from '../src/protocol.ts'
 import { daemonCapability, probeRunner } from '../src/sandbox.ts'
 import { shipped } from './fixtures/definitions.ts'
+import { bwrapConfinesWrites } from './fixtures/bwrap-probe.ts'
 import { exists } from './fixtures/processes.ts'
 
 /** Define `fn` and call it once, for tests of a single run. */
@@ -1499,6 +1500,12 @@ describe('execution host capability negotiation and run policy', () => {
 describe('protocol 1.0 between this host and its daemon', () => {
   /** Whether this machine can run bubblewrap, which decides whether its daemon can confine a command. */
   const bwrapUsable = probeRunner('bwrap')
+  /**
+   * Whether bubblewrap here also confines a workspace-write sibling (its parent stays
+   * read-only under `--ro-bind / /`). Hosted runners whose temp dir sits under a
+   * bind-mounted parent do not, so the write-denial case gates on this and skips there.
+   */
+  const bwrapConfines = bwrapUsable && bwrapConfinesWrites()
 
   it('handshakes with protocol 1.0 and no capability names on either end', async () => {
     const ctx = await boot(serve)
@@ -1580,7 +1587,7 @@ describe('protocol 1.0 between this host and its daemon', () => {
     await expect(access(outside)).rejects.toThrow('ENOENT')
   })
 
-  it.skipIf(!bwrapUsable)('runs a confined command wrapped where the daemon can confine it', async () => {
+  it.skipIf(!bwrapConfines)('runs a confined command wrapped where the daemon can confine it', async () => {
     const ctx = await boot(serve)
     const signal = new AbortController().signal
     await expect(ctx.execHosts.capabilities(target(ctx), { signal })).resolves

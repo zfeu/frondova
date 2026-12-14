@@ -14,11 +14,19 @@ import { authReply, authRequest, testIdentity } from './fixtures/auth.ts'
 import { shipped } from './fixtures/definitions.ts'
 import { frame } from './fixtures/frames.ts'
 import { exists } from './fixtures/processes.ts'
+import { bwrapConfinesWrites } from './fixtures/bwrap-probe.ts'
 
 const node = process.execPath
 const protocol = EXEC_HOST_PROTOCOL_VERSION
 /** Whether this host can run bubblewrap here, which decides whether a confined command executes or reports its absence. */
 const bwrapUsable = probeRunner('bwrap')
+/**
+ * Whether bubblewrap here also confines a workspace-write sibling (its parent stays
+ * read-only under `--ro-bind / /`). Hosted runners whose temp dir sits under a
+ * bind-mounted parent do not, so the write-denial cases gate on this and skip there
+ * instead of asserting an environment the self-hosted upstream runners provide.
+ */
+const bwrapConfines = bwrapUsable && bwrapConfinesWrites()
 let directory: string | undefined
 const opened: { input: PassThrough; closed: Promise<Error> }[] = []
 
@@ -781,7 +789,7 @@ describe('execution host sandbox', () => {
     })).resolves.toEqual([directory])
   })
 
-  it.skipIf(!bwrapUsable)('runs a confined command wrapped, reporting its denial and its enforcement', async () => {
+  it.skipIf(!bwrapConfines)('runs a confined command wrapped, reporting its denial and its enforcement', async () => {
     directory = await mkdtemp(join(tmpdir(), 'dsh-exec-host-sandbox-'))
     // `writableRoots` grants `/tmp` by name and the platform temp dir from `os.tmpdir()`; a runner whose `TMPDIR` points
     // elsewhere still grants `/tmp`, so the area the guard must allow is named here rather than inferred.
