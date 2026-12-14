@@ -215,6 +215,7 @@
       "node_modules",
       ".desktop-build",
       ".build",
+      "coverage",
       "lib",
       "dist",
       "build"
