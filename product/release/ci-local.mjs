@@ -155,7 +155,12 @@ function runSteps(log, steps) {
   for (const [label, script, extra] of steps) {
     console.log(`\n=== ci-local: ${label} ===`)
     const args = [script, ...(extra ?? [])]
-    const result = spawnSync(process.execPath, args, { cwd: REPO_ROOT, env: childEnv, encoding: 'utf8' })
+    // 显式放大缓冲：默认 1MB 会被冗长门禁（例如把整段 asar 头倾倒到 stderr 的崩溃）
+    // 撑爆成 ENOBUFS，把真实失败原因掩盖成“无法启动”。留足余量让门禁自身的错误
+    // 信息能完整呈现，而不是被截断。
+    const result = spawnSync(process.execPath, args, {
+      cwd: REPO_ROOT, env: childEnv, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024,
+    })
     const output = `${result.stdout ?? ''}${result.stderr ?? ''}`
     process.stdout.write(output)
     log.append(`\n=== ${label}（exit ${String(result.status ?? 'signal')}）===\n${output}`)
