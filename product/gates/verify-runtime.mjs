@@ -15,6 +15,7 @@
  */
 
 import { execFileSync, spawn } from 'node:child_process'
+import { randomBytes } from 'node:crypto'
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { fileURLToPath } from 'node:url'
@@ -101,8 +102,42 @@ function logBrandHits(home) {
 }
 
 /**
- * 等待宿主输出可访问地址。
- * @param child - 已启动的宿主进程。
+ * 通过父 IPC 通道完成桌面宿主认证，并等待就绪地址。
+ *
+ * 上游 0.3 起，桌面宿主在启动前强制经私有 IPC 收到一次性凭据
+ * （`{ type: 'desktop-auth', secret }`，secret 为 32 字节 base64url）；无 IPC 通道
+ * 或未收到凭据时以 0 静默退出，不再在 stdout 打印带 `?token=` 的地址。就绪地址改由
+ * IPC `{ type: 'ready', url }` 报告，页面访问需 cookie `dsh-desktop-session=<secret>`。
+ * @param child - 已启动（stdio 含 'ipc'）的宿主进程。
+ * @param secret - 本次生成的 base64url 凭据。
+ * @param stderr - 收集到的标准错误。
+ * @returns 宿主报告的页面地址。
+ */
+function waitForReady(child, secret, stderr) {
+  return new Promise((resolveUrl, reject) => {
+    const timer = setTimeout(() => { reject(new Error(`等待宿主就绪超时\n${stderr()}`)) }, 120_000)
+    const settle = (error) => { clearTimeout(timer); reject(error) }
+    child.on('message', message => {
+      if (typeof message !== 'object' || message === null || !('type' in message)) return
+      if (message.type === 'starting') {
+        // 凭据在宿主宣布启动后交付；交付失败即认证握手失败。
+        child.send({ type: 'desktop-auth', secret }, error => { if (error !== null) settle(new Error(`凭据交付失败：${error.message}`)) })
+        return
+      }
+      if (message.type === 'ready' && typeof message.url === 'string') {
+        clearTimeout(timer)
+        resolveUrl(message.url)
+        return
+      }
+      if (message.type === 'fatal') settle(new Error(`宿主报告致命错误：${String(message.message)}`))
+    })
+    child.on('exit', code => { settle(new Error(`宿主提前退出 ${String(code)}\n${stderr()}`)) })
+  })
+}
+
+/**
+ * 等待随附 CLI 的 Web 命令在 stdout 打印带 token 的登录地址。
+ * @param child - 已启动的 CLI Web 进程。
  * @param stderr - 收集到的标准错误。
  * @returns 带 token 的页面地址。
  */
@@ -132,19 +167,18 @@ async function readBootPage(home) {
   const hostEntry = join(runtimeDir, 'node_modules', '@deepseek-ai', 'dsh-desktop-host', 'lib', 'index.js')
   const profileDir = join(home, 'profiles', PROFILE)
   const primaryRuntime = join(appDir, 'resources', 'runtime', 'primary-runtime')
+  const secret = randomBytes(32).toString('base64url')
   const child = spawn(executable, [
     '--expose-internals', hostEntry, runtimeDir, profileDir, primaryRuntime,
-  ], { env: hostEnvironment(home), stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
+  ], { env: hostEnvironment(home), stdio: ['ignore', 'pipe', 'pipe', 'ipc'], windowsHide: true })
   let stderr = ''
   child.stderr.on('data', chunk => { stderr += chunk.toString() })
   try {
-    const url = await waitForUrl(child, () => stderr)
-    // token 换取会话 cookie 后，页面本身不再带 token。
-    const auth = await fetch(url, { redirect: 'manual' })
-    const cookie = (auth.headers.getSetCookie?.() ?? []).map(item => item.split(';')[0]).join('; ')
-  const page = await fetch(new URL('./', url), { headers: cookie === '' ? {} : { cookie } })
-  if (page.status !== 200) throw new Error(`页面返回 ${String(page.status)}`)
-  return { html: await page.text(), stderr, headers: page.headers }
+    const url = await waitForReady(child, secret, () => stderr)
+    // 页面访问需宿主启动凭据对应的会话 cookie。
+    const page = await fetch(url, { headers: { cookie: `dsh-desktop-session=${secret}` } })
+    if (page.status !== 200) throw new Error(`页面返回 ${String(page.status)}`)
+    return { html: await page.text(), stderr, headers: page.headers }
   } finally {
     child.kill('SIGKILL')
     await new Promise(resolveExit => {
