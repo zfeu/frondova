@@ -165,6 +165,15 @@
       "removalCondition": "上游生成器原生覆盖随包字体许可后，删除本改动"
     },
     {
+      "path": "THIRD_PARTY_NOTICES.md",
+      "reason": "由 scripts/gen-third-party-notices.ts 生成（该生成器为产品偏离，补列随包字体许可）；内容随生成器输出，故登记生成物本身",
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "category": "product",
+      "removalCondition": "上游生成器原生覆盖随包字体许可后，重新生成并与上游一致时删除本条目"
+    },
+    {
       "path": "SECURITY.md",
       "reason": "产品层新增：漏洞报告流程、支持范围与已知安全边界（未签名/更新完整性依赖 feed 哈希等）",
       "upstreamStatus": "inappropriate",
@@ -2821,6 +2830,24 @@
       "reason": "测试适配产品自绘卸载架构：上游 0.3 目录安装器对自身 uninstall.nsh 的卸载改写（UnSession/UnDirectoryOnly/FinishCleanup/UninstallNote）不适用于产品（window-frame.dll 原生数据清理），依赖该注入的 2 个用例 skip",
       "category": "build",
       "removalCondition": "产品改用上游目录安装器卸载架构后删除"
+    },
+    {
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "path": "apps/web/tests/app-icons.spec.ts",
+      "reason": "describe.skip：该 spec 测上游图标渲染器 render-app-icons.ts（按上游 SVG 的 filter0/filter1 组裁剪），产品 icon.svg 是品牌重绘（tray-glyph 叶形、无上游组），且产品 web 图标为已提交的 public 品牌图标、不走该渲染器（仅手动 pnpm run render:app-icons）",
+      "category": "build",
+      "removalCondition": "产品图标改回上游 SVG 结构或渲染器适配产品图标后删除"
+    },
+    {
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "path": "scripts/client-build-environment.client.spec.ts",
+      "reason": "dshBuildWorkflows 收窄为产品实际构建 workflow（ci.yml/release.yml）：上游矩阵（ci-python/ci-windows/e2e/release-publish/sandbox 等）产品未移植，断言意图（构建 workflow 不得注入 DSH_CLIENT_*）保留",
+      "category": "build",
+      "removalCondition": "产品移植对应上游 workflow 后恢复完整列表"
     }
   ]
 }

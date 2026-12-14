@@ -103,6 +103,7 @@ const publicTreePrivateWorkflowTests = !existsSync('.github/workflows/ci-python.
       'scripts/desktop-package-forms.spec.ts',
       'scripts/desktop-package-source.spec.ts',
       'scripts/desktop-publish-workflow.spec.ts',
+      'scripts/linux-package-workflow.spec.ts',
       'scripts/macos-package-workflow.spec.ts',
       'scripts/preview-workflow.spec.ts',
       'scripts/tests/ci-master-platforms.spec.ts',
