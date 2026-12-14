@@ -2848,6 +2848,15 @@
       "reason": "dshBuildWorkflows 收窄为产品实际构建 workflow（ci.yml/release.yml）：上游矩阵（ci-python/ci-windows/e2e/release-publish/sandbox 等）产品未移植，断言意图（构建 workflow 不得注入 DSH_CLIENT_*）保留",
       "category": "build",
       "removalCondition": "产品移植对应上游 workflow 后恢复完整列表"
+    },
+    {
+      "upstreamStatus": "pending",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "path": "packages/experimental/exec-host/tests/sandbox.spec.ts",
+      "reason": "上游测试 bug：writableRoots 实现用 new Set 去重，但测试期望未去重；在 tmpdir() 规范化为 /tmp 的 Linux CI 上两个尾根坍缩为一个而失败（本地 Windows tmpdir≠/tmp 故不复现）。期望改为同样的 new Set 去重表达。可上游化：上游同样受益。",
+      "category": "defect",
+      "removalCondition": "上游修复该测试的 tmpdir=/tmp 去重期望后删除本改动"
     }
   ]
 }

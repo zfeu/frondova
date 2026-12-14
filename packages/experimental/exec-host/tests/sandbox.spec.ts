@@ -82,7 +82,9 @@ describe('run policy resolution', () => {
       policy: { mode: 'workspace-write', workspaceRoot: root, additionalWritableRoots: [extra] },
       workspaceRoot: root,
       additionalWritableRoots: [extra],
-      writableRoots: [root, extra, canonicalPath('/tmp'), canonicalPath(tmpdir())],
+      // writableRoots dedupes; on hosts where tmpdir() canonicalizes to /tmp the
+      // two trailing roots collapse into one, so express the expectation the same way.
+      writableRoots: [...new Set([root, extra, canonicalPath('/tmp'), canonicalPath(tmpdir())])],
     })
   })
 
