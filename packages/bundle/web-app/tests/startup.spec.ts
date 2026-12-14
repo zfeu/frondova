@@ -147,6 +147,25 @@ describe('web command-line provider', () => {
     expect(observed.exits).toEqual([0])
   })
 
+  // Product surface name: an injected title renders the help description, and the
+  // shipped ASCII brand 'Frondova' maps to the Chinese '元多叶'. Both branches are
+  // product-layer additions (de-branding), so they are pinned here to keep the
+  // per-file coverage gate honest.
+  it('renders the injected surface name and maps the shipped brand in its help', async () => {
+    const previous = process.env.DSH_CLIENT_TITLE
+    try {
+      process.env.DSH_CLIENT_TITLE = 'Frondova'
+      expect((await bootProvider(['--help'])).observed.out).toContain('Serve the 元多叶 browser UI.')
+      process.env.DSH_CLIENT_TITLE = 'Custom Surface'
+      expect((await bootProvider(['--help'])).observed.out).toContain('Serve the Custom Surface browser UI.')
+      delete process.env.DSH_CLIENT_TITLE
+      expect((await bootProvider(['--help'])).observed.out).toContain('Serve the DeepSeek Harness browser UI.')
+    } finally {
+      if (previous === undefined) delete process.env.DSH_CLIENT_TITLE
+      else process.env.DSH_CLIENT_TITLE = previous
+    }
+  })
+
   it('rejects a non-numeric port before the consumer activates', async () => {
     const { values, observed } = await bootProvider(['--port', 'abc'])
     expect(observed.out).toContain('--port must be a number')

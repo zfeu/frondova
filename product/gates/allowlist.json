@@ -2893,6 +2893,15 @@
       "reason": "active-pid 用例：子进程写 pid 文件在满载托管 runner 上超过 vi.waitFor 默认 1s，读 active-pid 的 waitFor 显式放宽到 10s（不削弱断言，只给 spawn 预算）。",
       "category": "defect",
       "removalCondition": "上游为该 waitFor 提供与环境负载匹配的超时后删除本改动"
+    },
+    {
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "path": "packages/bundle/web-app/tests/startup.spec.ts",
+      "reason": "补测产品去化分支：webCommand 的 surfaceName 对注入标题渲染、并把随包 ASCII 品牌 Frondova 映射为「元多叶」。产品在 startup.ts 引入这些分支（allowlist 已登记该源文件），此处补测试以维持 per-file 100% 覆盖率门槛。",
+      "category": "product",
+      "removalCondition": "上游原生支持产品表面名注入与品牌映射后删除本改动"
     }
   ]
 }

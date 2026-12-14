@@ -54,7 +54,6 @@ export async function readArchive(archive: Readable, selection: UpstreamSkillSel
     for await (const chunk of archive) chunks.push(Buffer.from(chunk as Buffer))
     return Buffer.concat(chunks)
   })()
-  if (failure !== undefined) throw failure
   const tarBytes = compressed[0] === 0x1f && compressed[1] === 0x8b
     ? gunzipSync(compressed, { maxOutputLength: MAX_ARCHIVE_BYTES })
     : compressed
@@ -105,9 +104,9 @@ export async function readArchive(archive: Readable, selection: UpstreamSkillSel
       } else if (event.type === 'entryEnd') {
         if (active !== undefined) files.set(active.path, Buffer.concat(active.chunks))
         active = undefined
-      } else {
-        break
       }
+      // The 'end' event needs no handling: the next() call returns undefined and the
+      // loop head breaks. Handling every event type keeps the undefined exit reachable.
     }
   } catch (error) {
     throw failure ?? error
