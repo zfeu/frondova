@@ -1,8 +1,8 @@
 {
   "version": "0.1.101",
-  "engine": "0.3.0-rc.1",
+  "engine": "0.3.0-rc.2",
   "upstream": {
-    "tag": "dsh-v0.3.0-rc.1",
-    "commit": "bb6cdc38265d7e445b9ae6e18ff025cc918a9b87"
+    "tag": "dsh-v0.3.0-rc.2",
+    "commit": "3c8592f5417a5cb74e52832ac656260f3a3b58ee"
   }
 }

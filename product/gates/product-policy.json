@@ -37,6 +37,18 @@
         "prefix": "dsh/node_modules/@deepseek-ai/dsh-web-app/"
       },
       {
+        "prefix": "dsh/node_modules/@deepseek-ai/dsh-cua/",
+        "segment": "/lib/"
+      },
+      {
+        "prefix": "dsh/node_modules/@deepseek-ai/dsh-computer-use/",
+        "segment": "/lib/"
+      },
+      {
+        "prefix": "dsh/node_modules/@deepseek-ai/dsh-cua-mcp/",
+        "segment": "/lib/"
+      },
+      {
         "prefix": "dsh/node_modules/@deepseek-ai/",
         "segment": "/locale/"
       }
