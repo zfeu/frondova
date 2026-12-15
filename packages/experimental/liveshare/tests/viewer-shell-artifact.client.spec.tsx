@@ -183,5 +183,7 @@ describe('Assembled liveshare viewer page', () => {
     expect(fileLinks.length).toBeGreaterThan(0)
     await act(async () => { fireEvent.click(fileLinks[0] as HTMLButtonElement) })
     expect(reported.mock.calls.filter(([message]) => String(message).startsWith('[session-status]'))).toEqual([])
-  }, 120_000)
+    // Mounting the full conversation UI takes ~60s on a dev host and more on a
+    // loaded hosted runner under coverage; widen the per-test budget there.
+  }, process.env.CI ? 300_000 : 120_000)
 })
