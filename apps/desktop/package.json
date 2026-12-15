@@ -2,7 +2,7 @@
   "name": "@deepseek-ai/dsh-desktop",
   "productName": "Frondova",
   "description": "元多叶桌面外壳：内置 dsh 运行时与外部插件",
-  "version": "0.3.0-rc.1",
+  "version": "0.3.0-rc.2",
   "private": true,
   "license": "MIT",
   "author": {
