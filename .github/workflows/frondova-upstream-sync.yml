@@ -13,6 +13,10 @@
 # （并发 workflow_dispatch 补跑 main 门禁——GitHub Docs：GITHUB_TOKEN 触发的推送/合并
 # 不会创建新的工作流运行，workflow_dispatch 与 repository_dispatch 为官方例外）；
 # 冲突/校验失败/构建失败=对应 issue（构建失败另红）；流水线失联=由心跳看守报。
+#
+# 邮件触达：所有告警 issue 都指派给维护者（assignee），GitHub 的「被指派」是强通知，
+# 一定会发到维护者的通知邮箱——否则 bot 创建的 issue 不会通知 owner（2026-12-15 实测：
+# rc.2 冲突 issue #89 未进邮箱的真因）。维护者登录名见下方 env.ALERT_ASSIGNEE。
 name: frondova-upstream-sync
 
 on:
@@ -26,6 +30,10 @@ permissions:
   pull-requests: write
   issues: write
   actions: write
+
+# 告警接收人：所有告警 issue 指派给此人，触发 GitHub 指派邮件通知。
+env:
+  ALERT_ASSIGNEE: zfeu
 
 concurrency:
   group: frondova-upstream-sync
@@ -179,10 +187,10 @@ jobs:
           body=$(printf '上游 `%s` 自动合并**冲突**，已中止、未创建 PR（main 未动）。需人工/AI 处理偏离路径。\n\n提交：`%s`\n\n处理：按 release-runbook 在本地合并该 tag，解决 allowlist 登记路径的冲突后提交。' '${{ steps.newer.outputs.latest }}' '${{ steps.newer.outputs.commit }}')
           existing=$(gh issue list --repo "$repo" --state open --search '上游同步冲突 in:title' --json number --jq '.[0].number // empty')
           if [ -n "$existing" ]; then
-            gh issue edit "$existing" --repo "$repo" --body "$body"
+            gh issue edit "$existing" --repo "$repo" --body "$body" --add-assignee "$ALERT_ASSIGNEE"
           else
-            gh issue create --repo "$repo" --title '上游同步冲突，需处理' --body "$body" --label upstream-sync 2>/dev/null || \
-            gh issue create --repo "$repo" --title '上游同步冲突，需处理' --body "$body"
+            gh issue create --repo "$repo" --title '上游同步冲突，需处理' --body "$body" --label upstream-sync --assignee "$ALERT_ASSIGNEE" 2>/dev/null || \
+            gh issue create --repo "$repo" --title '上游同步冲突，需处理' --body "$body" --assignee "$ALERT_ASSIGNEE"
           fi
       - name: Report source verification failure
         if: steps.newer.outputs.verifyFail == 'true'
@@ -193,10 +201,10 @@ jobs:
           body=$(printf '⚠️ 上游 tag `%s` 的**来源校验失败**（本地镜像提交 ≠ 官方 API 提交，或官方无此 tag）——疑似错仓 / 镜像或代理被篡改。已拒绝自动同步，main 未动。\n\n请人工核实来源（官方 `deepseek-ai/deepseek-harness`）后再决定是否同步。' '${{ steps.newer.outputs.latest }}')
           existing=$(gh issue list --repo "$repo" --state open --search '上游来源校验失败 in:title' --json number --jq '.[0].number // empty')
           if [ -n "$existing" ]; then
-            gh issue edit "$existing" --repo "$repo" --body "$body"
+            gh issue edit "$existing" --repo "$repo" --body "$body" --add-assignee "$ALERT_ASSIGNEE"
           else
-            gh issue create --repo "$repo" --title '⚠️ 上游来源校验失败（疑似错仓/篡改），已拒绝同步' --body "$body" --label upstream-sync 2>/dev/null || \
-            gh issue create --repo "$repo" --title '⚠️ 上游来源校验失败（疑似错仓/篡改），已拒绝同步' --body "$body"
+            gh issue create --repo "$repo" --title '⚠️ 上游来源校验失败（疑似错仓/篡改），已拒绝同步' --body "$body" --label upstream-sync --assignee "$ALERT_ASSIGNEE" 2>/dev/null || \
+            gh issue create --repo "$repo" --title '⚠️ 上游来源校验失败（疑似错仓/篡改），已拒绝同步' --body "$body" --assignee "$ALERT_ASSIGNEE"
           fi
       - name: Close stale alerts when state is clean
         # 状态必须能回到干净：校验通过（或当前无待同步版本）→ 关「来源校验失败」；
@@ -333,10 +341,10 @@ jobs:
           body=$(printf '上游 `%s` 已自动同步并合并到 main（构建级验证全绿：完整构建 + 安装器 smoke + 21 项全量门禁 + 基线推进）。\n\n**下一步（人闸）：决定是否发版**——bump 产品版本 + 打 tag，CI 会完成构建/签名/双端发布（见 release-runbook）。\n\nRun: https://github.com/%s/actions/runs/%s\n\n发版后可手动关闭本条；下次同步成功会更新内容。' '${{ needs.prepare.outputs.latest }}' "$repo" '${{ github.run_id }}')
           existing=$(gh issue list --repo "$repo" --state open --search '上游同步完成 in:title' --json number --jq '.[0].number // empty')
           if [ -n "$existing" ]; then
-            gh issue edit "$existing" --repo "$repo" --body "$body" --add-label release-decision --remove-label upstream-sync
+            gh issue edit "$existing" --repo "$repo" --body "$body" --add-label release-decision --remove-label upstream-sync --add-assignee "$ALERT_ASSIGNEE"
           else
-            gh issue create --repo "$repo" --title '✅ 上游同步完成（待发版决策）' --body "$body" --label release-decision 2>/dev/null || \
-            gh issue create --repo "$repo" --title '✅ 上游同步完成（待发版决策）' --body "$body"
+            gh issue create --repo "$repo" --title '✅ 上游同步完成（待发版决策）' --body "$body" --label release-decision --assignee "$ALERT_ASSIGNEE" 2>/dev/null || \
+            gh issue create --repo "$repo" --title '✅ 上游同步完成（待发版决策）' --body "$body" --assignee "$ALERT_ASSIGNEE"
           fi
 
   report-build-failure:
@@ -353,8 +361,8 @@ jobs:
           body=$(printf '上游 `%s` 的同步 PR #%s 在 **Windows 构建级验证**中失败（完整构建 / 安装器 smoke / 21 项全量门禁 / 基线推进任一环节）。main 未动，PR 保留待处理。\n\nRun: https://github.com/%s/actions/runs/%s\n\n处理：按 release-runbook 在同步分支排查（多为上游行为变更触及我方偏离路径），修复后重跑本流水线。' '${{ needs.prepare.outputs.latest }}' '${{ needs.prepare.outputs.pr }}' "$repo" '${{ github.run_id }}')
           existing=$(gh issue list --repo "$repo" --state open --search '同步构建验证失败 in:title' --json number --jq '.[0].number // empty')
           if [ -n "$existing" ]; then
-            gh issue edit "$existing" --repo "$repo" --body "$body"
+            gh issue edit "$existing" --repo "$repo" --body "$body" --add-assignee "$ALERT_ASSIGNEE"
           else
-            gh issue create --repo "$repo" --title '同步构建验证失败，需处理' --body "$body" --label upstream-sync 2>/dev/null || \
-            gh issue create --repo "$repo" --title '同步构建验证失败，需处理' --body "$body"
+            gh issue create --repo "$repo" --title '同步构建验证失败，需处理' --body "$body" --label upstream-sync --assignee "$ALERT_ASSIGNEE" 2>/dev/null || \
+            gh issue create --repo "$repo" --title '同步构建验证失败，需处理' --body "$body" --assignee "$ALERT_ASSIGNEE"
           fi
