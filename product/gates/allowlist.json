@@ -2865,6 +2865,114 @@
       "reason": "tar 8 供应链钉适配：上游新脚本用 tar 7 的 list({sync,onReadEntry})+entry.on('data/end') 流式 API，产品钉 tar 8.0.5（安全修复）后改用 listSync({onEntry})+entry.bytes()，校验逻辑（路径/commit/manifest/文件哈希）完全等价。",
       "category": "defect",
       "removalCondition": "上游改用与 tar 8 兼容的 listSync/bytes API 或产品撤销 tar 8 钉后删除本改动"
+    },
+    {
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "path": "packages/computer-use/cua/src/client/locales.ts",
+      "reason": "CUA 权限页 8 语言 UI 文案：授权卡片/错误提示中的 \"DeepSeek Harness\" 去化为产品名（中文→元多叶，其余语言→Frondova），用户可见面",
+      "category": "debrand",
+      "removalCondition": "上游提供可配置的产品名/品牌注入机制后删除本改动"
+    },
+    {
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "path": "packages/computer-use/cua/src/system-input-locales.ts",
+      "reason": "CUA 系统输入权限提示 8 语言文案：\"DeepSeek Harness\" 去化为产品名，用户可见面",
+      "category": "debrand",
+      "removalCondition": "上游提供可配置的产品名/品牌注入机制后删除本改动"
+    },
+    {
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "path": "packages/computer-use/cua-mcp/src/index.ts",
+      "reason": "CUA MCP 命令描述：\"Serve DeepSeek Harness Computer Use\" 去化为 Frondova，MCP 客户端可见",
+      "category": "debrand",
+      "removalCondition": "上游提供可配置的产品名/品牌注入机制后删除本改动"
+    },
+    {
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "path": "packages/computer-use/cua-mcp/src/server.ts",
+      "reason": "CUA MCP 指令串（发给 LLM）：\"DeepSeek Harness Computer Use\" 去化为 Frondova",
+      "category": "debrand",
+      "removalCondition": "上游提供可配置的产品名/品牌注入机制后删除本改动"
+    },
+    {
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "path": "packages/computer-use/cua-macos/native/Sources/CuaNative/StandaloneApplication.swift",
+      "reason": "CUA macOS helper 缓存路径：Application Support/DeepSeek Harness → Frondova，用户可见文件系统路径",
+      "category": "debrand",
+      "removalCondition": "上游提供可配置的产品名/品牌注入机制后删除本改动"
+    },
+    {
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "path": "packages/computer-use/cua-macos/native/tests/nested_application_e2e.py",
+      "reason": "CUA macOS e2e 测试路径跟随 helper 缓存目录去化（DeepSeek Harness→Frondova）",
+      "category": "debrand",
+      "removalCondition": "上游提供可配置的产品名/品牌注入机制后删除本改动"
+    },
+    {
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "path": "packages/computer-use/cua-macos/native/README.md",
+      "reason": "CUA macOS helper 文档：缓存路径去化为 Frondova",
+      "category": "debrand",
+      "removalCondition": "上游提供可配置的产品名/品牌注入机制后删除本改动"
+    },
+    {
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "path": "packages/computer-use/cua-macos/native/README.zh.md",
+      "reason": "CUA macOS helper 中文文档：缓存路径去化为 Frondova",
+      "category": "debrand",
+      "removalCondition": "上游提供可配置的产品名/品牌注入机制后删除本改动"
+    },
+    {
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "path": "packages/computer-use/cua-macos/native/README.i18n.yaml",
+      "reason": "CUA macOS helper 文档配对记录：随中英双语文案去化重算",
+      "category": "debrand",
+      "removalCondition": "上游提供可配置的产品名/品牌注入机制后删除本改动"
+    },
+    {
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "path": "packages/computer-use/cua/README.md",
+      "reason": "CUA 文档：停止操作说明中的 DeepSeek Harness 去化为 Frondova",
+      "category": "debrand",
+      "removalCondition": "上游提供可配置的产品名/品牌注入机制后删除本改动"
+    },
+    {
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "path": "packages/computer-use/cua/README.zh.md",
+      "reason": "CUA 中文文档：停止操作说明中的 DeepSeek Harness 去化为元多叶",
+      "category": "debrand",
+      "removalCondition": "上游提供可配置的产品名/品牌注入机制后删除本改动"
+    },
+    {
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "path": "packages/computer-use/cua/README.i18n.yaml",
+      "reason": "CUA 文档配对记录：随中英双语文案去化重算",
+      "category": "debrand",
+      "removalCondition": "上游提供可配置的产品名/品牌注入机制后删除本改动"
     }
   ]
 }
