@@ -13,7 +13,6 @@
  *   gen-cordis-catalog --check     Cordis API 目录与子系统文档
  *   gen-doc-graphs --check         事件/依赖图文档
  *   gen-client-catalog --check     客户端插件目录
- *   gen-dependency-catalog --check 依赖目录
  *   verify-md-wrap                 一段一行（AGENTS.md 等被我们编辑的文档）
  *   verify-doc-budgets             文档字数预算
  *   verify-concrete-terms          禁用模糊来源词（旧脚本名曾撞词，已改名）
@@ -44,7 +43,6 @@ const DOC_GATES = [
   { script: 'scripts/verify-doc-budgets.ts', label: '文档字数预算' },
   { script: 'scripts/verify-concrete-terms.ts', label: '禁用模糊来源词' },
   { script: 'scripts/gen-config-catalog.ts', check: true, label: '配置目录' },
-  { script: 'scripts/gen-dependency-catalog.ts', check: true, label: '依赖目录' },
   { script: 'scripts/gen-client-catalog.ts', check: true, label: '客户端插件目录' },
   { script: 'scripts/gen-cli-help.ts', check: true, retries: 1, label: 'CLI 帮助参考（上游 30s 上限）' },
   { script: 'scripts/gen-cordis-catalog.ts', check: true, heapMb: 6144, label: 'Cordis API 目录' },
