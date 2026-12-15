@@ -2908,9 +2908,18 @@
       "owner": "frondova-product",
       "reviewBy": "2027-05-24",
       "path": "packages/client/ui-primitives/tests/markdown-math.client.spec.ts",
-      "reason": "解析工作量上界断言的环境感知：上游用自建快 runner，托管 CI runner + 覆盖率插桩使单 opener 耗时达 4.5s 超过 3s 阈值（上游在该快机器上 3s 内）。CI 环境下阈值放宽到 10s，仍远低于真实解析爆炸（分钟级），不削弱防 ReDoS 意图。",
+      "reason": "解析工作量上界断言的环境感知：上游用自建快 runner，托管 CI runner + 覆盖率插桩使单 opener 耗时达 4.5s 超过 3s 阈值（上游在该快机器上 3s 内）。CI 环境下阈值放宽到 10s 且测试级超时放宽到 180s（16 opener 累计），仍远低于真实解析爆炸（分钟级），不削弱防 ReDoS 意图。",
       "category": "defect",
       "removalCondition": "上游把该性能上界改为按机器能力/插桩开销缩放后删除本改动"
+    },
+    {
+      "upstreamStatus": "pending",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "path": "packages/experimental/liveshare/tests/viewer-shell-artifact.client.spec.tsx",
+      "reason": "完整对话 UI 挂载用例的测试级超时按环境放宽：本机约 60s，托管 CI runner + 覆盖率插桩超过原 120s。CI 环境放宽到 300s，测试逻辑不变（仍验证挂载/品牌/文件链接行为）。",
+      "category": "defect",
+      "removalCondition": "上游把该重 UI 挂载用例的超时改为按机器能力缩放后删除本改动"
     }
   ]
 }
