@@ -102,8 +102,8 @@
     },
     {
       "file": "pnpm-workspace.yaml",
-      "pattern": "^\\s+'vite@8\\.2\\.2': '8\\.2\\.4'\\s*$",
-      "reason": "vite 8.2.x 公告修复版 8.2.4（根工具链精确钉）"
+      "pattern": "^\\s+'vite@8\\.2\\.2': '8\\.3\\.8'\\s*$",
+      "reason": "vite 8.2.x 公告修复版 8.3.8（GHSA-p4f5-76q4-ffq7 dev server RCE，critical；8.2.5 未发布，升 8.3.x 修复线，2026-12-17 发布巡检）"
     },
     {
       "file": "pnpm-workspace.yaml",
@@ -162,15 +162,6 @@
       ],
       "expect": "^8.0.5",
       "reason": "插件市场生成器 tar 声明改为公告修复版 8.0.5（Dependabot 第二批，2026-12-04）"
-    },
-    {
-      "file": "package.json",
-      "path": [
-        "devDependencies",
-        "vite"
-      ],
-      "expect": "8.2.4",
-      "reason": "根工具链 Vite 前置声明精确到 8.2.4（修复版；Dependabot 第二批，2026-12-04）"
     },
     {
       "file": "apps/desktop/package.json",
