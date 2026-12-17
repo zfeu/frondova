@@ -2991,6 +2991,15 @@
       "reason": "CLI 帮助中文生成物：cua-mcp 命令描述去化（Serve DeepSeek Harness Computer Use→Frondova）后重新生成，含产品名",
       "category": "debrand",
       "removalCondition": "上游 cua-mcp 描述可配置品牌名后删除本改动"
+    },
+    {
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "path": "packages/computer-use/cua/src/first-use.ts",
+      "reason": "CUA 首用引导 LEAD 文案：\"DeepSeek Harness can now operate desktop apps for you\" 去化为 Frondova，用户可见的首次使用提示",
+      "category": "debrand",
+      "removalCondition": "上游提供可配置的产品名/品牌注入机制后删除本改动"
     }
   ]
 }
