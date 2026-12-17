@@ -46,6 +46,7 @@ overrides:
   fast-uri@<3.1.9: 3.1.9
   minimatch@11.0.9: 11.0.10
   file-type@<21.3.2: 21.3.4
+  semver@>=7.0.0 <7.8.6: 7.8.6
 
 patchedDependencies:
   '@botiverse/oar@0.67.0': 65de2ca1966421e30893d8d4fed6a3d88e4247e131e7575fe791246e594538d6
@@ -353,8 +354,8 @@ importers:
         specifier: ^0.3.24
         version: 0.3.24
       semver:
-        specifier: ^7.8.5
-        version: 7.8.5
+        specifier: 7.8.6
+        version: 7.8.6
       smol-toml:
         specifier: ^1.9.0
         version: 1.9.0
@@ -888,8 +889,8 @@ importers:
         specifier: ^6.8.9
         version: 6.8.9(supports-color@9.4.0)
       semver:
-        specifier: ^7.8.5
-        version: 7.8.5
+        specifier: 7.8.6
+        version: 7.8.6
       ws:
         specifier: ^8.23.1
         version: 8.23.1
@@ -1145,8 +1146,8 @@ importers:
         specifier: ^4.3.2
         version: 4.3.2
       semver:
-        specifier: ^7.8.5
-        version: 7.8.5
+        specifier: 7.8.6
+        version: 7.8.6
       tencentcloud-sdk-nodejs-teo:
         specifier: 4.1.330
         version: 4.1.330(supports-color@9.4.0)
@@ -1172,8 +1173,8 @@ importers:
         specifier: ^2.0.3
         version: 2.0.3
       semver:
-        specifier: ^7.8.5
-        version: 7.8.5
+        specifier: 7.8.6
+        version: 7.8.6
       tar:
         specifier: ^8.0.5
         version: 8.0.5
@@ -2596,8 +2597,8 @@ importers:
         specifier: ^2.0.3
         version: 2.0.3
       semver:
-        specifier: ^7.8.5
-        version: 7.8.5
+        specifier: 7.8.6
+        version: 7.8.6
       yaml:
         specifier: ^2.8.1
         version: 2.9.0
@@ -2752,8 +2753,8 @@ importers:
         specifier: ^9.0.3
         version: 9.0.3
       semver:
-        specifier: ^7.8.5
-        version: 7.8.5
+        specifier: 7.8.6
+        version: 7.8.6
       yaml:
         specifier: ^2.9.0
         version: 2.9.0
@@ -2885,8 +2886,8 @@ importers:
         specifier: ^7.2.0
         version: 7.2.0
       semver:
-        specifier: ^7.8.5
-        version: 7.8.5
+        specifier: 7.8.6
+        version: 7.8.6
       zod:
         specifier: 4.6.6
         version: 4.6.6
@@ -13474,8 +13475,8 @@ importers:
         specifier: link:../../../vendor/schemastery
         version: link:../../../vendor/schemastery
       semver:
-        specifier: ^7.8.5
-        version: 7.8.5
+        specifier: 7.8.6
+        version: 7.8.6
       zod:
         specifier: 4.6.6
         version: 4.6.6
@@ -18438,8 +18439,8 @@ importers:
         specifier: ^3.1.0
         version: 3.1.0
       semver:
-        specifier: ^7.8.5
-        version: 7.8.5
+        specifier: 7.8.6
+        version: 7.8.6
     devDependencies:
       '@deepseek-ai/cordis':
         specifier: workspace:~
@@ -24147,8 +24148,8 @@ importers:
         specifier: workspace:*
         version: link:../package-manifest
       semver:
-        specifier: ^7.8.5
-        version: 7.8.5
+        specifier: 7.8.6
+        version: 7.8.6
     devDependencies:
       '@deepseek-ai/cordis':
         specifier: workspace:~
@@ -32454,13 +32455,8 @@ packages:
     resolution: {integrity: sha512-BR7VvDCVHO+q2xBEWskxS6DJE1qRnb7DxzUrogb71CWoSficBxYsiAGd+Kl0mmq/MprG9yArRkyrQxTO6XjMzA==}
     hasBin: true
 
-  semver@7.7.4:
-    resolution: {integrity: sha512-vFKC2IEtQnVhpT78h1Yp8wzwrf8CM+MzKMHGJZfBtzhZNycRFnXsHk6E5TxIkkMsgNS7mdX3AGB7x2QM2di4lA==}
-    engines: {node: '>=10'}
-    hasBin: true
-
-  semver@7.8.5:
-    resolution: {integrity: sha512-Y7/KDsb8LjooZpwaqGyulO6DQlksgCncchHGk+sZIY4SBvUocMBEFH5Ur1fI4dV+Jvl0w6cjvucaIi40puRioA==}
+  semver@7.8.6:
+    resolution: {integrity: sha512-9lpSSU4Mly3mrtruwLs1eLK6+gzbzqeBFwRNjIjE+9LuDpWdYctrQlQ3ej1Ilgi7gknpsTRnPoLP8DpCHqHIJw==}
     engines: {node: '>=10'}
     hasBin: true
 
@@ -34450,7 +34446,7 @@ snapshots:
       minimatch: 11.0.10
       proper-lockfile: 4.1.2
       quickjs-wasi: 3.6.2
-      semver: 7.8.5
+      semver: 7.8.6
       typebox: 1.3.27
       undici: 8.12.4
       yaml: 2.9.0
@@ -34515,7 +34511,7 @@ snapshots:
       env-paths: 3.0.0
       graceful-fs: 4.2.11
       progress: 2.0.3
-      semver: 7.8.5
+      semver: 7.8.6
       sumchecker: 3.0.1(supports-color@9.4.0)
     optionalDependencies:
       undici: 7.30.2
@@ -37010,7 +37006,7 @@ snapshots:
     dependencies:
       picocolors: 1.1.1
       progress: 2.0.3
-      semver: 7.8.5
+      semver: 7.8.6
       tar-fs: 3.1.3
       undici: 7.30.2
       yargs: 16.2.2
@@ -37182,7 +37178,7 @@ snapshots:
       plist: 3.1.0
       proper-lockfile: 4.1.2
       resedit: 1.7.2
-      semver: 7.7.4
+      semver: 7.8.6
       tar: 8.0.5
       temp-file: 3.4.0
       tiny-async-pool: 1.3.0
@@ -38079,7 +38075,7 @@ snapshots:
       lazy-val: 1.0.5
       lodash.escaperegexp: 4.1.2
       lodash.isequal: 4.5.0
-      semver: 7.7.4
+      semver: 7.8.6
       tiny-typed-emitter: 2.1.0
     transitivePeerDependencies:
       - supports-color
@@ -38259,7 +38255,7 @@ snapshots:
       lodash.merge: 4.6.2
       minimatch: 11.0.10
       scslre: 0.3.0
-      semver: 7.8.5
+      semver: 7.8.6
       ts-api-utils: 2.5.0(typescript@6.0.3)
       typescript: 6.0.3
       yaml: 2.9.0
@@ -38733,7 +38729,7 @@ snapshots:
       es6-error: 4.1.1
       matcher: 3.0.0
       roarr: 2.15.4
-      semver: 7.8.5
+      semver: 7.8.6
       serialize-error: 7.0.1
     optional: true
 
@@ -39503,7 +39499,7 @@ snapshots:
 
   make-dir@4.0.0:
     dependencies:
-      semver: 7.8.5
+      semver: 7.8.6
 
   mark.js@8.11.1: {}
 
@@ -39960,11 +39956,11 @@ snapshots:
 
   node-abi@3.96.0:
     dependencies:
-      semver: 7.8.5
+      semver: 7.8.6
 
   node-abi@4.34.0:
     dependencies:
-      semver: 7.8.5
+      semver: 7.8.6
 
   node-addon-api@7.1.1: {}
 
@@ -40033,7 +40029,7 @@ snapshots:
 
   node-api-version@0.2.1:
     dependencies:
-      semver: 7.8.5
+      semver: 7.8.6
 
   node-domexception@1.0.0: {}
 
@@ -40056,7 +40052,7 @@ snapshots:
       graceful-fs: 4.2.11
       nopt: 9.0.0
       proc-log: 6.1.0
-      semver: 7.8.5
+      semver: 7.8.6
       tar: 8.0.5
       tinyglobby: 0.2.17
       undici: 6.29.1
@@ -40789,9 +40785,7 @@ snapshots:
 
   semver@6.3.1: {}
 
-  semver@7.7.4: {}
-
-  semver@7.8.5: {}
+  semver@7.8.6: {}
 
   send@1.2.1(supports-color@9.4.0):
     dependencies:
@@ -40831,7 +40825,7 @@ snapshots:
     dependencies:
       '@img/colour': 1.1.0
       detect-libc: 2.1.2
-      semver: 7.8.5
+      semver: 7.8.6
     optionalDependencies:
       '@img/sharp-darwin-arm64': 0.35.5
       '@img/sharp-darwin-x64': 0.35.5
@@ -40963,7 +40957,7 @@ snapshots:
 
   simple-update-notifier@2.0.0:
     dependencies:
-      semver: 7.8.5
+      semver: 7.8.6
 
   sisteransi@2.0.0: {}
 
@@ -41292,7 +41286,7 @@ snapshots:
       picomatch: 4.0.4
       rolldown: 1.1.1
       rolldown-plugin-dts: 0.25.2(oxc-resolver@11.20.0)(rolldown@1.1.1)(typescript@6.0.3)
-      semver: 7.8.5
+      semver: 7.8.6
       tinyexec: 1.2.4
       tinyglobby: 0.2.17
       tree-kill: 1.2.2
