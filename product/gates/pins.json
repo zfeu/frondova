@@ -164,15 +164,6 @@
       "reason": "插件市场生成器 tar 声明改为公告修复版 8.0.5（Dependabot 第二批，2026-12-04）"
     },
     {
-      "file": "package.json",
-      "path": [
-        "devDependencies",
-        "vite"
-      ],
-      "expect": "8.2.4",
-      "reason": "根工具链 Vite 前置声明精确到 8.2.4（修复版；Dependabot 第二批，2026-12-04）"
-    },
-    {
       "file": "apps/desktop/package.json",
       "path": [
         "devDependencies",
