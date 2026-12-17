@@ -377,6 +377,11 @@
       "file": "pnpm-workspace.yaml",
       "pattern": "^\\s+'file-type@<21\\.3\\.2': '21\\.3\\.4'\\s*$",
       "reason": "file-type 20.x 无修复版，抬升到 21.3.4（保留 fileTypeFromStream、Node≥20、ESM；vendor/fetch-file node.spec 覆盖嗅探复核）"
+    },
+    {
+      "file": "pnpm-workspace.yaml",
+      "pattern": "^\\s+'semver@>=7\\.0\\.0 <7\\.8\\.6': '7\\.8\\.6'\\s*$",
+      "reason": "semver 7.x <7.8.6 range 解析 ReDoS 修复版 7.8.6（GHSA-rfgr-cjwv-66j6，2026-12-16 巡检轮）"
     }
   ]
 }
