@@ -102,8 +102,8 @@
     },
     {
       "file": "pnpm-workspace.yaml",
-      "pattern": "^\\s+'vite@8\\.2\\.2': '8\\.2\\.4'\\s*$",
-      "reason": "vite 8.2.x 公告修复版 8.2.4（根工具链精确钉）"
+      "pattern": "^\\s+'vite@8\\.2\\.2': '8\\.3\\.8'\\s*$",
+      "reason": "vite 8.2.x 公告修复版 8.3.8（GHSA-p4f5-76q4-ffq7 dev server RCE，critical；8.2.5 未发布，升 8.3.x 修复线，2026-12-17 发布巡检）"
     },
     {
       "file": "pnpm-workspace.yaml",

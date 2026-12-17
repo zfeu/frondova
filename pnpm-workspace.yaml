@@ -77,7 +77,7 @@ overrides:
   # 上游 apps/web / apps/desktop 按 Vite 6 的插件类型编写，构建期 TS 直接报错
   # （0.1.55 实测；同 undici 的教训：范围化 selector，不乱拉大版本）。
   'vite@6.4.3': '6.4.6'
-  'vite@8.2.2': '8.2.4'
+  'vite@8.2.2': '8.3.8'
   # website 的 VitePress 1.6.4 内置 vite 5.4.21；公告修复版为 6.4.6，
   # 用范围化 selector 只替换 Vite 5 旧线（VitePress 1 构建已在本批复验）。
   'vite@5.4.21': '6.4.6'
