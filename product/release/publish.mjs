@@ -16,11 +16,15 @@
  * `.exe.blockmap`），与 electron-builder 的 artifactName 一致；旧命名链
  * （如 `yuanduoye-<engine>`、带 `-unsigned` 后缀）一律拒绝入交付区。
  *
- * 用法：node product/release/publish.mjs --from <产物目录> [--version <版本号>] [--channel preview|stable] [--update-channel nightly|stable] [--package-set <desktop-packages.json>]
+ * 用法：node product/release/publish.mjs --from <产物目录> [--version <版本号>] [--channel preview|stable] [--update-channel develop|nightly|stable] [--package-set <desktop-packages.json>]
  *
  * 更新元数据：打包侧用 `--publish never`，electron-builder 不写 `latest.yml`；
  * 本步骤按实际安装包重算 size/sha512 生成 `<更新渠道>.yml`，并纳入 SHA256SUMS。
- * 交付渠道（preview/stable）与更新渠道（nightly/stable）互相独立。
+ * 交付渠道（preview/stable）与更新渠道（develop/nightly/stable）互相独立。
+ *
+ * 渠道对齐上游三渠道模型（rc.1+）：`develop` 是公开的开发版渠道（每次发布的主 feed）；
+ * `nightly` 是隐藏的每日构建渠道（连点五次解锁）；`stable` 是正式版（7 天成熟提升）。
+ * 写 develop 时同时写一份同字节的 `nightly.yml`（兼容已解锁 nightly 的用户）。
  */
 
 import { createHash } from 'node:crypto'
@@ -73,10 +77,10 @@ if (requestedVersion !== undefined && requestedVersion !== PRODUCT_VERSION) {
 const version = PRODUCT_VERSION
 const destination = join(RELEASE_ROOT, channel, version)
 
-/** 更新渠道：写入 feed 文件名（`nightly.yml` / `stable.yml`）。交付渠道与更新渠道是两件事。 */
-const updateChannel = arg('--update-channel') ?? 'nightly'
-if (updateChannel !== 'nightly' && updateChannel !== 'stable') {
-  console.error(`publish: 未知更新渠道 ${updateChannel}；只接受 nightly 或 stable`)
+/** 更新渠道：写入 feed 文件名（`develop.yml` / `nightly.yml` / `stable.yml`）。交付渠道与更新渠道是两件事。 */
+const updateChannel = arg('--update-channel') ?? 'develop'
+if (updateChannel !== 'develop' && updateChannel !== 'nightly' && updateChannel !== 'stable') {
+  console.error(`publish: 未知更新渠道 ${updateChannel}；只接受 develop、nightly 或 stable`)
   process.exit(1)
 }
 
@@ -172,8 +176,13 @@ const sbomBytes = readFileSync(sbomPath)
  *
  * 打包用 `--publish never`，electron-builder 因此不写更新元数据；而应用内更新必须
  * 有它。这里按**实际产物**重算 size 与 sha512 生成，元数据与安装包不会脱钩。
+ *
+ * 上游三渠道模型：`develop` 是公开的开发版渠道（每次发布的主 feed）；`nightly` 是
+ * 隐藏的每日构建渠道（连点五次解锁后才可选）。两者是同一"每版直发"通道的公开面与
+ * 隐藏面——写其中任一个时同时写另一个同字节副本，否则解锁 nightly 的用户切到
+ * 「每日构建」时会 404。`stable` 是正式版，由 promote 按 7 天成熟度维护。
  * @param installerName - 交付目录中的安装包文件名。
- * @returns 生成的 feed 文件名。
+ * @returns 生成的 feed 文件名列表。
  */
 function writeUpdateFeed(installerName) {
   const bytes = readFileSync(join(destination, installerName))
@@ -189,9 +198,9 @@ function writeUpdateFeed(installerName) {
     `releaseDate: '${new Date().toISOString()}'`,
     '',
   ].join('\n')
-  const name = `${updateChannel}.yml`
-  writeFileSync(join(destination, name), feed)
-  return name
+  const names = updateChannel === 'stable' ? ['stable.yml'] : ['develop.yml', 'nightly.yml']
+  for (const name of names) writeFileSync(join(destination, name), feed)
+  return names
 }
 
 // 构建来源清单先生成再复制：它列出本批全部交付文件（候选安装包 + SBOM），
@@ -224,12 +233,13 @@ for (const name of candidates) {
 // macOS 启用时需按 `latest-mac.yml` 合并 arm64+x64。
 const installer = published.find(item => /\.(?:exe|dmg)$/u.test(item.file))
 if (installer !== undefined) {
-  const feedName = writeUpdateFeed(installer.file)
-  published.push({
-    file: feedName,
-    sha256: createHash('sha256').update(readFileSync(join(destination, feedName))).digest('hex'),
-    bytes: statSync(join(destination, feedName)).size,
-  })
+  for (const feedName of writeUpdateFeed(installer.file)) {
+    published.push({
+      file: feedName,
+      sha256: createHash('sha256').update(readFileSync(join(destination, feedName))).digest('hex'),
+      bytes: statSync(join(destination, feedName)).size,
+    })
+  }
 }
 
 // 签名历史清单（回退目标的可信哈希来源）：构建产物目录存在时随批交付并纳入校验和。

@@ -15,7 +15,7 @@
  *      恒定命名的资产（feed/SBOM/BUILD-INFO/SHA256SUMS/versions.json）始终保留。
  *
  * 用法：
- *   node product/release/publish-cnb.mjs --from <交付目录> --version 0.1.42 [--channel nightly] [--keep 300] [--notes-file <发布说明>] [--no-prune] [--dry-run]
+ *   node product/release/publish-cnb.mjs --from <交付目录> --version 0.1.42 [--channel develop] [--keep 300] [--notes-file <发布说明>] [--no-prune] [--dry-run]
  *
  * 凭据：只从环境变量 `CNB_TOKEN` 读取。
  */
@@ -31,9 +31,9 @@ const DEFAULT_REPO = 'frondova/desktop-releases'
 const TAG = 'latest'
 
 /** 必须上传的对象：feed + 安装包 + 差分包；其余（SBOM/BUILD-INFO/SHA256SUMS/签名）尽力上传。 */
-const REQUIRED = /^(?:nightly|stable)(?:-mac)?\.ya?ml$|\.exe$|\.dmg$|\.blockmap$/u
+const REQUIRED = /^(?:develop|nightly|stable)(?:-mac)?\.ya?ml$|\.exe$|\.dmg$|\.blockmap$/u
 // 签名文件随 feed/SHA256SUMS 一并上传（存在即传；未启用发布签名时自然缺省）。
-const OPTIONAL = /^(?:SBOM\.cdx\.json|BUILD-INFO\.json(?:\.sig)?|SHA256SUMS\.txt(?:\.sig)?|versions\.json(?:\.sig)?|rollout\.json(?:\.sig)?|(?:nightly|stable)(?:-mac)?\.ya?ml\.sig)$/u
+const OPTIONAL = /^(?:SBOM\.cdx\.json|BUILD-INFO\.json(?:\.sig)?|SHA256SUMS\.txt(?:\.sig)?|versions\.json(?:\.sig)?|rollout\.json(?:\.sig)?|(?:develop|nightly|stable)(?:-mac)?\.ya?ml\.sig)$/u
 
 /**
  * 读取 CNB 访问令牌；只读环境变量，避免把凭据落到工作树。
@@ -392,7 +392,7 @@ const { values } = parseArgs({
   options: {
     from: { type: 'string' },
     version: { type: 'string' },
-    channel: { type: 'string', default: 'nightly' },
+    channel: { type: 'string', default: 'develop' },
     repo: { type: 'string', default: DEFAULT_REPO },
     'base-url': { type: 'string' },
     'notes-file': { type: 'string' },
@@ -403,12 +403,12 @@ const { values } = parseArgs({
 })
 
 if (values.from === undefined || values.version === undefined) {
-  console.error('用法: node product/release/publish-cnb.mjs --from <交付目录> --version <版本> [--channel nightly|stable] [--repo owner/name] [--base-url URL] [--dry-run]')
+  console.error('用法: node product/release/publish-cnb.mjs --from <交付目录> --version <版本> [--channel develop|nightly|stable] [--repo owner/name] [--base-url URL] [--dry-run]')
   process.exit(1)
 }
 const channel = values.channel
-if (channel !== 'nightly' && channel !== 'stable') {
-  console.error(`publish-cnb: 不支持的 channel ${channel}（只能是 nightly 或 stable）`)
+if (channel !== 'develop' && channel !== 'nightly' && channel !== 'stable') {
+  console.error(`publish-cnb: 不支持的 channel ${channel}（只能是 develop、nightly 或 stable）`)
   process.exit(1)
 }
 // 参数错误必须在任何上传/回读之前失败（旧实现先传 300MB 再报错）。

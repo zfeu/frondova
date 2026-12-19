@@ -124,7 +124,7 @@ if (ghToken === undefined) {
 }
 
 try {
-  const response = await fetch(`https://cnb.cool/${cnbRepo}/-/releases/download/latest/nightly.yml`, { signal: AbortSignal.timeout(20000) })
+  const response = await fetch(`https://cnb.cool/${cnbRepo}/-/releases/download/latest/develop.yml`, { signal: AbortSignal.timeout(20000) })
   if (response.status === 200) {
     const text = await response.text()
     const remote = /^version:\s*(.+)$/mu.exec(text)?.[1]?.trim()
@@ -144,7 +144,7 @@ try {
 
 // 8. 设计内挂起项：如实提示，不阻塞
 manual.push('代码签名证书：未接入 → 安装包无 Authenticode 签名，首次浏览器下载会触发 SmartScreen')
-manual.push('stable 更新 feed：每日检查 nightly，满 7 天把同一份字节的元数据提升到 stable；不重建，二进制仍为 unsigned preview')
+manual.push('stable 更新 feed：每日检查 develop，满 7 天把同一份字节的元数据提升到 stable；不重建，二进制仍为 unsigned preview')
 manual.push('发布后需人工确认：安装到真机、点「应用 → 检查更新…」能看到本版')
 
 console.log(`preflight: 版本 ${version}`)

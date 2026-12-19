@@ -20,7 +20,7 @@ import { join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { verifyFile, fileSignaturePath } from './release-signature.mjs'
 
-const TARGET = /^(?:nightly|stable)(?:-mac)?\.ya?ml$|^SHA256SUMS\.txt$|^BUILD-INFO\.json$|^versions\.json$/u
+const TARGET = /^(?:develop|nightly|stable)(?:-mac)?\.ya?ml$|^SHA256SUMS\.txt$|^BUILD-INFO\.json$|^versions\.json$/u
 
 /** 解析公钥：优先 --pubkey，其次环境变量（PEM 文本或路径）。 */
 function resolvePublicKey(arg) {
@@ -62,7 +62,7 @@ try {
 
 // 显式指定 --files 时只验这些；否则验目录中所有存在的发布物。
 const candidates = values.files === undefined
-  ? ['nightly.yml', 'stable.yml', 'nightly-mac.yml', 'stable-mac.yml', 'SHA256SUMS.txt', 'BUILD-INFO.json', 'versions.json'].filter(name => existsSync(join(directory, name)))
+  ? ['develop.yml', 'nightly.yml', 'stable.yml', 'develop-mac.yml', 'nightly-mac.yml', 'stable-mac.yml', 'SHA256SUMS.txt', 'BUILD-INFO.json', 'versions.json'].filter(name => existsSync(join(directory, name)))
   : values.files.split(',').map(name => name.trim()).filter(Boolean)
 
 if (candidates.length === 0) {

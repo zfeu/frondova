@@ -12,7 +12,7 @@ Frondova uses GitHub-hosted checks; no local scheduled task is registered. The l
 | `frondova-sync-watch` | daily 12:10 Asia/Shanghai / manual | Heartbeat for sync and periodic workflows; stale runs open an issue |
 | `frondova-audit-watch` | daily 10:30 Asia/Shanghai / manual | Production dependency advisory audit |
 | `frondova-checkup` | Sunday 10:00 / Sunday 12:00 / monthly 1st 09:30 Asia/Shanghai / manual | Full checkup, waiver review, and the complete coverage gate |
-| `promote` | daily 20:00 Asia/Shanghai / manual | Promote a nightly after the seven-day threshold; skipped while an open operational-blocker issue labeled `upstream-sync` exists |
+| `promote` | daily 20:00 Asia/Shanghai / manual | Promote a develop build after the seven-day threshold; skipped while an open operational-blocker issue labeled `upstream-sync` exists |
 | `release` | `v*` tag / manual dry-run | Build, installer smoke, full gates, CNB feed, GitHub Release, postflight |
 | `ci` | push main / pull request | Install, typecheck, safe-unzip tests, Python SDK tests, public gates, the Windows updater version gate, the update/rollback specs, and the complete desktop suite |
 

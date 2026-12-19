@@ -3,7 +3,7 @@
  * 把某个已发布版本提升到 stable 更新渠道（同一份字节，不重新构建）。
  *
  * 通道模型（见 VERSIONING.md）：通道是"发布列车"，不是版本号语义。
- *   - nightly：每个 tag 构建后自动更新，给愿意尝鲜的用户；
+ *   - develop：每个 tag 构建后自动更新，给愿意尝鲜的用户（主 feed；同字节别名 nightly.yml）；
  *   - stable：只接收被**提升**的版本，给想少变动的用户。
  *
  * 提升 = 改一个指针（`stable.yml` 指向该版本的安装包），因此：
@@ -93,32 +93,33 @@ function readPublicKey() {
 async function loadFeed() {
   const publicKey = readPublicKey()
   if (values.from !== undefined) {
-    const path = resolve(values.from, 'nightly.yml')
-    if (!existsSync(path)) throw new Error(`本地交付目录缺少 nightly.yml：${path}`)
+    const feedName = existsSync(resolve(values.from, 'develop.yml')) ? 'develop.yml' : 'nightly.yml'
+    const path = resolve(values.from, feedName)
+    if (!existsSync(path)) throw new Error(`本地交付目录缺少 develop.yml（或 nightly.yml）：${path}`)
     const signaturePath = `${path}.sig`
-    if (publicKey === undefined) throw new Error('promote: --from 需要发布公钥或私钥以校验 nightly.yml.sig')
-    if (!existsSync(signaturePath)) throw new Error(`本地交付目录缺少 nightly.yml.sig：${signaturePath}`)
+    if (publicKey === undefined) throw new Error(`promote: --from 需要发布公钥或私钥以校验 ${feedName}.sig`)
+    if (!existsSync(signaturePath)) throw new Error(`本地交付目录缺少 ${feedName}.sig：${signaturePath}`)
     const text = readFileSync(path, 'utf8')
     const signature = readFileSync(signaturePath, 'utf8')
     if (!verifyReleaseFeed(Buffer.from(text, 'utf8'), signature, publicKey)) {
-      throw new Error('本地交付目录的 nightly.yml 签名校验失败；拒绝提升未认证 feed')
+      throw new Error(`本地交付目录的 ${feedName} 签名校验失败；拒绝提升未认证 feed`)
     }
     return text
   }
 
-  const nightly = await fetch(`${feedBase}/nightly.yml`, { signal: AbortSignal.timeout(30000) })
-  if (nightly.status === 200) {
-    const text = await nightly.text()
-    if (/^version:\s*(.+)$/mu.exec(text)?.[1]?.trim() === version) {
-      if (publicKey === undefined) throw new Error('promote: 提升线上 nightly 需要发布公钥或私钥以校验 nightly.yml.sig')
-      const signatureResponse = await fetch(`${feedBase}/nightly.yml.sig`, { signal: AbortSignal.timeout(30000) })
-      const signature = signatureResponse.status === 200 ? await signatureResponse.text() : undefined
-      if (verifyReleaseFeed(Buffer.from(text, 'utf8'), signature, publicKey)) return text
-      if (values.recompute !== true) {
-        throw new Error('nightly.yml 签名缺失或无效；拒绝把未认证 feed 提升到 stable（可用 --recompute 从签名 versions.json 重建）')
-      }
-      console.warn('promote: nightly.yml 签名缺失或无效；改用 --recompute 从签名 versions.json 重建')
+  for (const feedName of ['develop.yml', 'nightly.yml']) {
+    const response = await fetch(`${feedBase}/${feedName}`, { signal: AbortSignal.timeout(30000) })
+    if (response.status !== 200) continue
+    const text = await response.text()
+    if (/^version:\s*(.+)$/mu.exec(text)?.[1]?.trim() !== version) continue
+    if (publicKey === undefined) throw new Error(`promote: 提升线上 ${feedName} 需要发布公钥或私钥以校验 ${feedName}.sig`)
+    const signatureResponse = await fetch(`${feedBase}/${feedName}.sig`, { signal: AbortSignal.timeout(30000) })
+    const signature = signatureResponse.status === 200 ? await signatureResponse.text() : undefined
+    if (verifyReleaseFeed(Buffer.from(text, 'utf8'), signature, publicKey)) return text
+    if (values.recompute !== true) {
+      throw new Error(`${feedName} 签名缺失或无效；拒绝把未认证 feed 提升到 stable（可用 --recompute 从签名 versions.json 重建）`)
     }
+    console.warn(`promote: ${feedName} 签名缺失或无效；改用 --recompute 从签名 versions.json 重建`)
   }
 
   if (values.recompute === true) {
@@ -164,7 +165,7 @@ async function loadFeed() {
     ].join('\n')
   }
 
-  throw new Error(`当前 nightly 不是 ${version}；请用 --from <交付目录>，或加 --recompute 从 CNB 重算`)
+  throw new Error(`当前 develop/nightly feed 不是 ${version}；请用 --from <交付目录>，或加 --recompute 从 CNB 重算`)
 }
 
 const feed = await loadFeed()
@@ -218,17 +219,17 @@ if (stableVersion === version) {
   } catch { /* repair below */ }
   if (stableBytes !== undefined && stableSignature !== undefined && verifyReleaseFeed(stableBytes, stableSignature, publicKey)) {
     if (!stableBytes.equals(canonical)) {
-      throw new Error('stable.yml 已签名但内容与已认证 nightly feed 不一致；拒绝重签或覆盖')
+      throw new Error('stable.yml 已签名但内容与已认证 develop/nightly feed 不一致；拒绝重签或覆盖')
     }
     console.log(`promote: stable 已指向 ${version}，签名有效，无需提升`)
     process.exit(0)
   }
-  console.log(`promote: stable 指向 ${version} 但签名缺失或不匹配；使用已认证 nightly feed 重建 stable.yml`)
+  console.log(`promote: stable 指向 ${version} 但签名缺失或不匹配；使用已认证 develop/nightly feed 重建 stable.yml`)
   repairPayload = canonical
 }
 const isRollback = stableVersion !== undefined && compareProductVersions(version, stableVersion) < 0
 
-// 7 天门槛（VERSIONING.md §6）：默认强制执行，避免 nightly 刚出就进正式版。
+// 7 天门槛（VERSIONING.md §6）：默认强制执行，避免 develop 刚出就进正式版。
 // 回滚到更旧版本是止血操作，跳过年龄门槛；`--allow-immature` 只用于
 // 明确记录在 CHANGELOG 的例外。
 const minAgeDays = Number(values['min-age-days'])
@@ -262,7 +263,7 @@ if (dryRun) {
 
 // stable feed 的元数据必须签名：客户端对 stable feed 验签失败会 fail-closed。
 // 无密钥即拒绝提升。这里签名的是 stable.yml，不改变安装包本身的签名状态：
-// 提升复用 nightly 的同一份字节，二进制仍是 unsigned preview。
+// 提升复用 develop 的同一份字节，二进制仍是 unsigned preview。
 // 密钥经 --key <路径> 或 $FRONDOVA_RELEASE_PRIVATE_KEY（PEM 文本或路径）注入。
 const privateKeyPem = readPrivateKey()
 if (privateKeyPem === undefined) {
