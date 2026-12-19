@@ -3405,6 +3405,51 @@
       "reason": "品牌健康确认门禁的桩上下文补齐 reflect.provide（品牌插件向宿主提供 productIdentity 服务）",
       "category": "product",
       "removalCondition": "上游品牌插件提供产品身份机制后删除本改动"
+    },
+    {
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "path": "packages/experimental/inspector/src/worker/bridge/endpoint.ts",
+      "reason": "实验性 Inspector 的 CDP 目标标题：\"DeepSeek Harness Host\" → \"Frondova Host\"，开发者工具可见面",
+      "category": "debrand",
+      "removalCondition": "上游提供可配置的产品名/品牌注入机制后删除本改动"
+    },
+    {
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "path": "packages/mcp/mcp-client/src/oauth.ts",
+      "reason": "MCP OAuth 客户端注册名 client_name：\"DeepSeek Harness\" → \"Frondova\"，向第三方 MCP 服务注册时对外可见",
+      "category": "debrand",
+      "removalCondition": "上游提供可配置的产品名/品牌注入机制后删除本改动"
+    },
+    {
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "path": "packages/sdk/server/src/server.ts",
+      "reason": "SDK 运行时未知方法错误文案：\"DeepSeek Harness\" → \"Frondova\"，SDK 调用方可见",
+      "category": "debrand",
+      "removalCondition": "上游提供可配置的产品名/品牌注入机制后删除本改动"
+    },
+    {
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "path": "packages/sdk/server/tests/plugin-apply.spec.ts",
+      "reason": "SDK 运行时错误文案去化的单测断言跟随",
+      "category": "debrand",
+      "removalCondition": "上游提供可配置的产品名/品牌注入机制后删除本改动"
+    },
+    {
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "path": "packages/sdk/server/tests/server.spec.ts",
+      "reason": "SDK 运行时错误文案去化的单测断言跟随",
+      "category": "debrand",
+      "removalCondition": "上游提供可配置的产品名/品牌注入机制后删除本改动"
     }
   ]
 }
