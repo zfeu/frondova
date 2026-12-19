@@ -116,6 +116,7 @@ function desktopHealthFailure(source, name) {
     exports.apply({
       configForms: { get: () => ({ set: () => Promise.resolve() }) },
       slots: { inject() {}, register() {} },
+      reflect: { provide: () => () => {} },
       effect: () => () => {},
     })
   } catch (error) {

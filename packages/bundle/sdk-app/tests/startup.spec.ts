@@ -68,4 +68,20 @@ describe('SDK app startup', () => {
     expect(out()).toContain('Usage: dsh --profile sdk-minimal')
     expect(out()).toContain('dsh --profile sdk-minimal')
   })
+
+  it('renders the injected surface name in the SDK help description', () => {
+    const previous = process.env.DSH_CLIENT_TITLE
+    try {
+      process.env.DSH_CLIENT_TITLE = 'Frondova'
+      expect(start(['--help'], { profile: 'sdk' }).out()).toContain('Serve 元多叶 SDK clients over stdio JSON-RPC.')
+      expect(start(['--help'], { profile: 'sdk-minimal' }).out()).toContain('Serve DeepSeek Harness SDK clients over stdio JSON-RPC.')
+      process.env.DSH_CLIENT_TITLE = 'Custom Surface'
+      expect(start(['--help'], { profile: 'sdk' }).out()).toContain('Serve Custom Surface SDK clients over stdio JSON-RPC.')
+      delete process.env.DSH_CLIENT_TITLE
+      expect(start(['--help'], { profile: 'sdk' }).out()).toContain('Serve DeepSeek Harness SDK clients over stdio JSON-RPC.')
+    } finally {
+      if (previous === undefined) delete process.env.DSH_CLIENT_TITLE
+      else process.env.DSH_CLIENT_TITLE = previous
+    }
+  })
 })

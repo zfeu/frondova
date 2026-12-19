@@ -30,6 +30,19 @@ const PRODUCT_NAME = '元多叶'
 declare const __FRONDOVA_PRODUCT_VERSION__: string | undefined
 const PRODUCT_VERSION = typeof __FRONDOVA_PRODUCT_VERSION__ === 'string' ? __FRONDOVA_PRODUCT_VERSION__ : undefined
 
+/** 产品身份服务：宿主界面（如设置页版本行）经 ctx.inject(['productIdentity']) 读取，不直接依赖品牌包。 */
+export interface ProductIdentity {
+  /** 产品版本（构建期由 product/version.json 注入，随 version.mjs 自动同步）。 */
+  readonly version: string
+}
+
+declare module '@deepseek-ai/cordis' {
+  interface Context {
+    /** 产品身份服务；仅在挂载品牌插件的产品形态（桌面/Web）存在。 */
+    productIdentity: ProductIdentity
+  }
+}
+
 /** 健康标记存储：按版本记录上次启动是否完成健康确认。 */
 const HEALTH_KEY = 'frondova.updateHealth'
 const HEALTH_SESSION = globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`
@@ -490,6 +503,10 @@ function rewriteTitle(): void {
  * @param ctx - 客户端根上下文。
  */
 export function apply(ctx: ClientContext): void {
+  // 产品身份服务：产品版本构建期注入（随 version.mjs 自动同步），供设置页版本行等宿主界面读取。
+  if (PRODUCT_VERSION !== undefined && PRODUCT_VERSION !== '') {
+    ctx.reflect.provide('productIdentity', { version: PRODUCT_VERSION })
+  }
   // 首启引导抑制：激活期即写确认（先于首屏渲染，弹窗判定读到已确认）。
   void ctx.configForms.get(WELCOME_ACK_NAMESPACE)
     .set(WELCOME_ACK_FIELD, WELCOME_ACK_VERSION)

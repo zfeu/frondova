@@ -94,6 +94,14 @@ if (!process.env.DSH_CLIENT_TITLE) {
   console.log('build-windows: DSH_CLIENT_TITLE 未设置，注入「元多叶」（打包链会丢弃，仅兼容非打包构建）')
 }
 
+// 更新渠道：产品安装包默认走公开的 develop（开发版）渠道（上游 rc.1+ 三渠道模型）。
+// 发布流水线已显式注入 develop；本地直接运行本入口时也补齐默认，避免产出的包内
+// app-update.yml 回落到 stable 而与产品发布策略不一致。
+if (!process.env.DSH_DESKTOP_UPDATE_CHANNEL) {
+  process.env.DSH_DESKTOP_UPDATE_CHANNEL = 'develop'
+  console.log('build-windows: DSH_DESKTOP_UPDATE_CHANNEL 未设置，默认注入 develop（开发版渠道）')
+}
+
 // electron-builder 不清理输出目录：版本提升后旧版 Frondova-*.exe/blockmap 会残留，
 // publish 的命名纪律会把整批产物一并拒绝。构建前先清可分发旧件，builder 重新产出。
 const buildPaths = desktopTargetBuildPaths(resolveDesktopBuildTarget())

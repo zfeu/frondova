@@ -103,6 +103,15 @@ export function apply(ctx: ClientContext): void {
   }, DeveloperToolsRow))
   // Version information follows the core preferences; Desktop binds hidden 5-click channel unlock.
   const inactiveChannel = createSnapshotStore<DesktopChannelSnapshot>({ failed: false })
+  // 产品版本来自产品层提供的可选 productIdentity 服务（品牌插件构建期注入 product/version.json）；
+  // 裸上游构建没有该服务，版本行回落到上游构建版本，保持上游行为不变。
+  const productVersion = createSnapshotStore<string | undefined>(undefined)
+  ctx.inject(['productIdentity'], (scope: ClientContext) => {
+    scope.effect(() => {
+      productVersion.set((scope.get('productIdentity') as { version: string }).version)
+      return () => { productVersion.set(undefined) }
+    }, 'ui-settings-general: product identity')
+  })
   let channel: DesktopChannelSource | undefined
   ctx.slots.inject('settings.general.group.updates.item', () => ctx.slots.register({
     name: 'settings.general.group.updates.item',
@@ -112,7 +121,7 @@ export function apply(ctx: ClientContext): void {
     inject: (): CurrentVersionRowInjected => {
       const desktopChannel = channel
       return {
-        hooks: { channel: desktopChannel?.store ?? inactiveChannel },
+        hooks: { channel: desktopChannel?.store ?? inactiveChannel, product: productVersion },
         ...(desktopChannel === undefined ? {} : { unlock: () => desktopChannel.unlockNightly() }),
       }
     },

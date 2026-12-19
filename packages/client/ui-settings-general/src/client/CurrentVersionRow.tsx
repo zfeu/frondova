@@ -1,15 +1,19 @@
 /** Installed release version in General Settings, with hidden 5-click unlock in Desktop. */
 import { useCallback, useState } from 'react'
 import { Button, Modal } from '@deepseek-ai/dsh-client-ui-primitives/client'
-import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
+import type { HostObservable, InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { DesktopChannelSource } from './desktop-channel-source.ts'
 import css from './CurrentVersionRow.module.css'
 
 const UNLOCK_CLICKS_REQUIRED = 5
 
-/** Channel observation and optional Desktop unlock action injected into CurrentVersionRow. */
+/** Channel observation, product version observation, and optional Desktop unlock action injected into CurrentVersionRow. */
 export interface CurrentVersionRowInjected {
-  hooks: { channel: DesktopChannelSource['store'] }
+  hooks: {
+    channel: DesktopChannelSource['store']
+    /** Product version provided by the product layer; absent in a bare upstream build. */
+    product: HostObservable<string | undefined>
+  }
   unlock?: () => Promise<void>
 }
 
@@ -20,12 +24,14 @@ export type CurrentVersionRowProps =
   InjectFace<CurrentVersionRowInjected>
 
 /**
- * Render the version embedded by the client build; clicking 5 times in Desktop opens the unlock confirmation.
- * @param props - runtime share, localized copy, and channel observation with optional Desktop unlock controls.
+ * Render the installed version: the product version when the product layer provides it,
+ * otherwise the upstream build version. Clicking 5 times in Desktop opens the unlock confirmation.
+ * @param props - runtime share, localized copy, channel observation, product version observation, and optional Desktop unlock controls.
  * @returns the current release label and confirmation modal, or nothing when build metadata is absent.
  */
-export function CurrentVersionRow({ t, useChannel, unlock }: CurrentVersionRowProps) {
+export function CurrentVersionRow({ t, useChannel, useProduct, unlock }: CurrentVersionRowProps) {
   const snapshot = useChannel(value => value)
+  const product = useProduct(value => value)
   const [clicks, setClicks] = useState(0)
   const [confirming, setConfirming] = useState(false)
   const dismiss = useCallback((): void => { setConfirming(false) }, [])
@@ -35,8 +41,12 @@ export function CurrentVersionRow({ t, useChannel, unlock }: CurrentVersionRowPr
     if (unlock === undefined) return
     void unlock()
   }, [unlock])
-  const version = process.env.DSH_CLIENT_VERSION
+  const engine = process.env.DSH_CLIENT_VERSION
+  const version = product ?? engine
   if (version === undefined) return null
+  const label = product !== undefined && engine !== undefined
+    ? t('general.currentVersionWithEngine', { version: product, engine })
+    : t('general.currentVersion', { version })
   const state = snapshot.state
   const canUnlock = unlock !== undefined
     && state !== undefined
@@ -59,7 +69,7 @@ export function CurrentVersionRow({ t, useChannel, unlock }: CurrentVersionRowPr
           }
         } : undefined}
       >
-        {t('general.currentVersion', { version })}
+        {label}
       </div>
       {canUnlock && (
         <Modal
