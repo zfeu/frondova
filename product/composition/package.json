@@ -1,7 +1,7 @@
 {
   "name": "@frondova/dsh-composition",
   "description": "元多叶产品组合层：按 id 关闭官方专属行，不删除任何上游包",
-  "version": "0.1.105",
+  "version": "0.1.106",
   "private": true,
   "license": "MIT",
   "dsh": {
