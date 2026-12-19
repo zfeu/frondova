@@ -10,7 +10,11 @@
 import { readFileSync } from 'node:fs'
 import { defineConfig } from 'tsdown'
 
-const manifest = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version: string }
+/** 产品版本唯一源 product/version.json（version.mjs 同步）；直接读取，不依赖清单副本，避免硬编码与漂移。 */
+const productVersion = (JSON.parse(readFileSync(new URL('../../product/version.json', import.meta.url), 'utf8')) as { version?: unknown }).version
+if (typeof productVersion !== 'string' || productVersion === '') {
+  throw new Error('brand build: product/version.json must carry a product version')
+}
 
 /** 由前端模块表注入的共享外部模块。 */
 const PLATFORM_EXTERNALS = new Set([
@@ -54,7 +58,7 @@ export default defineConfig([
     clean: false,
     define: {
       'process.env.NODE_ENV': JSON.stringify(process.env.NODE_ENV ?? 'production'),
-      __FRONDOVA_PRODUCT_VERSION__: JSON.stringify(manifest.version),
+      __FRONDOVA_PRODUCT_VERSION__: JSON.stringify(productVersion),
     },
     deps: {
       neverBundle: (specifier: string) => PLATFORM_EXTERNALS.has(specifier),

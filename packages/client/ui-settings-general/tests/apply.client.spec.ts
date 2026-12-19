@@ -133,6 +133,19 @@ describe('ui-settings-general apply', () => {
     }
   }, COLD_BOOT_TIMEOUT_MS)
 
+  it('exposes the product version to the version row when the product layer provides it', async ({ mock, start }) => {
+    const { c } = await client(mock, start)
+    const versionRow = c.ctx.slots.entries('settings.general.group.updates.item').find(row => row.options.id === 'current-version')!
+    const hooks = versionRow.inject!().hooks as CurrentVersionRowInjected['hooks']
+    expect(hooks.product.getSnapshot()).toBeUndefined()
+    const withdraw = c.ctx.provide('productIdentity', { version: '0.1.107' } as never)
+    await c.flush()
+    expect(hooks.product.getSnapshot()).toBe('0.1.107')
+    await withdraw()
+    await c.flush()
+    expect(hooks.product.getSnapshot()).toBeUndefined()
+  }, COLD_BOOT_TIMEOUT_MS)
+
   it('reports a Coding Tools toggle only when a known value changes to the requested one', async ({ mock, start }) => {
     const { c } = await client(mock, start)
     const track = vi.fn()

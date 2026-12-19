@@ -3000,6 +3000,411 @@
       "reason": "CUA 首用引导 LEAD 文案：\"DeepSeek Harness can now operate desktop apps for you\" 去化为 Frondova，用户可见的首次使用提示",
       "category": "debrand",
       "removalCondition": "上游提供可配置的产品名/品牌注入机制后删除本改动"
+    },
+    {
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "path": "packages/account/deepseek-chat-import/src/client/locales.ts",
+      "reason": "导入会话设置行 8 语言描述文案：\"DeepSeek Harness\" 去化为产品名（中文→元多叶，其余→Frondova），用户可见面",
+      "category": "debrand",
+      "removalCondition": "上游提供可配置的产品名/品牌注入机制后删除本改动"
+    },
+    {
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "path": "packages/account/deepseek-chat-import/tests/import-sessions.client.spec.tsx",
+      "reason": "导入会话设置行文案去化的单测断言跟随（Frondova）",
+      "category": "debrand",
+      "removalCondition": "上游提供可配置的产品名/品牌注入机制后删除本改动"
+    },
+    {
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "path": "packages/client/remote-connection/src/client/locales.ts",
+      "reason": "远程连接访问地址说明 8 语言文案：\"DeepSeek Harness\" 去化为产品名，Web 形态设置页用户可见面",
+      "category": "debrand",
+      "removalCondition": "上游提供可配置的产品名/品牌注入机制后删除本改动"
+    },
+    {
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "path": "packages/experimental/liveshare/src/client/locales.ts",
+      "reason": "Live Share 登录说明 8 语言文案：\"DeepSeek Harness\" 去化为产品名，实验性插件用户可见面",
+      "category": "debrand",
+      "removalCondition": "上游提供可配置的产品名/品牌注入机制后删除本改动"
+    },
+    {
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "path": "packages/computer-use/cua-windows/src/windows-host.ts",
+      "reason": "CUA Windows WSL helper 缓存目录：LocalApplicationData/DeepSeekHarness/cua → Frondova（与 macOS 去化一致），用户可见文件系统路径",
+      "category": "debrand",
+      "removalCondition": "上游提供可配置的产品名/品牌注入机制后删除本改动"
+    },
+    {
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "path": "packages/computer-use/cua-windows/tests/windows-host.spec.ts",
+      "reason": "CUA Windows WSL 缓存目录去化的单测断言跟随（Frondova）",
+      "category": "debrand",
+      "removalCondition": "上游提供可配置的产品名/品牌注入机制后删除本改动"
+    },
+    {
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "path": "packages/client/ui-settings-general/src/client/CurrentVersionRow.tsx",
+      "reason": "设置页版本行：显示产品版本并同时展示一次引擎版本（产品身份服务 productIdentity），保留 5 连击解锁",
+      "category": "product",
+      "removalCondition": "上游提供可配置的产品名/品牌注入机制后删除本改动"
+    },
+    {
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "path": "packages/client/ui-settings-general/src/client/index.ts",
+      "reason": "设置页注入可选 productIdentity 服务，供版本行读取产品版本（裸上游无该服务时回落上游行为）",
+      "category": "product",
+      "removalCondition": "上游提供可配置的产品名/品牌注入机制后删除本改动"
+    },
+    {
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "path": "packages/client/ui-settings-general/tests/components.client.spec.tsx",
+      "reason": "版本行单测：覆盖产品版本+引擎版本显示与无产品服务回落",
+      "category": "product",
+      "removalCondition": "上游提供可配置的产品名/品牌注入机制后删除本改动"
+    },
+    {
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "path": "apps/web/tests/expected/desktop-locale/automatic.expected.md",
+      "reason": "Web e2e 期望快照：设置/远程连接去化文案跟随（元多叶/Frondova）",
+      "category": "debrand",
+      "removalCondition": "上游提供可配置的产品名/品牌注入机制后删除本改动"
+    },
+    {
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "path": "apps/web/tests/expected/desktop-locale/selected.expected.md",
+      "reason": "Web e2e 期望快照：设置/远程连接去化文案跟随（元多叶/Frondova）",
+      "category": "debrand",
+      "removalCondition": "上游提供可配置的产品名/品牌注入机制后删除本改动"
+    },
+    {
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "path": "apps/web/tests/expected/device-pairing/coexistence.expected.md",
+      "reason": "Web e2e 期望快照：设置/远程连接去化文案跟随（元多叶/Frondova）",
+      "category": "debrand",
+      "removalCondition": "上游提供可配置的产品名/品牌注入机制后删除本改动"
+    },
+    {
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "path": "apps/web/tests/expected/remote-connection/address-clipboard-denied.expected.md",
+      "reason": "Web e2e 期望快照：设置/远程连接去化文案跟随（元多叶/Frondova）",
+      "category": "debrand",
+      "removalCondition": "上游提供可配置的产品名/品牌注入机制后删除本改动"
+    },
+    {
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "path": "apps/web/tests/expected/remote-connection/address-copying-after-token-load.expected.md",
+      "reason": "Web e2e 期望快照：设置/远程连接去化文案跟随（元多叶/Frondova）",
+      "category": "debrand",
+      "removalCondition": "上游提供可配置的产品名/品牌注入机制后删除本改动"
+    },
+    {
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "path": "apps/web/tests/expected/remote-connection/address-plain-copied.expected.md",
+      "reason": "Web e2e 期望快照：设置/远程连接去化文案跟随（元多叶/Frondova）",
+      "category": "debrand",
+      "removalCondition": "上游提供可配置的产品名/品牌注入机制后删除本改动"
+    },
+    {
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "path": "apps/web/tests/expected/remote-connection/address-token-unavailable.expected.md",
+      "reason": "Web e2e 期望快照：设置/远程连接去化文案跟随（元多叶/Frondova）",
+      "category": "debrand",
+      "removalCondition": "上游提供可配置的产品名/品牌注入机制后删除本改动"
+    },
+    {
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "path": "apps/web/tests/expected/remote-connection/both-active.expected.md",
+      "reason": "Web e2e 期望快照：设置/远程连接去化文案跟随（元多叶/Frondova）",
+      "category": "debrand",
+      "removalCondition": "上游提供可配置的产品名/品牌注入机制后删除本改动"
+    },
+    {
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "path": "apps/web/tests/expected/remote-connection/cancelled.expected.md",
+      "reason": "Web e2e 期望快照：设置/远程连接去化文案跟随（元多叶/Frondova）",
+      "category": "debrand",
+      "removalCondition": "上游提供可配置的产品名/品牌注入机制后删除本改动"
+    },
+    {
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "path": "apps/web/tests/expected/remote-connection/expired-mobile-dark.expected.md",
+      "reason": "Web e2e 期望快照：设置/远程连接去化文案跟随（元多叶/Frondova）",
+      "category": "debrand",
+      "removalCondition": "上游提供可配置的产品名/品牌注入机制后删除本改动"
+    },
+    {
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "path": "apps/web/tests/expected/remote-connection/expired.expected.md",
+      "reason": "Web e2e 期望快照：设置/远程连接去化文案跟随（元多叶/Frondova）",
+      "category": "debrand",
+      "removalCondition": "上游提供可配置的产品名/品牌注入机制后删除本改动"
+    },
+    {
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "path": "apps/web/tests/expected/remote-connection/extensions.expected.md",
+      "reason": "Web e2e 期望快照：设置/远程连接去化文案跟随（元多叶/Frondova）",
+      "category": "debrand",
+      "removalCondition": "上游提供可配置的产品名/品牌注入机制后删除本改动"
+    },
+    {
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "path": "apps/web/tests/expected/remote-connection/http-active.expected.md",
+      "reason": "Web e2e 期望快照：设置/远程连接去化文案跟随（元多叶/Frondova）",
+      "category": "debrand",
+      "removalCondition": "上游提供可配置的产品名/品牌注入机制后删除本改动"
+    },
+    {
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "path": "apps/web/tests/expected/remote-connection/http-link-copied.expected.md",
+      "reason": "Web e2e 期望快照：设置/远程连接去化文案跟随（元多叶/Frondova）",
+      "category": "debrand",
+      "removalCondition": "上游提供可配置的产品名/品牌注入机制后删除本改动"
+    },
+    {
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "path": "apps/web/tests/expected/remote-connection/http-ready.expected.md",
+      "reason": "Web e2e 期望快照：设置/远程连接去化文案跟随（元多叶/Frondova）",
+      "category": "debrand",
+      "removalCondition": "上游提供可配置的产品名/品牌注入机制后删除本改动"
+    },
+    {
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "path": "apps/web/tests/expected/remote-connection/link-copied.expected.md",
+      "reason": "Web e2e 期望快照：设置/远程连接去化文案跟随（元多叶/Frondova）",
+      "category": "debrand",
+      "removalCondition": "上游提供可配置的产品名/品牌注入机制后删除本改动"
+    },
+    {
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "path": "apps/web/tests/expected/remote-connection/link-mobile-dark.expected.md",
+      "reason": "Web e2e 期望快照：设置/远程连接去化文案跟随（元多叶/Frondova）",
+      "category": "debrand",
+      "removalCondition": "上游提供可配置的产品名/品牌注入机制后删除本改动"
+    },
+    {
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "path": "apps/web/tests/expected/remote-connection/link-mobile-light.expected.md",
+      "reason": "Web e2e 期望快照：设置/远程连接去化文案跟随（元多叶/Frondova）",
+      "category": "debrand",
+      "removalCondition": "上游提供可配置的产品名/品牌注入机制后删除本改动"
+    },
+    {
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "path": "apps/web/tests/expected/remote-connection/link-ready.expected.md",
+      "reason": "Web e2e 期望快照：设置/远程连接去化文案跟随（元多叶/Frondova）",
+      "category": "debrand",
+      "removalCondition": "上游提供可配置的产品名/品牌注入机制后删除本改动"
+    },
+    {
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "path": "apps/web/tests/expected/remote-connection/link-reopened.expected.md",
+      "reason": "Web e2e 期望快照：设置/远程连接去化文案跟随（元多叶/Frondova）",
+      "category": "debrand",
+      "removalCondition": "上游提供可配置的产品名/品牌注入机制后删除本改动"
+    },
+    {
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "path": "apps/web/tests/expected/remote-connection/mobile-dark.expected.md",
+      "reason": "Web e2e 期望快照：设置/远程连接去化文案跟随（元多叶/Frondova）",
+      "category": "debrand",
+      "removalCondition": "上游提供可配置的产品名/品牌注入机制后删除本改动"
+    },
+    {
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "path": "apps/web/tests/expected/remote-connection/mobile-light.expected.md",
+      "reason": "Web e2e 期望快照：设置/远程连接去化文案跟随（元多叶/Frondova）",
+      "category": "debrand",
+      "removalCondition": "上游提供可配置的产品名/品牌注入机制后删除本改动"
+    },
+    {
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "path": "apps/web/tests/expected/remote-connection/regenerating.expected.md",
+      "reason": "Web e2e 期望快照：设置/远程连接去化文案跟随（元多叶/Frondova）",
+      "category": "debrand",
+      "removalCondition": "上游提供可配置的产品名/品牌注入机制后删除本改动"
+    },
+    {
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "path": "apps/web/tests/expected/remote-connection/used.expected.md",
+      "reason": "Web e2e 期望快照：设置/远程连接去化文案跟随（元多叶/Frondova）",
+      "category": "debrand",
+      "removalCondition": "上游提供可配置的产品名/品牌注入机制后删除本改动"
+    },
+    {
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "path": "apps/web/tests/expected/settings-chrome/dialog-en.expected.md",
+      "reason": "Web e2e 期望快照：设置/远程连接去化文案跟随（元多叶/Frondova）",
+      "category": "debrand",
+      "removalCondition": "上游提供可配置的产品名/品牌注入机制后删除本改动"
+    },
+    {
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "path": "apps/web/tests/expected/settings-chrome/dialog-no-browser.expected.md",
+      "reason": "Web e2e 期望快照：设置/远程连接去化文案跟随（元多叶/Frondova）",
+      "category": "debrand",
+      "removalCondition": "上游提供可配置的产品名/品牌注入机制后删除本改动"
+    },
+    {
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "path": "apps/web/tests/expected/settings-chrome/dialog.expected.md",
+      "reason": "Web e2e 期望快照：设置/远程连接去化文案跟随（元多叶/Frondova）",
+      "category": "debrand",
+      "removalCondition": "上游提供可配置的产品名/品牌注入机制后删除本改动"
+    },
+    {
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "path": "apps/web/tests/expected/cua-permissions/application-risks.expected.md",
+      "reason": "Web e2e 期望快照：CUA 风险提示去化文案跟随（Frondova）",
+      "category": "debrand",
+      "removalCondition": "上游提供可配置的产品名/品牌注入机制后删除本改动"
+    },
+    {
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "path": "apps/web/tests/expected/plugin-install-cancel/cancelled.expected.md",
+      "reason": "Web e2e 期望快照：插件安装安全提示去化文案跟随（本应用）",
+      "category": "debrand",
+      "removalCondition": "上游提供可配置的产品名/品牌注入机制后删除本改动"
+    },
+    {
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "path": "apps/web/tests/expected/plugin-install-github/another-way.expected.md",
+      "reason": "Web e2e 期望快照：插件安装安全提示去化文案跟随（本应用）",
+      "category": "debrand",
+      "removalCondition": "上游提供可配置的产品名/品牌注入机制后删除本改动"
+    },
+    {
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "path": "apps/web/tests/expected/plugin-install-github/mirror.expected.md",
+      "reason": "Web e2e 期望快照：插件安装安全提示去化文案跟随（本应用）",
+      "category": "debrand",
+      "removalCondition": "上游提供可配置的产品名/品牌注入机制后删除本改动"
+    },
+    {
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "path": "packages/client/ui-settings-general/tests/apply.client.spec.ts",
+      "reason": "设置页 productIdentity 服务注入的单测覆盖（产品版本可见、撤销后回落）",
+      "category": "product",
+      "removalCondition": "上游版本行内置产品/引擎双版本机制后删除本改动"
+    },
+    {
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "path": "packages/bundle/sdk-app/src/index.ts",
+      "reason": "SDK app 帮助描述：按 DSH_CLIENT_TITLE 动态显示产品名（元多叶/Frondova），未注入或 sdk-minimal 时回落上游原文；与 web-app 同款去化",
+      "category": "debrand",
+      "removalCondition": "上游 SDK app 描述支持产品名注入后删除本改动"
+    },
+    {
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "path": "packages/bundle/sdk-app/tests/startup.spec.ts",
+      "reason": "SDK app 帮助描述产品名分支的单测覆盖（Frondova→元多叶、自定义、未注入回落、sdk-minimal 保持上游）",
+      "category": "debrand",
+      "removalCondition": "上游 SDK app 描述支持产品名注入后删除本改动"
+    },
+    {
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "path": "product/release/build-windows.mjs",
+      "reason": "本地打包入口补齐 DSH_DESKTOP_UPDATE_CHANNEL 默认 develop，避免本地构建的 app-update.yml 回落到 stable 与发布策略不一致",
+      "category": "build",
+      "removalCondition": "上游打包链默认渠道改为 develop 后删除本改动"
+    },
+    {
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "path": "product/gates/verify-build.mjs",
+      "reason": "品牌健康确认门禁的桩上下文补齐 reflect.provide（品牌插件向宿主提供 productIdentity 服务）",
+      "category": "product",
+      "removalCondition": "上游品牌插件提供产品身份机制后删除本改动"
     }
   ]
 }

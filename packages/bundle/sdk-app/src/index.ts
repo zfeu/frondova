@@ -36,9 +36,14 @@ export const Config: z<Config> = z.object({
  * @returns a fresh program for one invocation.
  */
 function sdkCommand(profile: string): Command {
+  const configuredTitle = process.env.DSH_CLIENT_TITLE?.trim()
+  // sdk-minimal 是刻意保留的上游中性示例（不注入产品层），帮助文案保持上游原样。
+  const surfaceName = profile === 'sdk-minimal' || configuredTitle === undefined || configuredTitle === ''
+    ? 'DeepSeek Harness'
+    : configuredTitle === 'Frondova' ? '元多叶' : configuredTitle
   return new Command()
     .name(`dsh --profile ${profile}`)
-    .description('Serve DeepSeek Harness SDK clients over stdio JSON-RPC.')
+    .description(`Serve ${surfaceName} SDK clients over stdio JSON-RPC.`)
     .helpOption('-h, --help', 'show this help')
     .addHelpText('after', `
 Example:

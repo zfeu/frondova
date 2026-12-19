@@ -310,25 +310,45 @@ describe('current version', () => {
   const inactiveUseChannel = bindSnapshotSelector(
     createSnapshotStore<import('../src/client/desktop-channel-source.ts').DesktopChannelSnapshot>({ failed: false }),
   )
+  const noProduct = bindSnapshotSelector(createSnapshotStore<string | undefined>(undefined))
+  const product = (version: string) => bindSnapshotSelector(createSnapshotStore<string | undefined>(version))
+  const translateFrom = (dictionary: Record<string, string>): TriggerContentProps['t'] => (key, params) => {
+    let text = dictionary[key] ?? key
+    for (const [name, value] of Object.entries(params ?? {})) text = text.replace(`{${name}}`, String(value))
+    return text
+  }
 
   it.each([
     ['Current version: 1.2.3-rc.4', en],
     ['当前版本：1.2.3-rc.4', zh],
   ])('renders the localized release label %s', (expected, dictionary) => {
     vi.stubEnv('DSH_CLIENT_VERSION', '1.2.3-rc.4')
-    const translate: TriggerContentProps['t'] = (key, params) => {
-      let text = (dictionary as Record<string, string>)[key] ?? key
-      for (const [name, value] of Object.entries(params ?? {})) text = text.replace(`{${name}}`, String(value))
-      return text
-    }
-    render(<CurrentVersionRow {...kit} t={translate} useChannel={inactiveUseChannel} />)
+    const translate = translateFrom(dictionary as Record<string, string>)
+    render(<CurrentVersionRow {...kit} t={translate} useChannel={inactiveUseChannel} useProduct={noProduct} />)
     expect(screen.getByText(expected)).toBeTruthy()
     expect(screen.queryByRole('button')).toBeNull()
   })
 
+  it.each([
+    ['Current version: 0.1.107 (engine 1.2.3-rc.4)', en],
+    ['当前版本：0.1.107（引擎 1.2.3-rc.4）', zh],
+  ])('shows the product version with the engine version %s', (expected, dictionary) => {
+    vi.stubEnv('DSH_CLIENT_VERSION', '1.2.3-rc.4')
+    const translate = translateFrom(dictionary as Record<string, string>)
+    render(<CurrentVersionRow {...kit} t={translate} useChannel={inactiveUseChannel} useProduct={product('0.1.107')} />)
+    expect(screen.getByText(expected)).toBeTruthy()
+  })
+
+  it('renders only the product version when the build carries no engine version', () => {
+    vi.stubEnv('DSH_CLIENT_VERSION', undefined)
+    const translate = translateFrom(en as Record<string, string>)
+    render(<CurrentVersionRow {...kit} t={translate} useChannel={inactiveUseChannel} useProduct={product('0.1.107')} />)
+    expect(screen.getByText('Current version: 0.1.107')).toBeTruthy()
+  })
+
   it('omits the row when a partial build has no version metadata', () => {
     vi.stubEnv('DSH_CLIENT_VERSION', undefined)
-    const view = render(<CurrentVersionRow {...kit} t={t} useChannel={inactiveUseChannel} />)
+    const view = render(<CurrentVersionRow {...kit} t={t} useChannel={inactiveUseChannel} useProduct={noProduct} />)
     expect(view.container.textContent).toBe('')
   })
 
@@ -348,7 +368,7 @@ describe('current version', () => {
     render(
       <>
         <DesktopChannelRow {...kit} t={t} useChannel={useChannel} select={vi.fn(async () => {})} />
-        <CurrentVersionRow {...kit} t={t} useChannel={useChannel} unlock={unlock} />
+        <CurrentVersionRow {...kit} t={t} useChannel={useChannel} useProduct={noProduct} unlock={unlock} />
       </>,
     )
     expect(screen.getByRole('group', { name: 'Update channel' })).toBeDefined()

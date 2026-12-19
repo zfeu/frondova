@@ -51,6 +51,10 @@
       {
         "prefix": "dsh/node_modules/@deepseek-ai/",
         "segment": "/locale/"
+      },
+      {
+        "prefix": "dsh/node_modules/@deepseek-ai/",
+        "segment": "/lib/client"
       }
     ],
     "excludeExtensions": [
@@ -97,6 +101,16 @@
       "reviewBy": "2027-05-24",
       "guard": {
         "kind": "internal-identifier"
+      }
+    },
+    {
+      "prefix": "dsh/node_modules/@deepseek-ai/dsh-client-locale/lib/client.js",
+      "rule": "placeholder-title",
+      "reason": "上游本地构建占位标题（brand.localBuild 八语言）：产品构建注入 DSH_CLIENT_TITLE=元多叶，品牌插件接管窗口标题与侧栏品牌名，占位文案不可达",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "guard": {
+        "kind": "product-title"
       }
     }
   ],
