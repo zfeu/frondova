@@ -88,7 +88,7 @@ function assertOutwardBrand(text, label) {
 }
 
 const REQUIRED_ASSETS = [
-  '.exe', '.exe.blockmap', 'nightly.yml', 'nightly.yml.sig', 'SBOM.cdx.json',
+  '.exe', '.exe.blockmap', 'develop.yml', 'develop.yml.sig', 'nightly.yml', 'nightly.yml.sig', 'SBOM.cdx.json',
   'BUILD-INFO.json', 'BUILD-INFO.json.sig', 'SHA256SUMS.txt', 'SHA256SUMS.txt.sig', 'versions.json', 'versions.json.sig',
 ]
 
@@ -154,8 +154,8 @@ if (ghToken === undefined) {
     const installer = release.assets.find(asset => asset.name.endsWith('.exe'))
     notes.push(`GitHub: ${String(release.assets.length)} 个资产，安装包 ${installer === undefined ? '?' : (installer.size / 1024 / 1024).toFixed(1) + ' MB'}`)
 
-    // 3. CNB feed 与 GitHub 安装包一致
-    const feedResponse = await fetch(`${feedBase}/nightly.yml`, { signal: AbortSignal.timeout(25000) })
+    // 3. CNB feed 与 GitHub 安装包一致（develop 是主 feed；nightly 是同字节别名）
+    const feedResponse = await fetch(`${feedBase}/develop.yml`, { signal: AbortSignal.timeout(25000) })
     if (feedResponse.status !== 200) {
       failures.push(`CNB feed 不可读（HTTP ${String(feedResponse.status)}）`)
     } else {
@@ -172,18 +172,38 @@ if (ghToken === undefined) {
 
       // 3b. feed 签名：官方发布必须 fail-closed 校验（未签名/被改都算失败）。
       if (releasePublicKey !== undefined) {
-        const sigResponse = await fetch(`${feedBase}/nightly.yml.sig`, { signal: AbortSignal.timeout(25000) })
+        const sigResponse = await fetch(`${feedBase}/develop.yml.sig`, { signal: AbortSignal.timeout(25000) })
         if (sigResponse.status !== 200) {
-          failures.push(`CNB 缺少 nightly.yml.sig（HTTP ${String(sigResponse.status)}）`)
+          failures.push(`CNB 缺少 develop.yml.sig（HTTP ${String(sigResponse.status)}）`)
         } else {
           const signature = (await sigResponse.text()).trim()
-          if (!verifyBytes(feedBytes, signature, releasePublicKey)) failures.push('nightly.yml 签名校验失败（内容被改或公钥不匹配）')
-          else notes.push('nightly.yml 签名：有效')
+          if (!verifyBytes(feedBytes, signature, releasePublicKey)) failures.push('develop.yml 签名校验失败（内容被改或公钥不匹配）')
+          else notes.push('develop.yml 签名：有效')
+        }
+      }
+
+      // 3b-2. nightly 别名 feed 必须与 develop 同字节（解锁「每日构建」的用户也需可用）。
+      const nightlyResponse = await fetch(`${feedBase}/nightly.yml`, { signal: AbortSignal.timeout(25000) })
+      if (nightlyResponse.status !== 200) {
+        failures.push(`CNB nightly.yml 不可读（HTTP ${String(nightlyResponse.status)}）`)
+      } else {
+        const nightlyBytes = Buffer.from(await nightlyResponse.arrayBuffer())
+        if (!nightlyBytes.equals(feedBytes)) failures.push('nightly.yml 与 develop.yml 内容不一致（应同字节）')
+        else notes.push('nightly.yml 与 develop.yml 同字节：一致')
+        if (releasePublicKey !== undefined) {
+          const nightlySigResponse = await fetch(`${feedBase}/nightly.yml.sig`, { signal: AbortSignal.timeout(25000) })
+          if (nightlySigResponse.status !== 200) {
+            failures.push(`CNB 缺少 nightly.yml.sig（HTTP ${String(nightlySigResponse.status)}）`)
+          } else if (!verifyBytes(nightlyBytes, (await nightlySigResponse.text()).trim(), releasePublicKey)) {
+            failures.push('nightly.yml 签名校验失败（内容被改或公钥不匹配）')
+          } else {
+            notes.push('nightly.yml 签名：有效')
+          }
         }
       }
 
       // 3c. 其余恒定命名发布资产也必须 fail-closed 验签：SHA256SUMS、BUILD-INFO、versions。
-      // nightly.yml 已在 3b 单独验证，这里不重复。
+      // develop.yml 已在 3b 单独验证，这里不重复。
       if (releasePublicKey !== undefined) {
         for (const name of ['SHA256SUMS.txt', 'BUILD-INFO.json', 'versions.json']) {
           await verifyPublishedSignature(name, releasePublicKey)
@@ -199,7 +219,7 @@ if (ghToken === undefined) {
         else notes.push('安装包匿名 Range 下载：206 OK')
       }
 
-      // 4b. stable 渠道存在时校验：不得超前于 nightly，指向的安装包可匿名下载，签名有效。
+      // 4b. stable 渠道存在时校验：不得超前于 develop，指向的安装包可匿名下载，签名有效。
       // 首次发布会用同一份字节 seed stable.yml；之后由 promote.yml 按成熟度维护。
       const stableResponse = await fetch(`${feedBase}/stable.yml`, { signal: AbortSignal.timeout(25000) })
       if (stableResponse.status === 404) {
@@ -229,7 +249,7 @@ if (ghToken === undefined) {
           return 0
         }
         if (stableVersion !== undefined && feedVersion !== undefined && compare(stableVersion, feedVersion) > 0) {
-          failures.push(`stable 渠道 ${stableVersion} 比 nightly ${feedVersion} 更新（提升指针异常）`)
+          failures.push(`stable 渠道 ${stableVersion} 比 develop ${feedVersion} 更新（提升指针异常）`)
         }
         if (stablePath !== undefined) {
           const stableProbe = await fetch(`${feedBase}/${encodeURIComponent(stablePath)}`, {

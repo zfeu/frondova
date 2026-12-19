@@ -13,7 +13,7 @@
 param(
   [Parameter(Mandatory)][string]$Installer,
   [Parameter(Mandatory)][string]$Version,
-  [ValidateSet('nightly', 'stable')][string]$Channel = 'nightly'
+  [ValidateSet('develop', 'nightly', 'stable')][string]$Channel = 'develop'
 )
 
 $ErrorActionPreference = 'Stop'

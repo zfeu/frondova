@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 /**
- * 将已满观察期的最新 nightly 提升为 stable（同一份字节，不重新构建）。
+ * 将已满观察期的最新 develop 提升为 stable（同一份字节，不重新构建）。
  *
  * 这是「stable 是成熟度通道，不是签名状态」的自动执行器：签名仍可独立挂起，
- * 但 unsigned 版本在 nightly 连续运行满 7 天且没有显式 hold 时，可以进入
+ * 但 unsigned 版本在 develop 连续运行满 7 天且没有显式 hold 时，可以进入
  * stable feed。`promote.mjs` 仍负责实际指针写入、7 天门槛和回读校验。
  *
  * 用法：
@@ -37,12 +37,18 @@ if (process.env.STABLE_PROMOTION_HOLD === '1') {
 
 
 const feedBase = values['feed-base']
-const feedResponse = await fetch(`${feedBase}/nightly.yml`, { signal: AbortSignal.timeout(30_000) })
-if (feedResponse.status !== 200) throw new Error(`promote-stable: 读取 nightly.yml 失败 HTTP ${String(feedResponse.status)}`)
+// 主 feed 是 develop.yml；nightly.yml 是同字节别名（兼容旧数据）。优先读 develop，缺失回退 nightly。
+let feedName = 'develop.yml'
+let feedResponse = await fetch(`${feedBase}/develop.yml`, { signal: AbortSignal.timeout(30_000) })
+if (feedResponse.status === 404) {
+  feedName = 'nightly.yml'
+  feedResponse = await fetch(`${feedBase}/nightly.yml`, { signal: AbortSignal.timeout(30_000) })
+}
+if (feedResponse.status !== 200) throw new Error(`promote-stable: 读取 develop.yml/nightly.yml 失败 HTTP ${String(feedResponse.status)}`)
 const feed = await feedResponse.text()
 const nightlyVersion = /^version:\s*(.+)$/mu.exec(feed)?.[1]?.trim()
 const nightlyReleaseDate = /^releaseDate:\s*'?([^'\n]+)'?$/mu.exec(feed)?.[1]?.trim()
-if (nightlyVersion === undefined || nightlyReleaseDate === undefined) throw new Error('promote-stable: nightly feed 缺少 version 或 releaseDate')
+if (nightlyVersion === undefined || nightlyReleaseDate === undefined) throw new Error(`promote-stable: ${feedName} 缺少 version 或 releaseDate`)
 if (Number.isNaN(Date.parse(nightlyReleaseDate))) throw new Error(`promote-stable: releaseDate 非法：${nightlyReleaseDate}`)
 
 const stableResponse = await fetch(`${feedBase}/stable.yml`, { signal: AbortSignal.timeout(30_000) })
@@ -69,7 +75,7 @@ if (stableVersion === nightlyVersion) {
 
 // 优先从 GitHub Releases 历史选候选：nightly 更新快于 7 天时，单纯看当前
 // nightly 会永远等不到成熟版本。没有 GitHub 令牌时退回当前 nightly（本地预演）。
-let candidate = { version: nightlyVersion, releaseDate: nightlyReleaseDate, source: 'nightly' }
+let candidate = { version: nightlyVersion, releaseDate: nightlyReleaseDate, source: feedName }
 const ghToken = (process.env.GH_TOKEN ?? process.env.GITHUB_TOKEN ?? '').trim()
 if (ghToken !== '') {
   const repo = process.env.GITHUB_REPOSITORY ?? 'zfeu/frondova'

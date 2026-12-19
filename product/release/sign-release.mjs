@@ -20,7 +20,7 @@ import { join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { signFile, fileSignaturePath } from './release-signature.mjs'
 
-const TARGET = /^(?:nightly|stable)(?:-mac)?\.ya?ml$|^SHA256SUMS\.txt$|^BUILD-INFO\.json$|^versions\.json$/u
+const TARGET = /^(?:develop|nightly|stable)(?:-mac)?\.ya?ml$|^SHA256SUMS\.txt$|^BUILD-INFO\.json$|^versions\.json$/u
 
 /** 解析私钥：优先 --key 文件，其次环境变量（PEM 文本或路径）。 */
 function resolvePrivateKey(arg) {
@@ -53,7 +53,7 @@ if (!existsSync(directory)) {
 }
 
 const requested = values.files === undefined ? undefined : values.files.split(',').map(name => name.trim()).filter(Boolean)
-const targets = requested ?? ['nightly.yml', 'stable.yml', 'nightly-mac.yml', 'stable-mac.yml', 'SHA256SUMS.txt', 'BUILD-INFO.json', 'versions.json']
+const targets = requested ?? ['develop.yml', 'nightly.yml', 'stable.yml', 'develop-mac.yml', 'nightly-mac.yml', 'stable-mac.yml', 'SHA256SUMS.txt', 'BUILD-INFO.json', 'versions.json']
 
 let privateKey
 try {

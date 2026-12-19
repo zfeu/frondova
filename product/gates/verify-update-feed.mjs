@@ -18,7 +18,7 @@
  *   - `httpsOrigin` 仍拒绝路径/查询/凭据（防止有人放宽校验）；
  *   - `electron-builder-config.mjs` 的 publish 与 DSH_DESKTOP_AUTO_UPDATE_FEED 开关一致；
  *   - `.env.windows.example` 记录了 DOWNLOAD_PROD_ORIGIN 与关闭开关；
- *   - 交付目录若存在 nightly/stable/latest feed，其 version 与 product/version.json 一致，
+ *   - 交付目录若存在 develop/nightly/stable/latest feed，其 version 与 product/version.json 一致，
  *     且引用的安装包与 blockmap 都在同目录（离线可核对）。
  *
  * 用法：node product/gates/verify-update-feed.mjs [--release-dir <目录>]
@@ -97,7 +97,7 @@ if (!publishCnb.includes('async function bootstrapStable')) {
   failures.push(`${publishCnbPath}: 缺少 stable seed 逻辑（应用内切换正式版会 404）`)
 } else {
   if (!/if \(exists\) return/u.test(publishCnb)) {
-    failures.push(`${publishCnbPath}: stable seed 未在存在时提前返回（nightly 会覆盖已有 stable）`)
+    failures.push(`${publishCnbPath}: stable seed 未在存在时提前返回（develop 会覆盖已有 stable）`)
   }
   if (!publishCnb.includes('await bootstrapStable(')) {
     failures.push(`${publishCnbPath}: 发布流程未调用 stable seed（首次发布正式版 switch 会 404）`)
@@ -214,7 +214,7 @@ for (const [label, needle] of [
   if (!workflow.includes(needle)) failures.push(`${workflowPath}: 缺少${label}`)
 }
 
-// 5. 交付目录若已有更新 feed（latest/nightly/stable），校验其内部一致性。
+// 5. 交付目录若已有更新 feed（latest/develop/nightly/stable），校验其内部一致性。
 const flagIndex = process.argv.indexOf('--release-dir')
 const releaseDir = flagIndex !== -1 && process.argv[flagIndex + 1] !== undefined
   ? resolve(process.argv[flagIndex + 1])
@@ -225,7 +225,7 @@ if (releaseDir !== undefined) {
   } else {
     const productVersion = JSON.parse(readText('product/version.json')).version
     // 只认更新 feed；builder-debug.yml 等构建元数据不是 feed，不能按 feed 校验。
-    const FEED_NAME = /^(?:latest|nightly|stable)(?:-mac)?\.ya?ml$/u
+    const FEED_NAME = /^(?:latest|develop|nightly|stable)(?:-mac)?\.ya?ml$/u
     const feeds = readdirSync(releaseDir).filter(name => FEED_NAME.test(name))
     if (feeds.length === 0) {
       notes.push(`${releaseDir}: 未发现更新 feed（未启用自动更新的交付属预期）`)

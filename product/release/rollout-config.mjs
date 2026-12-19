@@ -8,7 +8,7 @@
  * 用法：
  *   node product/release/rollout-config.mjs --version 0.1.62 --percent 10
  *   node product/release/rollout-config.mjs --version 0.1.62 --enabled false   # kill switch
- *   [--channel nightly] [--repo frondova/desktop-releases] [--key <PEM 路径>]
+ *   [--channel develop] [--repo frondova/desktop-releases] [--key <PEM 路径>]
  *   [--out <目录>]（只写本地不发布时配合 --dry-run）
  *
  * 私钥：--key 或 $FRONDOVA_RELEASE_PRIVATE_KEY；CNB 令牌：仅 $CNB_TOKEN。
@@ -25,7 +25,7 @@ const { values } = parseArgs({
     version: { type: 'string' },
     percent: { type: 'string', default: '100' },
     enabled: { type: 'string', default: 'true' },
-    channel: { type: 'string', default: 'nightly' },
+    channel: { type: 'string', default: 'develop' },
     repo: { type: 'string', default: 'frondova/desktop-releases' },
     key: { type: 'string' },
     out: { type: 'string' },
@@ -34,7 +34,7 @@ const { values } = parseArgs({
 })
 
 if (values.version === undefined || !/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/u.test(values.version)) {
-  console.error('用法: node product/release/rollout-config.mjs --version <版本> [--percent 0-100] [--enabled true|false] [--channel nightly|stable] [--dry-run]')
+  console.error('用法: node product/release/rollout-config.mjs --version <版本> [--percent 0-100] [--enabled true|false] [--channel develop|nightly|stable] [--dry-run]')
   process.exit(1)
 }
 const percent = Number(values.percent)
@@ -46,8 +46,8 @@ if (values.enabled !== 'true' && values.enabled !== 'false') {
   console.error(`rollout-config: --enabled 只能是 true/false：${values.enabled}`)
   process.exit(1)
 }
-if (values.channel !== 'nightly' && values.channel !== 'stable') {
-  console.error(`rollout-config: --channel 只能是 nightly/stable：${values.channel}`)
+if (values.channel !== 'develop' && values.channel !== 'nightly' && values.channel !== 'stable') {
+  console.error(`rollout-config: --channel 只能是 develop/nightly/stable：${values.channel}`)
   process.exit(1)
 }
 

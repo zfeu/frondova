@@ -152,8 +152,9 @@ jobs:
       - name: Build Windows installer
         env:
           FRONDOVA_RELEASE_PUBLIC_KEY: ${{ vars.FRONDOVA_RELEASE_PUBLIC_KEY }}
-          # 产品首发 nightly（app-update.yml 通道与 smoke 校验一致）；stable 由 promote 工作流 7 天后提升。
-          DSH_DESKTOP_UPDATE_CHANNEL: nightly
+          # 产品走 develop（公开开发版渠道，上游 rc.1+ 三渠道模型：develop 包默认检查 develop）；
+          # 同字节 nightly.yml 也产出（兼容已解锁「每日构建」的用户）；stable 由 promote 7 天后提升。
+          DSH_DESKTOP_UPDATE_CHANNEL: develop
         run: node product/release/build-windows.mjs
 
       - name: Smoke test Windows installer
@@ -163,7 +164,7 @@ jobs:
             Sort-Object LastWriteTime -Descending | Select-Object -First 1
           if ($null -eq $artifact) { throw 'Windows installer artifact is missing' }
           $version = (Get-Content 'product/version.json' -Raw | ConvertFrom-Json).version
-          pwsh -NoProfile -ExecutionPolicy Bypass -File 'product/release/smoke-windows-installer.ps1' -Installer $artifact.FullName -Version $version
+          pwsh -NoProfile -ExecutionPolicy Bypass -File 'product/release/smoke-windows-installer.ps1' -Installer $artifact.FullName -Version $version -Channel develop
 
       - name: Upload dry-run installer artifact
         if: steps.params.outputs.dry_run == 'true'
@@ -249,7 +250,7 @@ jobs:
           RELEASE_VERSION: ${{ steps.params.outputs.version }}
         run: |
           $dir = Join-Path (Split-Path $env:GITHUB_WORKSPACE -Parent) "frondova-release\preview\$env:RELEASE_VERSION"
-          node product/release/publish.mjs --from apps/desktop/.desktop-build/targets/win-x64/unsigned-artifacts --version $env:RELEASE_VERSION --channel preview --update-channel nightly
+          node product/release/publish.mjs --from apps/desktop/.desktop-build/targets/win-x64/unsigned-artifacts --version $env:RELEASE_VERSION --channel preview --update-channel develop
           node product/release/verify-release.mjs --dir $dir
           node product/release/verify-build-origin.mjs --dir $dir --version $env:RELEASE_VERSION
           node product/gates/verify-update-feed.mjs --release-dir $dir
@@ -290,7 +291,7 @@ jobs:
           $dir = Join-Path (Split-Path $env:GITHUB_WORKSPACE -Parent) "frondova-release\preview\$env:RELEASE_VERSION"
           $notes = Join-Path $env:RUNNER_TEMP 'release-body.md'
           if (-not (Test-Path $notes)) { throw 'release-body.md 缺失：拒绝发布无正文的 CNB Release' }
-          node product/release/publish-cnb.mjs --from $dir --version $env:RELEASE_VERSION --channel nightly --notes-file $notes
+          node product/release/publish-cnb.mjs --from $dir --version $env:RELEASE_VERSION --channel develop --notes-file $notes
 
       - name: Create GitHub release
         if: steps.params.outputs.dry_run != 'true'
