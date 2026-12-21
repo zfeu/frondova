@@ -76,7 +76,9 @@ function buildWindows(scratch) {
   // Select the PE architecture while restoring the same net48 packages as the solution build.
   run('dotnet', ['publish', resolve(root, 'windows/animator/CuaAnimator.csproj'), '--configuration', 'Release',
     '-p:PlatformTarget=' + arch, '-p:RuntimeIdentifier=', '--output', bin, '-p:EnableWindowsTargeting=true', '-p:RestoreLockedMode=true',
-    '-p:AnimatorBuildRoot=' + scratch + '\\'])
+    '-p:DebugType=none', '-p:DebugSymbols=false', '-p:AnimatorBuildRoot=' + scratch + '\\'])
+  // PDB 调试符号含本机构建路径；产品交付不带符号文件。
+  rmSync(resolve(bin, 'dsh-cua-animator.pdb'), { force: true })
   return resolve(bin, 'dsh-cua-animator.exe')
 }
 

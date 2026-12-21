@@ -36,6 +36,7 @@ After a full install, also run:
 
 ```sh
 pnpm run typecheck
+pnpm --dir product/brand run typecheck
 ```
 
 With a Windows build on disk, the release profile adds artifact checks:

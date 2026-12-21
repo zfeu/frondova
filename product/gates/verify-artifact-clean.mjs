@@ -4,7 +4,8 @@
  * （自有源码、测试、.map 回潮会被这层拦住，不只靠一次性审计）。
  *
  * 判据（命中即红）：文件名以 `.ts` / `.tsx` / `.map` 结尾；路径含 `vitest`；
- * 或含 `.test.js` / `.spec.js`（含第三方依赖自带的测试文件，正式包不应携带）。
+ * 或含 `.test.js` / `.spec.js`（含第三方依赖自带的测试文件，正式包不应携带）；
+ * 或含 `.pdb`（调试符号携带本机构建路径，不属于交付物）。
  *
  * 用法：node product/gates/verify-artifact-clean.mjs [win-unpacked 产物目录]
  * 省略参数时用默认目标；产物不存在时跳过（源码面运行）。
@@ -43,6 +44,7 @@ const walk = (node, prefix) => {
     const path = prefix ? `${prefix}/${k}` : k
     if (v.files) { walk(v, path); continue }
     if (/\.(?:ts|tsx|map)$/u.test(path)) bad.push(`自有源码/映射：${path}`)
+    else if (/\.pdb$/iu.test(path)) bad.push(`调试符号：${path}`)
     else if (/vitest/u.test(path)) bad.push(`测试框架：${path}`)
     else if (/\.(?:test|spec)\.(?:[cm]?js)$/u.test(path)) bad.push(`测试文件：${path}`)
     else if (/\/node_modules\/.*\/\.github\//u.test(path)) bad.push(`第三方仓库元数据：${path}`)
@@ -55,4 +57,4 @@ if (bad.length > 0) {
   for (const item of bad.slice(0, 40)) console.error(`  ${item}`)
   process.exit(1)
 }
-console.log('verify-artifact-clean: 通过（app.asar 无 .ts/.tsx/.map/vitest）')
+console.log('verify-artifact-clean: 通过（app.asar 无 .ts/.tsx/.map/.pdb/vitest）')

@@ -18,6 +18,14 @@
       "reviewBy": "2027-05-24"
     },
     {
+      "id": "packaged-native-binaries",
+      "description": "随包交付的原生二进制（CUA helper、animator、asar.unpacked 与 resources 下的 PE/ELF/Mach-O）：不得把上游品牌字符串编译进可执行文件（ASCII 与 UTF-16LE 字符串面）",
+      "scan": "verify-product:nativeBinaries",
+      "owner": "frondova-product",
+      "status": "automated",
+      "reviewBy": "2027-05-24"
+    },
+    {
       "id": "network-defaults",
       "description": "默认更新地址、占位标题、产物前缀等网络与命名默认值（禁用词表覆盖）",
       "scan": "verify-product:forbid",

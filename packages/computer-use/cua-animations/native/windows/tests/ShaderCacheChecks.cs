@@ -5,6 +5,22 @@ internal static class ShaderCacheChecks
 {
     internal static void Run(Action<bool, string> check)
     {
+        var previousLocalAppData = Environment.GetEnvironmentVariable("LOCALAPPDATA");
+        try
+        {
+            var local = Path.Combine(Path.GetTempPath(), "cua-shader-local");
+            Environment.SetEnvironmentVariable("LOCALAPPDATA", local);
+            var defaultDirectory = BorderShaders.DefaultCacheDirectory();
+            check(defaultDirectory is not null
+                && defaultDirectory == Path.Combine(local, "Frondova", "cua", "shaders")
+                && !defaultDirectory.Contains("DeepSeekHarness", StringComparison.OrdinalIgnoreCase),
+                "The default shader cache directory uses the product data folder");
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("LOCALAPPDATA", previousLocalAppData);
+        }
+
         var directory = Directory.CreateTempSubdirectory("cua-shaders-");
         try
         {

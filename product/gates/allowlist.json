@@ -3450,6 +3450,60 @@
       "reason": "SDK 运行时错误文案去化的单测断言跟随",
       "category": "debrand",
       "removalCondition": "上游提供可配置的产品名/品牌注入机制后删除本改动"
+    },
+    {
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "path": "packages/computer-use/cua-animations/README.md",
+      "reason": "CUA animator 文档：Windows 着色器缓存路径 DeepSeekHarness → Frondova，用户可见文件系统路径",
+      "category": "debrand",
+      "removalCondition": "上游提供可配置的产品名/品牌注入机制后删除本改动"
+    },
+    {
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "path": "packages/computer-use/cua-animations/README.zh.md",
+      "reason": "CUA animator 中文文档：Windows 着色器缓存路径 DeepSeekHarness → Frondova，用户可见文件系统路径",
+      "category": "debrand",
+      "removalCondition": "上游提供可配置的产品名/品牌注入机制后删除本改动"
+    },
+    {
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "path": "packages/computer-use/cua-animations/README.i18n.yaml",
+      "reason": "CUA animator 文档配对记录：随中英双语文案去化重算",
+      "category": "debrand",
+      "removalCondition": "上游提供可配置的产品名/品牌注入机制后删除本改动"
+    },
+    {
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "path": "packages/computer-use/cua-animations/native/windows/animator/BorderShaders.cs",
+      "reason": "CUA animator 着色器缓存目录：%LOCALAPPDATA%/DeepSeekHarness/cua/shaders → Frondova，与 cua-windows/cua-macos 去化一致，用户可见文件系统路径",
+      "category": "debrand",
+      "removalCondition": "上游提供可配置的产品名/品牌注入机制后删除本改动"
+    },
+    {
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "path": "packages/computer-use/cua-animations/native/windows/tests/ShaderCacheChecks.cs",
+      "reason": "CUA animator 着色器缓存目录去化的原生测试断言跟随（Frondova）",
+      "category": "debrand",
+      "removalCondition": "上游提供可配置的产品名/品牌注入机制后删除本改动"
+    },
+    {
+      "upstreamStatus": "inappropriate",
+      "owner": "frondova-product",
+      "reviewBy": "2027-05-24",
+      "path": "packages/computer-use/cua-animations/native/build.mjs",
+      "reason": "Windows animator 发布禁用 PDB 调试符号并移除同目录 .pdb（调试符号含本机构建路径，不属于交付物）",
+      "category": "build",
+      "removalCondition": "上游 animator 构建默认不产出 PDB 后删除本改动"
     }
   ]
 }

@@ -15,6 +15,8 @@ import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 // 仅类型：引入侧栏与空白会话的品牌插槽声明。
 import type {} from '@deepseek-ai/dsh-client-ui-sidebar/client'
 import type {} from '@deepseek-ai/dsh-client-ui-conversation/client'
+// 仅类型：引入 ConfigForms 服务的 Context 合并（ctx.configForms）。
+import type {} from '@deepseek-ai/dsh-client-ui-settings/client'
 import { createElement } from 'react'
 import { BrandMark } from './BrandMark.tsx'
 import { BrandName } from './BrandName.tsx'

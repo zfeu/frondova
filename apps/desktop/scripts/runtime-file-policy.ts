@@ -89,11 +89,18 @@ export function desktopRuntimeFileExclusion(
     if (file.endsWith('.pdb')) return 'node-pty debug symbols'
   }
   if (name === '@koromix/koffi-win32-x64' && entry === 'win32_x64/koffi.lib') return 'Koffi import library'
-  if (name === '@deepseek-ai/dsh-agent-preset' && entry.startsWith('skills/dsh-doc/')) {
+  if (name.startsWith('@deepseek-ai/dsh-cua-') && entry.startsWith('native/bin/') && file.endsWith('.pdb')) {
+    return 'CUA debug symbols'
+  }
+  if (name === '@deepseek-ai/dsh-agent-preset'
+    && (entry.startsWith('skills/dsh-doc/') || entry.startsWith('skills/dsh-upgrade-plugin/'))) {
     // 上游 creator-mode 文档查阅技能（SKILL.md 描述与 references 全文均以上游品牌
     // 自称，随技能目录注入每个会话的模型上下文）。产品没有上游 checkout，技能的
     // 文档语料也已随包裁剪——排除整个技能子树，消除对话流上游名（0.1.24 实装会话
-    // 自述实证）。skill-filesystem 对缺失/为空的 skills 目录按零技能处理。
+    // 自述实证）。dsh-upgrade-plugin 的步骤硬性要求读取 ../dsh-doc/references/ 下的
+    // 升级指南与版本说明（上游 skills.spec 同源断言），dsh-doc 被裁剪后该技能在产物
+    // 中是指向不存在文件的死链，必须随 dsh-doc 一并排除。skill-filesystem 对缺失/
+    // 为空的 skills 目录按零技能处理。
     return 'harness creator-mode docs skill'
   }
   return undefined

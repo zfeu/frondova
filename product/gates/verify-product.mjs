@@ -2,7 +2,7 @@
 /**
  * 门禁二：产物品牌守卫。
  *
- * 两层扫描已打包的桌面产物，命中禁用词（product-policy.json forbid）即失败，
+ * 三层扫描已打包的桌面产物，命中禁用词（product-policy.json forbid）即失败，
  * 用来发现「上游更新把官方内容带回来了」：
  *
  * 一、全量面：resources 下的散装文本文件，以及 app.asar 内除 node_modules
@@ -12,6 +12,10 @@
  *     真正加载的用户可见字符串在这里。此面在 0.1.36 前被 node_modules 豁免
  *     整体跳过，welcome 弹窗（0.1.14）、运行状态文案（0.1.26）、插件安全
  *     提示与 Office 预览错误（0.1.36）四起泄漏同源。
+ * 三、原生二进制面（2026-12-21 新增）：随包交付的 PE/ELF/Mach-O（CUA helper、
+ *     animator、.node 原生模块与调试符号）按 forbid 规则的 binaryTokens 做
+ *     ASCII/UTF-16LE 字节检索——.NET 程序集把缓存路径等品牌串编进 UTF-16 用户串，
+ *     文本扫描完全看不到。
  *
  * 第二层命中的处置：确实不可达的惰性文案逐条登记在 product-policy.json 的
  * acceptedHits（文件路径+规则+理由+责任人+复核日期），已接受命中只报告不拦截；
@@ -49,6 +53,7 @@ const SURFACE_STATUSES = new Set(['automated', 'manual', 'pending'])
 const AUTOMATED_SCANNERS = new Set([
   'verify-product:tier1',
   'verify-product:uiSurface',
+  'verify-product:nativeBinaries',
   'verify-product:forbid',
   'verify-build:network',
   'verify-runtime:composition',
@@ -169,6 +174,10 @@ function policyProblems() {
         problems.push(`forbid #${String(index)}：正则非法（${rule.id}）`)
       }
     }
+    if (!Array.isArray(rule?.binaryTokens) || rule.binaryTokens.length === 0
+      || rule.binaryTokens.some(token => typeof token !== 'string' || token === '')) {
+      problems.push(`forbid #${String(index)}：binaryTokens 必须是非空字符串数组（原生二进制面按它做字节检索）`)
+    }
   }
   if (!Array.isArray(policy.uiSurface?.include) || policy.uiSurface.include.length === 0) problems.push('uiSurface.include 为空')
   for (const [index, rule] of (policy.uiSurface?.include ?? []).entries()) {
@@ -258,6 +267,25 @@ if (statSync(target, { throwIfNoEntry: false }) === undefined) {
 const TEXT_EXTENSIONS = new Set([
   '.js', '.mjs', '.cjs', '.json', '.html', '.css', '.txt', '.yml', '.yaml', '.svg', '.md', '.h', '.nsh',
 ])
+
+/** 参与字节检索的原生二进制扩展名（PE/ELF/Mach-O 可执行文件、原生模块与调试符号）。 */
+const BINARY_EXTENSIONS = new Set(['.exe', '.dll', '.node', '.so', '.dylib', '.pdb'])
+
+/**
+ * 递归收集原生二进制：包含 app.asar.unpacked 与 resources/runtime 下的副本，
+ * 这些文件不进 asar 文本面，但会随安装包交付并被进程加载或展示。
+ * @param root - 起始目录。
+ * @param out - 结果累加数组。
+ * @returns 文件绝对路径列表。
+ */
+function collectBinaries(root, out = []) {
+  for (const entry of readdirSync(root, { withFileTypes: true })) {
+    const path = join(root, entry.name)
+    if (entry.isDirectory()) collectBinaries(path, out)
+    else if (entry.isFile() && BINARY_EXTENSIONS.has(extname(entry.name).toLowerCase())) out.push(path)
+  }
+  return out
+}
 
 /**
  * 第二层（UI 编译产物面）的包含规则：asar 内 node_modules 豁免区中，
@@ -414,6 +442,25 @@ for (const source of sources) {
   }
 }
 
+/**
+ * 原生二进制扫描：品牌字符串可能被编译进 CUA helper、animator 等 PE/ELF/Mach-O
+ * （含 .NET 程序集的 UTF-16LE 用户串）。按 forbid 规则的 binaryTokens 做字节检索，
+ * 不产生整文件字符串拷贝；命中同样进入登记册判定。
+ */
+const binaryFiles = collectBinaries(target)
+for (const file of binaryFiles) {
+  const name = file.slice(target.length + 1).split(sep).join('/')
+  const bytes = readFileSync(file)
+  for (const rule of policy.forbid) {
+    const tokens = Array.isArray(rule.binaryTokens) ? rule.binaryTokens : []
+    const matched = tokens.some(token =>
+      bytes.indexOf(Buffer.from(token, 'latin1')) !== -1 || bytes.indexOf(Buffer.from(token, 'utf16le')) !== -1)
+    if (matched) {
+      hits.push({ name, line: 1, rule: rule.id, text: '二进制命中（ASCII/UTF-16LE）', tier: 3 })
+    }
+  }
+}
+
 const { accepted, violations, used: acceptedUsed } = matchAcceptedHits(hits, policy.acceptedHits)
 const stale = staleWaivers(policy.acceptedHits, acceptedUsed, sources.map(source => source.name))
 
@@ -461,7 +508,7 @@ if (stale.length > 0) {
 }
 
 if (violations.length > 0) {
-  console.error(`verify-product: ${violations.length} 处官方品牌残留（含 UI 编译产物面，登记册未收录）`)
+  console.error(`verify-product: ${violations.length} 处官方品牌残留（含 UI 编译产物面与原生二进制，登记册未收录）`)
   for (const hit of violations.slice(0, 60)) {
     console.error(`  [${hit.rule}] (层${hit.tier}) ${hit.name}:${hit.line} ${hit.text}`)
   }
@@ -469,4 +516,4 @@ if (violations.length > 0) {
   process.exit(1)
 }
 
-console.log(`verify-product: 通过（扫描 ${sources.length} 个文件，其中 UI 编译产物面 ${sources.filter(s => s.tier === 2).length} 个；未登记命中 ${violations.length}，扫描已接受命中 ${accepted.length}；${policySummary}）`)
+console.log(`verify-product: 通过（扫描 ${sources.length} 个文件与 ${String(binaryFiles.length)} 个原生二进制，其中 UI 编译产物面 ${sources.filter(s => s.tier === 2).length} 个；未登记命中 ${violations.length}，扫描已接受命中 ${accepted.length}；${policySummary}）`)
