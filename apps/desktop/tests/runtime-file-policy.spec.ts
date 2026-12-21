@@ -57,6 +57,9 @@ it('omits development artifacts while preserving executable modules, assets and 
     '@deepseek-ai/libreoffice-kit/frame-forwarding/prebuilds/win32-x64/dsh_frame_forwarding_sdk.lib',
     '@deepseek-ai/dsh-agent-preset/skills/dsh-doc/SKILL.md',
     '@deepseek-ai/dsh-agent-preset/skills/dsh-doc/references/packages.md',
+    '@deepseek-ai/dsh-agent-preset/skills/dsh-upgrade-plugin/SKILL.md',
+    '@deepseek-ai/dsh-cua-windows/native/bin/win-x64/CuaProtocol.pdb',
+    '@deepseek-ai/dsh-cua-animations/native/bin/win32-x64/dsh-cua-animator.pdb',
     'node-pty/third_party/conpty-notes/README.md',
     'openai/README.md',
     '.modules.yaml', '.pnpm-workspace-state-v1.json', '.bin/tool', '.pnpm/cache',
@@ -131,8 +134,14 @@ it('applies package-specific rules inside scoped and nested dependency container
   expect(desktopRuntimeFileExclusion('outer/fs-ext/build/Release/fs_ext.lib', windows, 'win32-x64')).toBeUndefined()
   expect(desktopRuntimeFileExclusion('@deepseek-ai/dsh-agent-preset/skills/dsh-doc/SKILL.md', windows, 'win32-x64')).toBeDefined()
   expect(desktopRuntimeFileExclusion('outer\\node_modules\\@deepseek-ai\\dsh-agent-preset\\skills\\dsh-doc\\references\\packages.md', windows, 'win32-x64')).toBeDefined()
+  expect(desktopRuntimeFileExclusion('@deepseek-ai/dsh-agent-preset/skills/dsh-upgrade-plugin/SKILL.md', windows, 'win32-x64')).toBeDefined()
+  expect(desktopRuntimeFileExclusion('outer\\node_modules\\@deepseek-ai\\dsh-agent-preset\\skills\\dsh-upgrade-plugin\\SKILL.md', windows, 'win32-x64')).toBeDefined()
   expect(desktopRuntimeFileExclusion('@deepseek-ai/dsh-agent-preset/skills/other-skill/SKILL.md', windows, 'win32-x64')).toBeUndefined()
   expect(desktopRuntimeFileExclusion('@deepseek-ai/dsh-agent-preset/lib/index.js', windows, 'win32-x64')).toBeUndefined()
+  expect(desktopRuntimeFileExclusion('@deepseek-ai/dsh-cua-windows/native/bin/win-x64/CuaProtocol.pdb', windows, 'win32-x64')).toBeDefined()
+  expect(desktopRuntimeFileExclusion('outer\\node_modules\\@deepseek-ai\\dsh-cua-windows\\native\\bin\\win-x64\\CuaProtocol.pdb', windows, 'win32-x64')).toBeDefined()
+  expect(desktopRuntimeFileExclusion('@deepseek-ai/dsh-cua-animations/native/bin/win32-x64/dsh-cua-animator.pdb', windows, 'win32-x64')).toBeDefined()
+  expect(desktopRuntimeFileExclusion('@deepseek-ai/dsh-cua-windows/native/bin/win-x64/dsh-cua-windows.exe', windows, 'win32-x64')).toBeUndefined()
 })
 
 it('retains native prebuilds for the selected macOS architecture', () => {

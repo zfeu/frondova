@@ -29,6 +29,7 @@ AI）在改动产品露出面、插件或上游文件之前，先按本文件分
 |---|---|---|---|
 | 打包文本 | 散装 resources、asar 内 node_modules 之外的文本 | `verify-product:tier1` | 自动 |
 | 打包 UI | `client-ui-*/lib`、`web-app`、插件 `locale/` 资源 | `verify-product:uiSurface` | 自动 |
+| 原生二进制 | 随包交付的 CUA helper、animator 与 `asar.unpacked`/`resources` 下的可执行文件 | `verify-product:nativeBinaries` | 自动 |
 | 网络与命名默认值 | 更新地址、占位标题、产物前缀 | `verify-product:forbid` | 自动 |
 | 网络 User-Agent | `web_fetch` 请求头不得携带上游品牌/仓库地址 | `verify-build:network` | 自动 |
 | 出厂组合 | 官方账号/模型/搜索/遥测/开发者上下文行必须关闭 | `verify-runtime:composition` | 自动 |

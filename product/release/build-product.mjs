@@ -59,6 +59,18 @@ for (const entry of readdirSync(productDir, { withFileTypes: true })) {
   if (!existsSync(manifestPath)) continue
   const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'))
   if (manifest.scripts?.build === undefined) continue
+  if (manifest.scripts?.typecheck !== undefined) {
+    console.log(`build-product: 类型检查产品层包 ${manifest.name}（product/${entry.name}）`)
+    const productCheck = runPnpm(['--dir', join('product', entry.name), 'run', 'typecheck'], {
+      cwd: REPO_ROOT,
+      stdio: 'inherit',
+    })
+    if (productCheck.error !== undefined) {
+      console.error(`build-product: 无法启动 pnpm（${String(productCheck.error)}）——请确认 Node/corepack 安装完整。`)
+      process.exit(2)
+    }
+    if (productCheck.status !== 0) process.exit(productCheck.status ?? 1)
+  }
   console.log(`build-product: 构建产品层包 ${manifest.name}（product/${entry.name}）`)
   const productBuild = runPnpm(['--dir', join('product', entry.name), 'run', 'build'], {
     cwd: REPO_ROOT,

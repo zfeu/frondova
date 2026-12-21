@@ -21,10 +21,15 @@ internal sealed record BorderShaders(ReadOnlyMemory<byte> Vertex, ReadOnlyMemory
         }
 
         var source = Source("WindowBorder.Kernel").Replace("#include \"BorderColor.h\"", Source("WindowBorder.Color"));
-        var local = Environment.GetEnvironmentVariable("LOCALAPPDATA");
-        var directory = string.IsNullOrEmpty(local) ? null : Path.Combine(local, "DeepSeekHarness", "cua", "shaders");
+        var directory = DefaultCacheDirectory();
         return new(LoadShader(source, "borderVertex", "vs_5_0", directory),
                    LoadShader(source, "borderFragment", "ps_5_0", directory));
+    }
+
+    internal static string? DefaultCacheDirectory()
+    {
+        var local = Environment.GetEnvironmentVariable("LOCALAPPDATA");
+        return string.IsNullOrEmpty(local) ? null : Path.Combine(local, "Frondova", "cua", "shaders");
     }
 
     internal static ReadOnlyMemory<byte> LoadShader(string source, string entry, string profile, string? directory)

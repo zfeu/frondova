@@ -133,7 +133,7 @@ animator 从标准输入读取 UTF-8 JSON 行。对于每条带数字 `id` 的�
 | [`native/window-border`](native/window-border) | Metal 与 HLSL 着色器共用的边框颜色公式。 |
 | [`native/build.mjs`](native/build.mjs) | 为 Host 所在平台把 animator 构建到 `native/bin`，并写出 Desktop 打包时核对的构建记录。在 macOS 上还把 Metal 源码放在可执行文件旁。 |
 
-两端的 animator 都在首次绘制时构建边框渲染管线。Windows 将编译好的着色器缓存在 `%LOCALAPPDATA%\DeepSeekHarness\cua\shaders`，重启后可复用。缓存键涵盖展开共用头文件后的 HLSL、入口函数、目标配置和编译选项。
+两端的 animator 都在首次绘制时构建边框渲染管线。Windows 将编译好的着色器缓存在 `%LOCALAPPDATA%\Frondova\cua\shaders`，重启后可复用。缓存键涵盖展开共用头文件后的 HLSL、入口函数、目标配置和编译选项。
 
 在 macOS 上，Metal 将边缘图块直接光栅化到 sRGB `CAMetalLayer` 的可绘制对象并交由 Core Animation 合成，无须 CPU 回读，入场期间每秒最多重绘 60 次。在 Windows 上，D3D12 将其光栅化到预乘 BGRA8 DirectComposition 交换链；像素着色器与 Metal 使用同一份颜色公式，所有边框隐藏后 animator 释放 D3D12 设备。
 

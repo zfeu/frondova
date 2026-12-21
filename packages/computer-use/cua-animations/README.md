@@ -133,7 +133,7 @@ The animator reads UTF-8 JSON lines from stdin. For each instruction with a nume
 | [`native/window-border`](native/window-border) | Border color formula that the Metal and HLSL kernels share. |
 | [`native/build.mjs`](native/build.mjs) | Builds the animator for the Host's platform into `native/bin`, with the build record that Desktop packaging checks. On macOS it places the Metal source beside the executable. |
 
-Each animator builds its border pipeline on first use. Windows caches the compiled shaders under `%LOCALAPPDATA%\DeepSeekHarness\cua\shaders` for reuse after restart. The cache key covers the HLSL with its shared header, entry point, target profile and compiler options.
+Each animator builds its border pipeline on first use. Windows caches the compiled shaders under `%LOCALAPPDATA%\Frondova\cua\shaders` for reuse after restart. The cache key covers the HLSL with its shared header, entry point, target profile and compiler options.
 
 On macOS, Metal rasterizes the perimeter tiles directly into sRGB `CAMetalLayer` drawables, which Core Animation presents without CPU readback, at up to 60 frames per second during the entrance. On Windows, D3D12 rasterizes them into premultiplied BGRA8 DirectComposition swap chains; its pixel shader evaluates the same color function as Metal, and the animator releases the D3D12 device once no border remains visible.
 

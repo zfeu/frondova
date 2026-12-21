@@ -34,4 +34,9 @@ describe('Windows CI release-safety gates', () => {
     expect(workflow).toContain('numTotalTests')
     expect(workflow).toContain('numFailedTests')
   })
+
+  it('typechecks the product brand plugin in the base CI job', () => {
+    expect(workflow).toContain('Typecheck product packages')
+    expect(workflow).toContain('corepack pnpm --dir product/brand run typecheck')
+  })
 })

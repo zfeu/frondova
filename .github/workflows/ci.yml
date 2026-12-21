@@ -37,6 +37,8 @@ jobs:
         run: corepack pnpm install --frozen-lockfile
       - name: Typecheck
         run: corepack pnpm run typecheck
+      - name: Typecheck product packages
+        run: corepack pnpm --dir product/brand run typecheck
       - name: Safe unzip tests
         run: corepack pnpm exec vitest run scripts/safe-unzip.spec.ts
       - name: Public gates

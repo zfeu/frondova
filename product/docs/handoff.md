@@ -49,7 +49,7 @@ The release workflow is the only formal build path; a local build is not a relea
 | `verify-update-feed.mjs` | Update feed/signature separation and channel rules |
 | `verify-docsync.mjs` | Generated docs are fresh and follow conventions |
 | `verify-package-paths.mjs` | Delivered packages contain no build-machine paths |
-| `verify-artifact-clean.mjs` | ASAR contains no source/test/map residue |
+| `verify-artifact-clean.mjs` | ASAR contains no source/test/map/debug-symbol residue |
 | `verify-overrides.mjs` | Every dependency override has a registered pin |
 
 **快速门禁**：`verify-allowlist.mjs` / `verify-integrity.mjs` / `verify-docs.mjs` / `verify-identifiers.mjs` / `verify-version.mjs` / `verify-commits.mjs` / `verify-closure.mjs` / `verify-hygiene.mjs` / `verify-workspace.mjs` / `verify-pins.mjs` / `verify-overrides.mjs` / `verify-secrets.mjs` / `verify-electron-config.mjs` do not need built artifacts. The release profile adds product, runtime, package-path, artifact-clean, and update-feed gates.
